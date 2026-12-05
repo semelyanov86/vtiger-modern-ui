@@ -30,7 +30,7 @@
 					{mu_t key='LBL_STATUS_INACTIVE'}&nbsp;{mu_t key="LBL_REASON_`$MU_REASON`"}
 				{/if}
 			</p>
-			{if $MU_CAN_LOCALE || $MU_CAN_DENSITY || $MU_CAN_FONT_SCALE || $MU_CAN_OPT_OUT || $MU_CAN_SELF_ENABLE}
+			{if $MU_CAN_COLOR_MODE || $MU_CAN_LOCALE || $MU_CAN_DENSITY || $MU_CAN_FONT_SCALE || $MU_CAN_OPT_OUT || $MU_CAN_SELF_ENABLE}
 				<form method="post" action="index.php" class="form-horizontal modernui-preferences-form">
 					<input type="hidden" name="module" value="ModernUI">
 					<input type="hidden" name="action" value="Preferences">
@@ -47,6 +47,15 @@
 								</select>
 								<p class="help-block">{mu_t key='LBL_LANGUAGE_HELP'}</p>
 							</div>
+						</div>
+					{/if}
+					{if $MU_CAN_COLOR_MODE}
+						<div class="form-group">
+							<label class="col-sm-4 control-label" for="modernui-color-mode">{mu_t key='LBL_COLOR_MODE'}</label>
+							<div class="col-sm-6"><select id="modernui-color-mode" name="colorMode" class="form-control">
+								<option value="light"{if $MU_VALUES.colorMode eq 'light'} selected{/if}>{mu_t key='LBL_COLOR_LIGHT'}</option>
+								<option value="dark"{if $MU_VALUES.colorMode eq 'dark'} selected{/if}>{mu_t key='LBL_COLOR_DARK'}</option>
+							</select></div>
 						</div>
 					{/if}
 					{if $MU_CAN_DENSITY}

@@ -18,6 +18,13 @@ test('tokens: the shared fixture (same map as frontend/src/boot/tokens.ts)', fun
 test('tokens: the fill keeps the colour while white text is as readable as on the reference, else reaches 4.5:1', function () {
 	foreach (mu_token_cases() as $case) {
 		$tokens = $case['tokens'];
+		if ($tokens['color-scheme'] === 'dark') {
+			foreach (array($tokens['bg'], $tokens['surface'], $tokens['primary-soft'], ModernUI_Tokens_Model::mixWithWhite($tokens['surface'], 0.93), '#35414e') as $background) {
+				assert_true(ModernUI_Tokens_Model::contrast($tokens['settings-link'], $background) >= 4.5, $case['name'] . ': link on ' . $background);
+			}
+			assert_true(ModernUI_Tokens_Model::contrast($tokens['primary-strong'], '#101820') >= 4.5, $case['name'] . ': button');
+			continue;
+		}
 		$fill = ModernUI_Tokens_Model::contrast($tokens['primary-strong'], '#ffffff');
 		if ($tokens['primary-strong'] === $tokens['primary']) {
 			assert_true($fill >= ModernUI_Tokens_Model::FILL_CONTRAST, $case['name'] . ': kept fill ' . $tokens['primary-strong']);
@@ -79,7 +86,8 @@ test('tokens: appearance of the effective settings, invalid stored values replac
 		'appearance.density' => 'comfortable',
 		'appearance.fontScale' => 125,
 	));
-	assert_same(array('primaryColor' => '#2e9a5e', 'background' => '#eff0f2', 'surface' => '#ffffff', 'density' => 'comfortable',
+	assert_same(array('colorMode' => 'light', 'darkPrimaryColor' => '#87b4ff', 'darkBackground' => '#1b222b', 'darkSurface' => '#29333e',
+		'primaryColor' => '#2e9a5e', 'background' => '#eff0f2', 'surface' => '#ffffff', 'density' => 'comfortable',
 		'fontScale' => 125, 'font' => 'cloud'), $appearance);
 });
 
@@ -111,4 +119,13 @@ test('layout.listSearch (1.1.0): the search row of lists is open from the first 
 	$css = ModernUI_Tokens_Model::css(array_merge(ModernUI_Tokens_Model::forAppearance(array()), ModernUI_Tokens_Model::layout($on)));
 	assert_true(strpos($css, '--mu-list-search:table-row') !== false, 'in the render-blocking stylesheet');
 	assert_true(!ModernUI_Tokens_Model::listSearch(array('layout.listSearch' => 'true')), 'only a real bool');
+});
+
+test('tokens: startup label quotes CSS metacharacters and control bytes', function () {
+	$css = ModernUI_Tokens_Model::startupLabel("No favorites");
+	assert_true(strpos($css, '--mu-start-empty-favorites:"No favorites"') !== false, 'startup text');
+	$hostile = ModernUI_Tokens_Model::startupLabel("\";}body{display:none}/*<style>\n\\");
+	assert_true(strpos($hostile, '\\";}body') === false, 'quote escaped');
+	assert_true(strpos($hostile, '<style>') === false, 'markup escaped');
+	assert_true(strpos($hostile, '\\a ') !== false, 'newline escaped');
 });

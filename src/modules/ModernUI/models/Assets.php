@@ -9,6 +9,7 @@ class ModernUI_Assets_Model {
 
 	const RESOURCES = 'layouts/v7/modules/ModernUI/resources';
 	const DIST = 'layouts/v7/modules/ModernUI/resources/dist';
+	const CLASSIC_MENU = 'layouts/v7/modules/ModernUI/resources/standard-menu.js';
 	const LOADER = 'layouts/v7/modules/ModernUI/resources/loader.js';
 
 	const ENTRY_SHELL = 'src/shell/main.ts';

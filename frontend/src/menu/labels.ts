@@ -1,11 +1,11 @@
 /**
- * Custom labels of menu groups and items (docs/settings.md §6.2 item 8, docs/I18N.md): variants for ru-RU, en-US,
- * de-DE and "*" (any other language). The same resolution as ModernUI_Menu_Model::label(); both are checked against
+ * Custom labels of menu groups and items (docs/settings.md §6.2 item 8, docs/I18N.md): variants for each theme locale and
+ * "*" (any other language). The same resolution as ModernUI_Menu_Model::label(); both are checked against
  * tests/fixtures/menu-labels.json.
  */
-import type { ThemeLocale } from '../i18n/locale'
+import { THEME_LOCALES, type ThemeLocale } from '../i18n/locale'
 
-export const LABEL_LOCALES = ['ru-RU', 'en-US', 'de-DE', '*'] as const
+export const LABEL_LOCALES = [...THEME_LOCALES, '*'] as const
 export type LabelLocale = (typeof LABEL_LOCALES)[number]
 export type Labels = Partial<Record<LabelLocale, string>>
 

@@ -17,6 +17,7 @@ const props = defineProps<{
   showContrast?: boolean | undefined
   disabled?: boolean | undefined
   /** The field row prints the label: the inputs are named by it (aria-labelledby) and no own label is drawn. */
+  palette?: 'light' | 'dark' | undefined
   labelledby?: string | undefined
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -34,17 +35,17 @@ const error = computed(() => {
   }
   const lum = luminance(value)
   if (props.maxLuminance !== undefined && lum > props.maxLuminance) {
-    return t('editor.color.tooLight')
+    return t(props.palette === 'dark' ? 'displayMode.tooLight' : 'editor.color.tooLight')
   }
   if (props.minLuminance !== undefined && lum < props.minLuminance) {
-    return t('editor.color.tooDark')
+    return t(props.palette === 'dark' ? 'displayMode.tooDark' : 'editor.color.tooDark')
   }
   return null
 })
 
 // The same colour of buttons the server computes (ModernUI_Tokens_Model): the measured one for the default accent.
-const strong = computed(() => (error.value === null && props.showContrast ? tokensFor({ primaryColor: text.value.toLowerCase() })['primary-strong'] : null))
-const ratio = computed(() => (strong.value !== null ? contrast(strong.value, '#ffffff').toFixed(1) : null))
+const strong = computed(() => (error.value === null && props.showContrast ? tokensFor({ primaryColor: text.value.toLowerCase(), darkPrimaryColor: text.value.toLowerCase(), colorMode: props.palette ?? 'light' })['primary-strong'] : null))
+const ratio = computed(() => (strong.value !== null ? contrast(strong.value, props.palette === 'dark' ? '#101820' : '#ffffff').toFixed(1) : null))
 
 function commit(value: string): void {
   text.value = value
@@ -64,8 +65,8 @@ function commit(value: string): void {
     </div>
     <p v-if="error !== null" :id="`${id}-note`" class="mu-field__error" role="alert">{{ error }}</p>
     <p v-else-if="strong !== null" :id="`${id}-note`" class="mu-help">
-      <span class="mu-color-field__sample" :style="{ background: strong }" aria-hidden="true">Aa</span>
-      {{ t('editor.color.buttons', { color: strong, ratio: ratio ?? '' }) }}
+      <span class="mu-color-field__sample" :style="{ background: strong, color: palette === 'dark' ? '#101820' : '#ffffff' }" aria-hidden="true">Aa</span>
+      {{ t(palette === 'dark' ? 'displayMode.buttonContrast' : 'editor.color.buttons', { color: strong, ratio: ratio ?? '' }) }}
     </p>
     <p v-else :id="`${id}-note`" class="mu-visually-hidden">{{ label }}</p>
   </div>

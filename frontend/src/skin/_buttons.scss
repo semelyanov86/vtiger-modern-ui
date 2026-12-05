@@ -68,13 +68,13 @@ $add-record: ".btn:is(#{$add-record-ids})";
     @include button-primary;
 
     .caret {
-      border-top-color: #ffffff;
+      border-top-color: tok(on-accent);
     }
 
     .fa,
     [class^='vicon-'],
     [class*=' vicon-'] {
-      color: #ffffff;
+      color: tok(on-accent);
     }
 
     &[disabled]:hover,
@@ -88,7 +88,7 @@ $add-record: ".btn:is(#{$add-record-ids})";
   .open > .btn-primary.dropdown-toggle {
     border-color: tok(primary-hover);
     background-color: tok(primary-hover);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   .btn-danger {
@@ -98,13 +98,13 @@ $add-record: ".btn:is(#{$add-record-ids})";
   .btn-warning {
     border-color: tok(warning);
     background-color: tok(warning);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   .btn-info {
     border-color: tok(info);
     background-color: tok(info);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   .btn-link {
@@ -225,12 +225,24 @@ $add-record: ".btn:is(#{$add-record-ids})";
     .bootstrap-switch-handle-on.bootstrap-switch-primary,
     .bootstrap-switch-handle-on.bootstrap-switch-success {
       background: tok(primary-strong);
-      color: #ffffff;
+      color: tok(on-accent);
     }
 
     &.bootstrap-switch-focused {
       border-color: tok(focus-border);
       box-shadow: 0 0 0 1.28px tok(focus-ring);
+    }
+  }
+}
+
+
+@mixin dark-switch {
+  .bootstrap-switch {
+    background: tok(surface);
+    .bootstrap-switch-label { background: tok(border-input); }
+    .bootstrap-switch-handle-off.bootstrap-switch-default {
+      background: tok(btn-secondary);
+      color: tok(text-body);
     }
   }
 }

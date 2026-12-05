@@ -10,6 +10,19 @@
     { "vue": "languages.ru-RU", "php": ["ModernUI", "LBL_LOCALE_ru-RU"] },
     { "vue": "languages.en-US", "php": ["ModernUI", "LBL_LOCALE_en-US"] },
     { "vue": "languages.de-DE", "php": ["ModernUI", "LBL_LOCALE_de-DE"] },
+    { "vue": "languages.es-MX", "php": ["ModernUI", "LBL_LOCALE_es-MX"] },
+    { "vue": "languages.es-ES", "php": ["ModernUI", "LBL_LOCALE_es-ES"] },
+    { "vue": "system.button", "php": ["ModernUI", "LBL_SYSTEM_BUTTON"] },
+    { "vue": "system.title", "php": ["ModernUI", "LBL_SYSTEM_TITLE"] },
+    { "vue": "system.preferences", "php": ["ModernUI", "LBL_SYSTEM_PREFERENCES"] },
+    { "vue": "system.moduleSettings", "php": ["ModernUI", "LBL_SYSTEM_MODULE_SETTINGS"] },
+    { "vue": "system.crmSettings", "php": ["ModernUI", "LBL_SYSTEM_CRM_SETTINGS"] },
+    { "vue": "system.users", "php": ["ModernUI", "LBL_SYSTEM_USERS"] },
+    { "vue": "system.returnToModernUI", "php": ["ModernUI", "LBL_SYSTEM_RETURN_TO_MODERN_UI"] },
+    { "vue": "system.returnForSession", "php": ["ModernUI", "LBL_SYSTEM_RETURN_FOR_SESSION"] },
+    { "vue": "system.endTemporaryView", "php": ["ModernUI", "LBL_SYSTEM_END_TEMPORARY_VIEW"] },
+    { "vue": "system.standardPreferenceRemains", "php": ["ModernUI", "LBL_SYSTEM_STANDARD_PREFERENCE_REMAINS"] },
+    { "vue": "notify.actionFailed", "php": ["ModernUI", "LBL_SYSTEM_ACTION_FAILED"] },
     { "vue": "menu.apps.MARKETING", "php": ["ModernUI", "LBL_MENU_APP_MARKETING"] },
     { "vue": "menu.apps.SALES", "php": ["ModernUI", "LBL_MENU_APP_SALES"] },
     { "vue": "menu.apps.INVENTORY", "php": ["ModernUI", "LBL_MENU_APP_INVENTORY"] },
@@ -18,14 +31,19 @@
     { "vue": "menu.apps.TOOLS", "php": ["ModernUI", "LBL_MENU_APP_TOOLS"] },
     { "vue": "menu.otherGroup", "php": ["ModernUI", "LBL_MENU_GROUP_OTHER"] }
   ],
+  "sameInSpanish": {
+    "vue": ["editor.values.no", "fields.theme_pilot_roles"],
+    "php": ["Settings/ModernUI.LBL_PILOT_ROLES"]
+  },
   "sameInAllLanguages": {
     "comment": "Keys whose text is legitimately identical in English and German (names, codes). Everything else must differ.",
     "vue": [
-      "languages.ru-RU", "languages.en-US", "languages.de-DE", "diagnostics.build",
+      "languages.ru-RU", "languages.en-US", "languages.de-DE", "languages.es-MX", "languages.es-ES", "diagnostics.build",
       "menu.apps.MARKETING", "menu.apps.SUPPORT", "editor.transfer.change", "editor.appearance.fontShort.inter"
     ],
     "php": [
       "ModernUI.ModernUI", "ModernUI.LBL_LOCALE_ru-RU", "ModernUI.LBL_LOCALE_en-US", "ModernUI.LBL_LOCALE_de-DE",
+      "ModernUI.LBL_LOCALE_es-MX", "ModernUI.LBL_LOCALE_es-ES",
       "ModernUI.LBL_MENU_APP_MARKETING", "ModernUI.LBL_MENU_APP_SUPPORT",
       "Settings/ModernUI.ModernUI", "Settings/ModernUI.LBL_SECTION_STATUS"
     ]

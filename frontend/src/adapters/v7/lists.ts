@@ -19,6 +19,62 @@ export interface ListOptions {
   alwaysSearch: boolean
 }
 
+function button(name: string, icon: string, label: string): HTMLButtonElement {
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.className = `mu-list-${name}`
+  element.title = label
+  element.setAttribute('aria-label', label)
+  element.setAttribute('aria-expanded', 'false')
+  const glyph = document.createElement('span')
+  glyph.className = `fa fa-${icon}`
+  glyph.setAttribute('aria-hidden', 'true')
+  element.appendChild(glyph)
+  return element
+}
+
+/** One disclosure for the native Import action, shared by list and full-record toolbars. */
+export function startImportMenu(scope: IslandScope, nav: Element, label: string): void {
+  const add = nav.querySelector<HTMLButtonElement>('#appnav button[id$="_listView_basicAction_LBL_ADD_RECORD"]')
+  const item = nav.querySelector<HTMLButtonElement>('#appnav button[id$="_basicAction_LBL_IMPORT"]')
+  const group = item?.closest('li')
+  if (!add || !item || !group) return
+  const originalId = group.id
+  if (!originalId) group.id = 'mu-list-import'
+  const trigger = button('more', 'angle-down', label)
+  trigger.setAttribute('aria-controls', group.id)
+  add.after(trigger)
+  add.setAttribute('data-mu-list-add', '')
+  group.setAttribute('data-mu-list-import', '')
+  const setOpen = (open: boolean): void => {
+    document.documentElement.toggleAttribute('data-mu-list-more', open)
+    trigger.setAttribute('aria-expanded', String(open))
+  }
+  scope.listen(trigger, 'click', () => {
+    const open = trigger.getAttribute('aria-expanded') !== 'true'
+    setOpen(open)
+    if (open) item.focus()
+  })
+  scope.listen(group, 'click', () => { setOpen(false) })
+  scope.listen(document, 'click', event => {
+    if (event.target instanceof Node && !trigger.contains(event.target) && !group.contains(event.target)) setOpen(false)
+  })
+  scope.listen(document, 'keydown', event => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
+      setOpen(false)
+      trigger.focus()
+      event.preventDefault()
+    }
+  })
+  scope.onDispose(() => {
+    setOpen(false)
+    trigger.remove()
+    add.removeAttribute('data-mu-list-add')
+    group.removeAttribute('data-mu-list-import')
+    if (!originalId) group.removeAttribute('id')
+  })
+}
+
 export function startLists(scope: IslandScope, texts: ListTexts, options: ListOptions = { alwaysSearch: false }): void {
   const html = document.documentElement
   const content = document.querySelector<HTMLElement>('#listViewContent.listViewPageDiv')
@@ -34,25 +90,22 @@ export function startLists(scope: IslandScope, texts: ListTexts, options: ListOp
     return
   }
   const sidebar = document.getElementById('sidebar-essentials')
-  const controls = document.createElement('div')
+  const controls = nav.querySelector<HTMLElement>('.mu-list-controls[data-mu-preview]') ?? document.createElement('div')
+  controls.removeAttribute('data-mu-preview')
+  controls.removeAttribute('aria-hidden')
   controls.className = 'mu-list-controls'
   controls.setAttribute('data-mu-root', 'list-controls')
-  nav.appendChild(controls)
+  if (!controls.isConnected) nav.appendChild(controls)
 
-  const button = (name: string, icon: string, label: string): HTMLButtonElement => {
-    const element = document.createElement('button')
-    element.type = 'button'
-    element.className = `mu-list-${name}`
-    element.title = label
-    element.setAttribute('aria-label', label)
-    element.setAttribute('aria-expanded', 'false')
-    const glyph = document.createElement('span')
-    glyph.className = `fa fa-${icon}`
-    glyph.setAttribute('aria-hidden', 'true')
-    element.appendChild(glyph)
-    return element
+  const adopt = (name: string, icon: string, title: string): HTMLButtonElement => {
+    const control = controls.querySelector<HTMLButtonElement>('.mu-list-' + name) ?? button(name, icon, title)
+    control.disabled = false
+    control.title = title
+    control.setAttribute('aria-label', title)
+    control.setAttribute('aria-expanded', 'false')
+    return control
   }
-  const filter = button('filter', 'filter', texts.filters)
+  const filter = adopt('filter', 'filter', texts.filters)
   // The accessible name contains the visible name of the current list (WCAG 2.5.3): "Select list or tag: All".
   filter.removeAttribute('aria-label')
   const purpose = document.createElement('span')
@@ -62,16 +115,16 @@ export function startLists(scope: IslandScope, texts: ListTexts, options: ListOp
   const label = document.createElement('span')
   label.className = 'mu-list-filter-label'
   filter.appendChild(label)
-  const caret = document.createElement('span')
+  const caret = filter.querySelector<HTMLSpanElement>('.fa-angle-down') ?? document.createElement('span')
   caret.className = 'fa fa-angle-down'
   caret.setAttribute('aria-hidden', 'true')
   filter.appendChild(caret)
   if (sidebar !== null) {
     filter.setAttribute('aria-controls', sidebar.id)
-    controls.appendChild(filter)
+    if (!filter.isConnected) controls.prepend(filter)
   }
-  const search = button('search', 'search', texts.search)
-  controls.appendChild(search)
+  const search = adopt('search', 'search', texts.search)
+  if (!search.isConnected) controls.appendChild(search)
 
   const changed = new Map<Element, Map<string, string | null>>()
   const attribute = (element: Element, name: string, value: string): void => {
@@ -135,41 +188,16 @@ export function startLists(scope: IslandScope, texts: ListTexts, options: ListOp
     window.dispatchEvent(new Event('resize'))
   })
 
-  // Import is the second half of Add. Its original <li>, button, onclick and ancestors stay intact. Additional
-  // extension buttons and the native Customize dropdown remain in the toolbar; no guessed SaaS views are added.
-  const add = nav.querySelector<HTMLElement>('#appnav button[id$="_listView_basicAction_LBL_ADD_RECORD"]')
-  const importItem = nav.querySelector<HTMLElement>('#appnav button[id$="_basicAction_LBL_IMPORT"]')?.closest('li') ?? null
-  let split: HTMLButtonElement | null = null
-  if (add !== null && importItem !== null) {
-    split = button('more', 'angle-down', texts.more)
-    attribute(add, 'data-mu-list-add', '')
-    attribute(importItem, 'data-mu-list-import', '')
-    if (importItem.id === '') attribute(importItem, 'id', 'mu-list-import')
-    split.setAttribute('aria-controls', importItem.id)
-    add.after(split)
-    const trigger = split
-    scope.listen(trigger, 'click', () => {
-      const open = !html.hasAttribute('data-mu-list-more')
-      disclosure('more', trigger, open)
-      if (open) importItem.querySelector<HTMLElement>('button')?.focus()
-    })
-    scope.listen(importItem, 'click', () => { disclosure('more', trigger, false) })
-    scope.onDispose(() => { trigger.remove() })
-  }
+  startImportMenu(scope, nav, texts.more)
   scope.listen(document, 'click', (event) => {
     if (!(event.target instanceof Node)) return
     // Native popovers for filter settings and tags may be attached to body.
     const inPopover = event.target instanceof Element && event.target.closest('.popover, .modal, .select2-drop') !== null
     if (!inPopover && !sidebar?.contains(event.target) && !filter.contains(event.target)) closeFilters()
-    if (split !== null && !split.contains(event.target) && !importItem?.contains(event.target)) disclosure('more', split, false)
   })
   scope.listen(document, 'keydown', (event) => {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Escape' || event.defaultPrevented) return
-    if (html.hasAttribute('data-mu-list-more') && split !== null) {
-      disclosure('more', split, false)
-      split.focus()
-      event.preventDefault()
-    } else if (html.hasAttribute('data-mu-list-filters')) {
+    if (html.hasAttribute('data-mu-list-filters')) {
       closeFilters(true)
       event.preventDefault()
     }
@@ -276,7 +304,7 @@ export function startLists(scope: IslandScope, texts: ListTexts, options: ListOp
         else element.setAttribute(name, value)
       }
     }
-    for (const name of ['lists', 'list-filters', 'list-search', 'list-more']) html.removeAttribute(`data-mu-${name}`)
+    for (const name of ['lists', 'list-filters', 'list-search']) html.removeAttribute(`data-mu-${name}`)
     html.style.removeProperty('--mu-list-tail')
     window.dispatchEvent(new Event('resize'))
   })

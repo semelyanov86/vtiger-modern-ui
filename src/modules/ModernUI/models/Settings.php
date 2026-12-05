@@ -9,6 +9,7 @@
  */
 
 require_once 'modules/ModernUI/models/Db.php';
+require_once 'modules/ModernUI/models/Locale.php';
 
 class ModernUI_Settings_Model {
 
@@ -26,7 +27,7 @@ class ModernUI_Settings_Model {
 	);
 
 	/** Locales of custom labels; "*" is the common variant for any other language (docs/settings.md §6.2). */
-	const LABEL_LOCALES = array('ru-RU', 'en-US', 'de-DE', '*');
+	const LABEL_LOCALES = array('ru-RU', 'en-US', 'de-DE', 'es-MX', 'es-ES', '*');
 	const LABEL_MAX = 60;
 	const MENU_GROUPS_MAX = 30;
 	const MENU_ITEMS_MAX = 100;
@@ -40,7 +41,7 @@ class ModernUI_Settings_Model {
 	public static function spec() {
 		static $spec = null;
 		if ($spec === null) {
-			$locales = array('auto', 'ru-RU', 'en-US', 'de-DE');
+			$locales = ModernUI_Locale_Model::choices();
 			$spec = array(
 				'theme.mode' => array('type' => 'enum', 'values' => array('off', 'pilot', 'all'), 'default' => 'off', 'scopes' => array('global')),
 				'theme.pilot.users' => array('type' => 'ids', 'max' => 500, 'default' => array(), 'scopes' => array('global')),
@@ -61,13 +62,17 @@ class ModernUI_Settings_Model {
 				'appearance.primaryColor' => array('type' => 'color', 'maxLuminance' => 0.9, 'default' => '#3978fe', 'scopes' => array('global', 'role', 'user')),
 				'appearance.background' => array('type' => 'color', 'minLuminance' => 0.85, 'default' => '#eff0f2', 'scopes' => array('global', 'role', 'user')),
 				'appearance.surface' => array('type' => 'color', 'minLuminance' => 0.92, 'default' => '#ffffff', 'scopes' => array('global', 'role', 'user')),
+				'appearance.colorMode' => array('type' => 'enum', 'values' => array('light', 'dark'), 'default' => 'light', 'scopes' => array('user')),
+				'appearance.darkPrimaryColor' => array('type' => 'color', 'minLuminance' => 0.25, 'maxLuminance' => 0.90, 'default' => '#87b4ff', 'scopes' => array('global', 'role')),
+				'appearance.darkBackground' => array('type' => 'color', 'minLuminance' => 0.006, 'maxLuminance' => 0.065, 'default' => '#1b222b', 'scopes' => array('global', 'role')),
+				'appearance.darkSurface' => array('type' => 'color', 'minLuminance' => 0.012, 'maxLuminance' => 0.09, 'default' => '#29333e', 'scopes' => array('global', 'role')),
 				'appearance.density' => array('type' => 'enum', 'values' => array('comfortable', 'standard', 'compact'), 'default' => 'standard', 'scopes' => array('global', 'role', 'user')),
 				'appearance.fontScale' => array('type' => 'enum', 'values' => array(90, 100, 110, 125), 'default' => 100, 'scopes' => array('global', 'role', 'user')),
 				'appearance.font' => array('type' => 'enum', 'values' => array('cloud', 'inter', 'system'), 'default' => 'cloud', 'scopes' => array('global', 'role')),
 				'branding.logo' => array('type' => 'logo', 'default' => 'company', 'scopes' => array('global')),
 				'branding.title' => array('type' => 'title', 'default' => 'company', 'scopes' => array('global')),
 				'branding.noticeEnabled' => array('type' => 'bool', 'default' => false, 'scopes' => array('global')),
-				'branding.notice' => array('type' => 'labels', 'default' => array('ru-RU' => 'Коммерческая тайна', 'en-US' => 'Trade secret', 'de-DE' => 'Geschäftsgeheimnis'), 'scopes' => array('global')),
+				'branding.notice' => array('type' => 'labels', 'default' => array('ru-RU' => 'Коммерческая тайна', 'en-US' => 'Trade secret', 'de-DE' => 'Geschäftsgeheimnis', 'es-MX' => 'Secreto comercial', 'es-ES' => 'Secreto comercial'), 'scopes' => array('global')),
 				'navigation.groups' => array('type' => 'menu', 'default' => null, 'scopes' => array('global', 'role')),
 				'navigation.hidden' => array('type' => 'modules', 'max' => 500, 'default' => array(), 'scopes' => array('global', 'role')),
 				'navigation.favoritesEnabled' => array('type' => 'bool', 'default' => true, 'scopes' => array('global', 'role')),
@@ -106,7 +111,8 @@ class ModernUI_Settings_Model {
 	 * @return array
 	 */
 	public static function allowedUserKeys(array $effective) {
-		$allowed = array();
+		// The personal mode selects an administrator-defined palette, including for existing policies.
+		$allowed = array('appearance.colorMode');
 		$overrides = isset($effective['policy.userOverrides']) && is_array($effective['policy.userOverrides'])
 			? $effective['policy.userOverrides'] : array();
 		foreach (self::$userOverridable as $key) {
@@ -199,7 +205,7 @@ class ModernUI_Settings_Model {
 	}
 
 	/**
-	 * Labels by locale ({ru-RU, en-US, de-DE, *}); empty variants are dropped.
+	 * Labels by theme locale, with "*" as the shared variant; empty variants are dropped.
 	 * @param mixed $value
 	 * @param string $path receives the sub-path of the error
 	 * @return array|null null when invalid; an empty array when no variant is set

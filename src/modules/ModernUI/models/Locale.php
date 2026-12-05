@@ -1,6 +1,6 @@
 <?php
 /*
- * Languages of ModernUI (docs/I18N.md): ru-RU, en-US, de-DE, English fallback.
+ * Languages of ModernUI (docs/I18N.md): theme language codes and English fallback.
  *
  * The same mapping table is used by the frontend (frontend/src/i18n/locale.ts); both are checked against
  * tests/fixtures/locale-map.json.
@@ -15,7 +15,14 @@ class ModernUI_Locale_Model {
 		'ru-RU' => 'ru_ru',
 		'en-US' => 'en_us',
 		'de-DE' => 'de_de',
+		'es-MX' => 'es_mx',
+		'es-ES' => 'es_es',
 	);
+
+	/** Values accepted by the theme language settings and their selectors. */
+	public static function choices() {
+		return array_merge(array('auto'), array_keys(self::$supported));
+	}
 
 	/** Explicit aliases, compared in lower case with "-" turned into "_". */
 	private static $aliases = array(
@@ -26,6 +33,8 @@ class ModernUI_Locale_Model {
 		'en' => 'en-US',
 		'de_de' => 'de-DE',
 		'de' => 'de-DE',
+		'es_mx' => 'es-MX',
+		'es_es' => 'es-ES',
 	);
 
 	/**

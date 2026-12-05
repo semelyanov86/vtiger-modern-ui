@@ -69,6 +69,12 @@ describe('runtime checks of the Bootstrap answer', () => {
     expect(parseBootstrap(custom).branding.title).toBe('Fußgängerübergänge')
   })
 
+  it.each(['es-MX', 'es-ES'])('accepts %s as the effective and default locale', (locale) => {
+    const data = sample()
+    data['locale'] = { effective: locale, source: 'global', default: locale }
+    expect(parseBootstrap(data).locale.default).toBe(locale)
+  })
+
   it('reject wrong types, unknown values and unsafe URLs with the path of the field', () => {
     const cases: [string, (data: Record<string, unknown>) => void, string][] = [
       ['version', (d) => { d['v'] = 2 }, 'result.v'],

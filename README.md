@@ -7,9 +7,9 @@ Your records, permissions and business processes continue to use your existing C
 
 Install it through Vtiger's Module Manager, try it for yourself, then enable it for your team.
 The theme runs on your CRM server, with bundled fonts and assets and no cloud account or CDN
-required. ModernUI's own interface is available in **English, German and Russian**.
+required. ModernUI's own interface is available in **English, German, Russian, Español (México) and Español (España)**.
 
-**[Download v1.1.1](../../releases/tag/v1.1.1)** ·
+**[1.2.0 contribution and verification](docs/release.md#candidate-120)** · [Upstream v1.1.1](https://github.com/semelyanov86/vtiger-modern-ui/releases/tag/v1.1.1) ·
 [Install](#installation) · [Features](#features) · [Screenshots](#screenshots) ·
 [Personalize](#make-it-your-own) · [Develop](#development) · [MIT license](LICENSE)
 
@@ -29,7 +29,7 @@ details shown in this README are fictional test data.*
 | Appearance | Accent, background and panel colours; compact, standard or comfortable density; text size and font choices; a logo and optional public notice. |
 | Menu editor | Reorder modules, create groups, change labels and icons, hide items and preview the result. Drag and drop also has keyboard controls. |
 | Team preferences | Organization defaults, role-specific settings and personal preferences within the administrator's policy. Roll out to selected users or roles before enabling everyone. |
-| Languages and screen sizes | English, German and Russian theme texts, layouts for smaller screens, keyboard navigation and support for browser zoom. Wide tables remain horizontally scrollable. |
+| Languages and screen sizes | Five theme languages, regional Spanish catalogs, layouts for smaller screens, keyboard navigation and support for browser zoom. Wide tables remain horizontally scrollable. |
 | Optional login design | Matching login, password recovery and password change pages, applied separately by an administrator with backup and restore. |
 | Recovery and portability | Switch back to the standard interface, keep settings through updates, and export/import theme and menu configuration as JSON. |
 
@@ -82,9 +82,7 @@ npm, Composer or a command line to install or use the theme.
 ## Installation
 
 1. Back up your CRM database and files.
-2. Open [Releases](../../releases/tag/v1.1.1) and download
-   **`ModernUI-1.1.1.zip`**. This is the installable module; `ModernUI-source-1.1.1.zip` and GitHub's
-   automatic source archives are for developers.
+2. For this contribution, select **`ModernUI-1.2.0.zip`**. Choose **Update** when ModernUI is already installed. The separate source archive is for contributors. [Version and checksum](docs/release.md#candidate-120).
 3. Sign in to Vtiger as an administrator. Open **Settings → Module Manager → Import Module**,
    upload the ZIP and confirm the module name and version.
 4. Open **Settings → Other Settings → ModernUI** and choose **Enable for me**.
@@ -95,8 +93,8 @@ npm, Composer or a command line to install or use the theme.
 whole team to a new interface. Normal installation leaves Vtiger's core files and global libraries
 unchanged. The optional login design is a separate administrator action, described below.
 
-For download verification, the release includes `ModernUI-1.1.1.SHA256SUMS`. With both files in
-the same folder, run `sha256sum --ignore-missing -c ModernUI-1.1.1.SHA256SUMS`, or compare the ZIP's
+For download verification, the release includes `ModernUI-1.2.0.SHA256SUMS`. With both files in
+the same folder, run `sha256sum --ignore-missing -c ModernUI-1.2.0.SHA256SUMS`, or compare the ZIP's
 SHA-256 using your preferred checksum tool. Installation and acceptance evidence are in the
 [release guide](docs/release.md).
 
@@ -104,10 +102,10 @@ SHA-256 using your preferred checksum tool. Installation and acceptance evidence
 
 **For everyday users:** open **Preferences** in the module menu to choose the theme language,
 text size and density where your administrator permits them. Add frequently used modules to the
-favourites bar with the star. Personal changes affect only your account.
+favourites bar with the star. Open your avatar menu to switch between light and dark. Your choice follows you to the next sign-in.
 
 **For administrators:** open **ModernUI settings** and select the scope before editing: all users
-or a role. Set colours, fonts, density, branding and navigation, preview the changes, then save.
+or a role. In **Appearance → Colours**, preview and save separate light and dark palettes. You can also set fonts, density, branding and navigation. [See the palette editor and avatar switch](docs/verification/1.3.0/design-qa.md).
 **Appearance → Lists → Always show the column search** keeps the search row of lists open, without
 the magnifier button.
 The menu editor supports custom groups, ordering, labels and icons. Hiding a menu item changes
@@ -128,7 +126,7 @@ Translations of business fields, core screens and other extensions come from the
 
 ## Updates and recovery
 
-Use **Standard view for this session** in the module menu to return to the original interface.
+Use **Standard view for this session** in the module menu to return to the original interface. In standard v7, use the monitor icon immediately before your profile in the global actions bar to return or open your personal ModernUI preferences. On small screens, open the actions grid first. If you also saved a preference for v7, ending the temporary choice leaves that preference in effect. Administrative entries follow your CRM account permissions.
 If a page cannot load, append `index.php?modernui=off` to your CRM base URL. This keeps the normal
 Vtiger login and permissions in place.
 
@@ -138,7 +136,7 @@ Useful links, relative to your CRM base URL (including its subdirectory, if any)
 |---|---|
 | Theme and menu editor | `index.php?module=ModernUI&parent=Settings&view=Index` |
 | Personal preferences | `index.php?module=ModernUI&view=Preferences` |
-| Standard interface for this session | `index.php?modernui=off` |
+| Enter recovery mode for this session | `index.php?modernui=off` |
 | Leave safe mode | `index.php?modernui=on` |
 | Recovery without Vue | `index.php?module=ModernUI&parent=Settings&view=Index&editor=off&modernui=off` |
 
@@ -166,10 +164,10 @@ repository and can be reproduced independently.
 
 ### Reproduce the release
 
-Extract the attached source ZIP, enter `ModernUI-source-1.1.1`, then run `task release`
+Extract the attached source ZIP, enter `ModernUI-source-1.2.0`, then run `task release`
 (Node 24/npm, Python 3.10+, go-task 3). It builds twice in independent clean temporary directories
 using `npm ci --ignore-scripts`, compares both complete ZIPs, and writes SHA-256, file inventories
-and `ModernUI-1.1.1.build.json` to `dist/`. ZIP timestamps are pinned in `packaging/release.json`.
+and `ModernUI-1.2.0.build.json` to `dist/`. ZIP timestamps are pinned in `packaging/release.json`.
 Runtime allowlist: `packaging/allowlist.txt`; source allowlist: `packaging/source-allowlist.txt`.
 
 ### Development requirements
@@ -254,7 +252,7 @@ VERSION         version of the module written into manifest.xml
 | `task test:e2e` | Playwright scenarios on the instance from `.env` (signs in with `CRM_ADMIN_USER`/`CRM_ADMIN_PASS[_FILE]`): the module (`modernui`), the settings and preferences editors (`settings`) and the navigation shell and list screens (`navigation`: mega menu against the v7 app menu, history and new tabs, favorites bar without layout shift, the stage 11 cloud header — one main row and the page toolbar, the global search with the same request as v7, quick create, the user menu, icons and buttons extensions add later, no module rail on lists, records and forms, the calendar views in the context navigation, the settings menu kept — filter/sort/selection/mass action/search/popup of lists with the same requests and handlers as v7, RU/EN/DE, narrow screens) and the record views and forms (`records`: header actions, tabs, blocks, values and inline edit, create/edit/quick create forms, picklist-driven dynamic fields, line items with discounts, tax mode and moved rows, saving with the same request body and saved values as v7, one request per save, validation, refused and expired inline saves, cancel, RU/EN/DE, narrow screens, PDF of PDFMaker where active — each compared with the same page in safe mode; synthetic records `MU07-…` are created and deleted; `MU_E2E_FORM_MODULES=A,B` adds modules whose forms extensions change, `MU_E2E_LOCAL_BUILD=1` serves the local build to the browser) the stage 09 layout prototype (`layout`, see `task test:layout`) and the special screens and adapters (`special`: only the adapters of active extensions reach the page and an adapter switched off disappears, the adapters table of the settings editor, sign-in/installer/web forms/mobile/portal/web service entry points without the theme, printing without the shell, the same export request and file, CKEditor without theme styles, dashboard handles, draggable calendar events — on the clean stand a synthetic event `MU08-…` is dragged and compared, the core PDF) and the stage 10 visual foundation (`foundation`, see `task test:foundation`); every change of the settings is undone at the end |
 | `task test:e2e:clean` | The same plus pilot, restricted users, languages, Module Manager switch, and the settings of users with different permissions (menu by permissions, role profiles, personal keys, role change via `dev/clean/tools/set-role.php`, refused administrator actions, the navigation of a restricted user, hidden and read-only fields of a restricted user in forms, file upload and comments), and an unknown entity module installed after ModernUI (`tests/fixtures/gizmos`: menu by permissions also after a profile change, switched off and on, removed with `dev/clean/tools/remove-module.php`), on both clean instances; the list scenarios also star and unstar synthetic records there |
 | `task test:lifecycle` | Stage 20 on both clean instances: real 0.6.0 ZIP → candidate, all settings scopes, disable/enable, interrupted update, migration lock failure, recovery, missing asset, uninstall/reinstall; fields, forms, permissions and screenshots for default, upgraded and new-user profiles; restores settings; see [regression-lifecycle.md](docs/regression-lifecycle.md) |
-| `task test:release` | Stage 21: persisted native create/read/update/delete in RU/EN/DE, theme OFF and ON on the same CRM; synthetic MU21 records removed, personal preferences restored; `MU_E2E_TARGET=dev\|c81\|c85` |
+| `task test:release` | Stage 21: persisted native create/read/update/delete in every theme locale with the theme OFF and ON on the same CRM. Removes synthetic MU21 records and restores personal preferences. `MU_E2E_TARGET=dev\|c81\|c85` |
 | `task test:lists` | Stage 12 cloud lists: native filters, column search, sorting, pagination, selection, columns and tags compared with v7; cloud geometry, RU/EN/DE, keyboard, narrow screens and restricted user; `MU_E2E_TARGET=dev\|c81\|c85`, private screenshots via `MU_LIST_SHOTS_DIR`; included in the e2e suites |
 | `task test:cloud-records` | Stage 13 cloud records: native field/action contracts, inline saves and comments, related quick create/select/unlink, pagination and row actions, languages, widths, rights and failure fallback; synthetic MU13 records are deleted and settings restored; `MU_E2E_TARGET=dev\|c81\|c85`, optional `MU_RECORD_MODULES=A,B` and `MU_RECORD_ORDER_BY='A=number_field&B=number_field'` for a stable native order; included in the e2e suites |
 | `task test:cloud-settings` | Stage 15 system settings: the catalog is the native settings menu (same items, URLs, summary), native search with an own empty state, keyboard, Back to CRM, side navigation and breadcrumb, seven inner pages with the same actions, drag and drop and switches as v7, dialogs, RU/EN/DE, widths, recovery; on the clean stand a restricted user and real changes (MU15 role, user, field, picklist value, workflow, deleted again); `MU_E2E_TARGET=dev\|c81\|c85` |
@@ -363,7 +361,7 @@ Details: `docs/environments.md`.
   no second global jQuery/Bootstrap/Vue. Styles apply only under the active-theme marker or inside
   ModernUI components.
 - Keep IDs, `name` and `data-*` attributes and the events other extensions rely on.
-- Every user-facing text of the module exists in English, German and Russian from the start;
+- Every user-facing text of the module exists in English, German, Russian, Mexican Spanish and European Spanish from the start;
   English is the fallback. Business labels come from the CRM's own translations.
 - The module never depends on a particular installation: no fixed tab/role/user IDs, custom field
   names, domains or absolute paths.

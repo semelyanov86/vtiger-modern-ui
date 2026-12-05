@@ -97,6 +97,8 @@
         "ru-RU": "Russian",
         "en-US": "English",
         "de-DE": "German",
+        "es-MX": "Spanish (Mexico)",
+        "es-ES": "Spanish (Spain)",
         "any": "Other languages"
       }
     },
@@ -113,7 +115,7 @@
       "close": "Close"
     },
     "appearance": {
-      "intro": "This page already shows the changes; others see them after you save.",
+      "intro": "Preview either palette here. Saving applies its colors to people using that mode.",
       "introRole": "Values you change become the role’s own; the others stay inherited.",
       "density": {
         "compact": "Compact",
@@ -125,7 +127,7 @@
         "inter": "Inter (same look in every language)",
         "system": "Font of the system"
       },
-      "localeHelp": "For users who keep «As in the CRM» while the CRM language is none of Russian, English or German.",
+      "localeHelp": "Used when a user follows the CRM language and ModernUI does not support their profile language.",
       "branding": "Logo and title",
       "logoCompany": "Logo of the CRM (Settings → Company details)",
       "logoCustom": "Own logo of the new interface",
@@ -152,6 +154,10 @@
       "logoCustomShort": "own logo",
       "titleCompanyShort": "no title",
       "titleCustomShort": "own title",
+      "sampleAccountA": "Harbor Studio",
+      "sampleCityA": "Bristol",
+      "sampleAccountB": "Maple Works",
+      "sampleCityB": "Ottawa",
       "sampleTabA": "Summary",
       "sampleTabB": "Details",
       "noticeHelp": "Beside the logo in the CRM and on sign-in and password recovery pages. The notice is visible to everyone, including before sign-in.",
@@ -424,6 +430,10 @@
     "policy_userOverrides": "Users may change themselves",
     "locale_default": "Default language of the new interface",
     "locale": "Language of the new interface",
+    "appearance_colorMode": "Display mode",
+    "appearance_darkPrimaryColor": "Dark accent colour",
+    "appearance_darkBackground": "Dark background",
+    "appearance_darkSurface": "Dark panels",
     "appearance_primaryColor": "Accent colour",
     "appearance_background": "Background",
     "appearance_surface": "Panels",

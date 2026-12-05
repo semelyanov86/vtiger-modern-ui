@@ -1,490 +1,315 @@
-# Совместимость ModernUI
+# ModernUI compatibility
 
-Этап 01, 2026-11-01. Статус по умолчанию — **не проверено**. Отметка меняется только по реальной
-проверке с датой, стендом (чистый / dev) и ссылкой на запись в `verification.md`. Частные модули и
-доработки конкретной CRM, входящие в обязательную матрицу dev-стенда, описаны в `PRIVATE.md`.
+Stage 01, 2026-11-01. The default status is **untested**. Change it only after an actual check, with the date, instance (clean / dev) and a reference to the entry in `verification.md`. Private modules and site-specific customizations in the mandatory dev test matrix are documented in `PRIVATE.md`.
 
-Повторная приёмка релиза 1.0.0 от 2026-11-14 — [release.md](release.md#приёмка-100): тот же ZIP
-на dev и двух новых официальных 8.4.0, отдельные V/F, RU/EN/DE и три браузера. Исторические
-записи ниже сохранены с их исходными датами; они не расширяют указанную границу поддержки.
+The 1.0.0 release was revalidated on 2026-11-14. See [release.md](release.md#acceptance-for-100): the same ZIP on dev and two fresh official 8.4.0 installations, separate V/F checks, RU/EN/DE and three browsers. The historical entries below retain their original dates and do not extend the stated support boundary.
 
-Результаты до 08 — история F (функции), не V (сходство с облаком). Новый каркас 09–21 требует
-повторных проверок затронутых адаптеров по `visual-parity.md`. Прежнее «осталось как v7» не
-оправдывает визуальное расхождение; fallback допустим для конкретной доказанной несовместимости.
+Results up to stage 08 document F (functionality), not V (resemblance to the cloud interface). The new shell in stages 09–21 requires the affected adapters to be retested according to `visual-parity.md`. “It still looks like v7” does not justify a visual discrepancy. Fallback is acceptable for a specific, demonstrated incompatibility.
 
-## 1. Платформа
+## 1. Platform
 
-| Цель | Статус | Примечание |
+| Target | Status | Note |
 |---|---|---|
-| Vtiger Open Source 8.4.0, layout v7, чистая установка | этап 03: архив релиза, штатный установщик — импорт ZIP менеджером модулей, включение, пилот, disable/enable, update, удаление консолью, повторная установка — проверено (`verification.md` §3) | экраны — 04–08; новый каркас и повторная приёмка — 09–20 |
-| Vtiger 8.4 с модифицированным ядром (dev-стенд) | этап 02: регистрация, ссылки, загрузчик, shell, настройки — проверено (`verification.md` §3) | экраны и расширения — 03–08, затем 09–20; отличия ядра — §4 |
-| Vtiger 7.x, 8.0–8.3, 9.x, облако | не поддерживается | `postinstall` оставляет тему выключенной на версии не 8.4.* |
-| PHP 8.1 | этап 03: чистая 8.4.0 на PHP 8.1.34 (Apache + mod_php) — проверено; lint и unit-тесты — этап 02 | нижняя граница composer.json 8.4.0 |
-| PHP 8.4 | lint и unit-тесты моделей — проверено (8.4.27), этап 02 | в CRM — этап 03 (если вариант будет) |
-| PHP 8.5 | dev-стенд (PHP-FPM 8.5) — этап 02; чистая 8.4.0 на PHP 8.5.12 (`imap` из PECL) — проверено, этап 03 | ядро 8.4.0 на 8.5 пишет предупреждения и deprecated (§3, особенности этапа 03); от файлов ModernUI — нет |
-| MySQL 8.0 | не проверено | чистый стенд (вариант) |
-| MySQL 8.4 | dev-стенд (utf8mb4) и чистый стенд 8.4.13 (база установщика `utf8mb3_general_ci`) — проверено, этапы 02–03 | |
-| MariaDB | не проверено, не заявлено | |
-| Smarty 4.5 (`composer.json` 8.4.0: `^4.3`) | dev-стенд (4.5.8) — страницы ModernUI без предупреждений, этап 02 | в шаблонах только модификаторы из списка `Vtiger_Viewer` тега 8.4.0 (`escape`, `vtemplate_path`) и собственная функция `{mu_t}` |
-| Установка в корень сайта | проверено: dev-стенд (этап 02), чистый `c81` (этап 03) | |
-| Установка в подкаталог (`/vtigercrm/`) | проверено: чистый `c85` (этап 03) — загрузчик, shell, настройки, пилот | |
-| Браузеры | Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6 — четыре основных сценария в каждом движке на обоих чистых PACKAGE, этап 20 | локальный Playwright; это не проверка всех версий Chrome/Edge или конкретного Safari |
-| JS выключен | штатный интерфейс, формы и серверные настройки доступны; проверено на dev и чистых стендах | отдельный реальный браузер без ES modules не проверялся |
+| Vtiger Open Source 8.4.0, v7 layout, clean installation | Stage 03: release archive and native installer. ZIP import through Module Manager, activation, pilot, disable/enable, update, removal from the console and reinstall were verified (`verification.md` §3). | Screens: 04–08. New shell and repeat acceptance: 09–20. |
+| Vtiger 8.4 with a customized core (dev instance) | Stage 02: registration, links, loader, shell and settings verified (`verification.md` §3) | Screens and extensions: 03–08, then 09–20. Core differences: §4. |
+| Vtiger 7.x, 8.0–8.3, 9.x, cloud | Unsupported | `postinstall` leaves the theme off on versions outside 8.4.* |
+| PHP 8.1 | Stage 03: verified on clean 8.4.0 with PHP 8.1.34 (Apache + mod_php). Lint and unit tests: stage 02. | Lower bound specified by the 8.4.0 composer.json |
+| PHP 8.4 | Model lint and unit tests verified on 8.4.27 in stage 02 | Inside the CRM: stage 03, if this variant is available |
+| PHP 8.5 | Dev instance (PHP-FPM 8.5): stage 02. Clean 8.4.0 on PHP 8.5.12 (`imap` from PECL): verified in stage 03. | On PHP 8.5, the 8.4.0 core logs warnings and deprecations (§3, stage 03 observations). None originated in ModernUI files. |
+| MySQL 8.0 | Untested | Clean instance (variant) |
+| MySQL 8.4 | Verified in stages 02–03 on dev (utf8mb4) and the clean 8.4.13 instance (installer database using `utf8mb3_general_ci`) | |
+| MariaDB | Untested; no compatibility claim | |
+| Smarty 4.5 (`composer.json` 8.4.0: `^4.3`) | Dev instance (4.5.8): ModernUI pages produced no warnings in stage 02 | Templates use only modifiers on the 8.4.0 tag’s `Vtiger_Viewer` list (`escape`, `vtemplate_path`) and the module’s own `{mu_t}` function |
+| Installation at the web root | Verified on dev (stage 02) and clean `c81` (stage 03) | |
+| Installation in a subdirectory (`/vtigercrm/`) | Verified on clean `c85` (stage 03): loader, shell, settings and pilot | |
+| Browsers | Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6: four main scenarios in each engine on both clean PACKAGE instances, stage 20 | Local Playwright. This does not cover every version of Chrome/Edge or any specific Safari release. |
+| JS disabled | Native UI, forms and server-rendered settings are available. Verified on dev and the clean instances. | No separate real browser without ES modules was tested |
 
-## 2. Языки, роли, экраны
+## 2. Languages, roles and screens
 
-| Измерение | Варианты | Статус |
+| Dimension | Variants | Status |
 |---|---|---|
-| Язык CRM пользователя | `en_us` (чистый стенд), `ru_ru`, `de_de` (при наличии пакета) | `en_us` — этап 03 (чистый стенд); `ru_ru` — dev-стенд, этап 02 |
-| Язык темы | ru-RU, en-US, de-DE, «как в CRM», fallback en-US | тексты модуля на трёх языках при CRM только с `en_us`, «как в CRM» → en-US — этап 03 (чистый стенд, пользователь U); экраны темы — этапы 04–05 |
-| Роли | администратор; пользователь с полным просмотром; пользователь с ограниченным профилем; пользователь без доступа к части модулей | включение темы (пилот по пользователю и роли), отказ U на страницах администратора ModernUI, сохранённые запреты профиля под темой — этап 03 (чистый стенд, A, A2, U, G) |
-| Типы экранов | вход (тема не применяется); главная/панели; список; карточка (сводка, детали, связанные); полная форма; быстрое создание; overlay-редактирование; popup выбора записи; импорт/экспорт; отчёты; календарь; почта; документы; Настройки CRM; страницы расширений со своей оболочкой | этап 04 (skin, чистый стенд и dev-стенд): главная, список, карточка (сводка, детали, связанные вкладки), полная форма с Select2/календарём/ошибкой валидатора, быстрое создание, выпадающие меню, уведомления, отчёты, календарь, Настройки и менеджер модулей — без ошибок и регрессий относительно вида без темы (`verification.md` §3); полнота списков — этап 06, карточек и форм — 07, остальных экранов — 08. Этап 06: список (Leads, Contacts, Accounts, SalesOrder; на чистом стенде — и тестовый модуль Gadgets) — фильтры, поиск, сортировка, пагинация, выбор строк, массовые действия, экспорт, пустой список, загрузка, popup выбора записи — проверено (`verification.md` §3). Этап 07 (оба стенда, сравнение с той же страницей в безопасном режиме): карточка (сводка и детали: кнопки заголовка, вкладки, блоки, виджеты, значения, inline-правка), полная форма создания и правки, быстрое создание, товарные строки, сохранение (тело запроса и сохранённые значения), валидация, отказ сервера и истёкшая сессия inline-правки, отмена, документ с файлом и комментарий (чистый стенд), права ограниченного пользователя в формах (чистый стенд) — проверено (`verification.md` §3). Этап 08 (оба стенда, `task test:screens` — каждый экран с темой и в безопасном режиме): главная и панели, календарь (неделя/месяц/день, общий, список, создание события и задачи, настройки), отчёты (список, результаты, диаграмма, мастера, настройка диаграммы), документы, импорт, экспорт, поиск дубликатов, корзина, почта, шаблоны писем, «Мои настройки», каждый пункт меню «Настройки» (пользователи, роли, профили, группы, совместный доступ, редактор полей, списков, меню, обработчики, веб-формы, валюты, налоги, сервер почты, конфигурация и др.) и их формы правки, список и первая запись каждого модуля, диалоги (быстрое создание события, массовая правка, письмо, смена ответственного, комментарий, загрузка документа, popup выбора, новое поле, виджеты панели) — без потери и перекрытия действий, новых ошибок и прокрутки; печать, экспорт, CKEditor, перетаскивание событий календаря, страницы вне интерфейса — `special` (§8, `verification.md` §3) |
-| Ширина/масштаб | 1440, 1024, 768, 412; масштаб 200 % | этап 04: снимки всех четырёх ширин и 200 % с темой и без, горизонтальной прокрутки тема не добавляет; на 768 px панель действий модуля v7 раскрыта поверх заголовка карточки и без темы (поведение v7) |
+| User’s CRM language | `en_us` (clean instance), `ru_ru`, `de_de` (when the language pack is present) | `en_us` in stage 03 (clean instance); `ru_ru` on dev in stage 02 |
+| Theme language | ru-RU, en-US, de-DE, “Match CRM,” fallback en-US | Module text in all three languages on a CRM with only `en_us`, and “Match CRM” → en-US: stage 03 (clean instance, user U). Theme screens: stages 04–05. |
+| Roles | Administrator; user with full viewing access; user with a restricted profile; user without access to some modules | Theme activation (pilot by user and role), denial of access for U on ModernUI admin pages, and profile restrictions remaining in force under the theme: stage 03 (clean instance, A, A2, U, G) |
+| Screen types | Sign-in (unthemed); home/dashboards; list; record (summary, details, related); full form; Quick Create; overlay editing; record picker popup; import/export; reports; calendar; mail; documents; CRM Settings; extension pages with their own shell | Stage 04 (skin, clean instance and dev): home, list, record (summary, details, related tabs), full form with Select2/calendar/validator error, Quick Create, dropdown menus, notifications, reports, calendar, Settings and Module Manager produced no errors or regressions against the unthemed view (`verification.md` §3). Comprehensive list coverage: stage 06. Records and forms: 07. Other screens: 08. Stage 06 verified lists for Leads, Contacts, Accounts and SalesOrder, plus the Gadgets test module on the clean instance: filters, search, sorting, pagination, row selection, bulk actions, export, empty list, loading state and record picker popup (`verification.md` §3). Stage 07 (both instances, compared with the same page in safe mode): record summary and details, including header buttons, tabs, blocks, widgets, values and inline editing; full create and edit forms; Quick Create; inventory line items; save request body and persisted values; validation; server refusal and expired session during inline editing; cancel; a document with a file and a comment on the clean instance; and restricted-user form permissions on the clean instance. Verified in `verification.md` §3. Stage 08 (both instances, `task test:screens`, each screen with the theme and in safe mode): home and dashboards; calendar (week/month/day, shared calendar, list, event/task creation, settings); reports (list, results, chart, wizards, chart configuration); documents, import, export, duplicate search, recycle bin, mail, email templates and My Preferences; every Settings menu entry (users, roles, profiles, groups, sharing, field/list/menu editors, handlers, web forms, currencies, taxes, mail server, configuration and others) and their edit forms; the list and first record of each module; and dialogs for event Quick Create, mass edit, email, changing the assigned owner, comments, document upload, record selection, new field and dashboard widgets. No actions were lost or obscured, and no new errors or scrolling appeared. Printing, export, CKEditor, dragging calendar events and pages outside the main UI are `special` (§8, `verification.md` §3). |
+| Width/zoom | 1440, 1024, 768, 412; 200 % zoom | Stage 04: screenshots at all four widths and at 200 %, with and without the theme. The theme adds no horizontal scrolling. At 768 px, the v7 module action bar also opens over the record header without the theme (native v7 behavior). |
 
-## 3. Каталог событий ядра v7 (тег 8.4.0)
+## 3. Core v7 event catalog (tag 8.4.0)
 
-`app.event` — шина `jQuery({})` (`layouts/v7/resources/application.js:146–161`), не привязана к DOM:
-перерисовка DOM не теряет подписчиков, но события перестают приходить, если перестают вызываться
-функции контроллеров v7. Вторая группа — jQuery-события на элементах, они всплывают и требуют
-прежних контейнеров. Опечатки в именах — часть API (`Vtiget.Dashboard.PostLoad`,
-`Vtiger.Referece.Popup.Pre`, `…Messsage`).
+`app.event` is a `jQuery({})` bus (`layouts/v7/resources/application.js:146–161`), independent of the DOM. Redrawing the DOM does not remove subscribers, but events stop arriving if the v7 controller functions are no longer called. The second group consists of jQuery events on elements. They bubble and require the original containers. Misspellings are part of the API (`Vtiget.Dashboard.PostLoad`, `Vtiger.Referece.Popup.Pre`, `…Messsage`).
 
-| Область | События (место вызова в 8.4.0) |
+| Area | Events (call site in 8.4.0) |
 |---|---|
-| шапка, меню, быстрое создание | `Vtiger.Post.MenuToggle` (`Vtiger.js:341,657`), `post.QuickCreateForm.show` (`Vtiger.js:509`), `post.QuickCreateForm.save` (`Vtiger.js:611`), `post.save.failed`, `post.overlayPageContent.hide` (`helper.js:74`) |
-| popup выбора | `post.Popup.Load` (`Popup.js:414`), `post.popupSelection.click` или `eventToTrigger` вызывающего (`Popup.js:390–397`), `pre.popupSelect.click` |
-| пагинация | `Post.NextPage.Click<rnd>`, `Post.PrevPage.Click<rnd>`, `Post.PageJump.Click<rnd>`, `Post.TotalRecords.Click<rnd>` (`Pagination.js:28–120`) |
-| форма | `Pre.Record.Save` (`Edit.js:141`, `Detail.js:302`), `post.editView.load` (`Edit.js:359`), `post.lineItem.New` (`Inventory/…/Edit.js:1646`), `Vtiger.Reference.Selection`, `Vtiger.PostReference.Selection`, `Vtiger.Reference.Deselection`, `Vtiger.Referece.Popup.Pre`, `Vtiger.MultiReference.Selection`, `Vtiger.PostReference.QuickCreateSave` (ищет поле через окружающий `td`), сообщения валидации `Vtiger.Validation.Show/Hide.Messsage` |
-| карточка | `PreAjaxSaveEvent`, `PostAjaxSaveEvent` (`Detail.js:1310,1389`), `post.relatedListLoad.click` (`Detail.js:410,659`, `RelatedList.js:133`), `pre.relatedListLoad.click`, `post.summarywidget.load`, `post.overlay.load` (`Detail.js:2570`), `post.overLayEditView.loaded` (`Detail.js:2634`), `post.RecordList.click`, `post.mail.sent`, `Request.AllTag.show`, `post.MassTag.save`, `post.documents.save` |
-| список | `post.listViewFilter.click` (`List.js:464`, `SearchList.js:89`), `post.listViewMassEdit.click/loaded`, `post.listViewMassAction.loaded`, `post.listViewInlineEdit.click`, `post.listViewMassEditSave`, `Post.ListRow.Checked/UnChecked` (на `tr.listViewEntries`), `Post.ListSelectAll/DeSelectAll`, события фильтров боковой панели |
-| панели | `post.DashBoardTab.load`, `Vtiget.Dashboard.PostLoad`, `Vtiger.Dashboard.PostRefresh`, `Vtiger.DashboardWidget.PostResize`, `Calendar.Viewtypes.PostLoad.Event` |
-| совместимость v6 | `app.notifyPostAjaxReady()` → `postajaxready` (ядро 8.4 его не вызывает), `jQuery.triggerParentEvent()` (`v7_client_compat.js:74–104`) |
+| Header, menu, Quick Create | `Vtiger.Post.MenuToggle` (`Vtiger.js:341,657`), `post.QuickCreateForm.show` (`Vtiger.js:509`), `post.QuickCreateForm.save` (`Vtiger.js:611`), `post.save.failed`, `post.overlayPageContent.hide` (`helper.js:74`) |
+| Record picker popup | `post.Popup.Load` (`Popup.js:414`), `post.popupSelection.click` or the caller’s `eventToTrigger` (`Popup.js:390–397`), `pre.popupSelect.click` |
+| Pagination | `Post.NextPage.Click<rnd>`, `Post.PrevPage.Click<rnd>`, `Post.PageJump.Click<rnd>`, `Post.TotalRecords.Click<rnd>` (`Pagination.js:28–120`) |
+| Form | `Pre.Record.Save` (`Edit.js:141`, `Detail.js:302`), `post.editView.load` (`Edit.js:359`), `post.lineItem.New` (`Inventory/…/Edit.js:1646`), `Vtiger.Reference.Selection`, `Vtiger.PostReference.Selection`, `Vtiger.Reference.Deselection`, `Vtiger.Referece.Popup.Pre`, `Vtiger.MultiReference.Selection`, `Vtiger.PostReference.QuickCreateSave` (finds the field via its containing `td`), and validation messages `Vtiger.Validation.Show/Hide.Messsage` |
+| Record | `PreAjaxSaveEvent`, `PostAjaxSaveEvent` (`Detail.js:1310,1389`), `post.relatedListLoad.click` (`Detail.js:410,659`, `RelatedList.js:133`), `pre.relatedListLoad.click`, `post.summarywidget.load`, `post.overlay.load` (`Detail.js:2570`), `post.overLayEditView.loaded` (`Detail.js:2634`), `post.RecordList.click`, `post.mail.sent`, `Request.AllTag.show`, `post.MassTag.save`, `post.documents.save` |
+| List | `post.listViewFilter.click` (`List.js:464`, `SearchList.js:89`), `post.listViewMassEdit.click/loaded`, `post.listViewMassAction.loaded`, `post.listViewInlineEdit.click`, `post.listViewMassEditSave`, `Post.ListRow.Checked/UnChecked` (on `tr.listViewEntries`), `Post.ListSelectAll/DeSelectAll`, and sidebar filter events |
+| Dashboards | `post.DashBoardTab.load`, `Vtiget.Dashboard.PostLoad`, `Vtiger.Dashboard.PostRefresh`, `Vtiger.DashboardWidget.PostResize`, `Calendar.Viewtypes.PostLoad.Event` |
+| v6 compatibility | `app.notifyPostAjaxReady()` → `postajaxready` (the 8.4 core does not call it), `jQuery.triggerParentEvent()` (`v7_client_compat.js:74–104`) |
 
-Правила ModernUI:
+ModernUI rules:
 
-1. Сохранение, загрузка, фильтрация, пагинация, inline-правка остаются в контроллерах v7
-   (`Vtiger_List_Js`, `Vtiger_Detail_Js`, `Vtiger_Edit_Js`, `Inventory_Edit_Js`, `Vtiger_Index_Js`) —
-   события выше возникают только там. ModernUI не переписывает эти потоки на Vue.
-2. Контейнеры всплывающих событий сохраняются: `tr.listViewEntries[data-id]` внутри страницы списка,
-   `.sourceField` внутри `td` поля, контейнеры виджетов, `li` фильтров.
-3. Острова ModernUI подписываются на `app.event` только через адаптер (снятие подписок в `unmount`) и
-   никогда не вызывают `app.event.off(name)` без своего обработчика.
-4. Свои запросы ModernUI делает через `fetch`, а не `jQuery.ajax`: многие расширения висят на
-   глобальном `ajaxComplete` и пересканируют страницу после каждого jQuery-запроса.
+1. Saving, loading, filtering, pagination and inline editing stay in the v7 controllers (`Vtiger_List_Js`, `Vtiger_Detail_Js`, `Vtiger_Edit_Js`, `Inventory_Edit_Js`, `Vtiger_Index_Js`). Those are the only places that emit the events above. ModernUI does not reimplement these flows in Vue.
+2. Keep the containers for bubbling events: `tr.listViewEntries[data-id]` inside the list page, `.sourceField` inside the field’s `td`, widget containers and filter `li` elements.
+3. ModernUI islands subscribe to `app.event` only through the adapter, unsubscribe on `unmount`, and never call `app.event.off(name)` without passing their own handler.
+4. ModernUI uses `fetch` for its own requests instead of `jQuery.ajax`. Many extensions listen for the global `ajaxComplete` event and rescan the page after every jQuery request.
 
-Особенности ядра 8.4.0, найденные на этапе 02 (влияют на любое расширение):
+Core 8.4.0 behavior found in stage 02 (affects any extension):
 
-- `WebUI.php` не подключает csrf-magic для `mode=reset`, `mode=fromMig` и `action=Login`; POST
-  расширения с такими параметрами падает на `validateWriteAccess()` (`csrf_check` не определена).
-  ModernUI их не использует (`tests/php/RoutesTest.php`).
-- `Header.tpl` выводит `<input id="inventoryModules">` внутри `<head>`: тема v7 и все HEADERCSS
-  оказываются в начале `<body>` (до содержимого страницы).
-- Скин v7 задаёт `.navbar-fixed-top { z-index: 1095 !important }`, `.modal` — 1100, `#overlayPage` — 1099:
-  выпадающим элементам расширений нужен слой между 1095 и 1099.
-- Подпись пункта «Настройки → Прочие» переводится модулем текущей страницы настроек: имя пункта лучше
-  делать читаемым без перевода.
-- `PearDatabase::fetch_array()`/`query_result()` HTML-кодируют значения; JSON из базы читается через
-  `raw_query_result_rowdata()`.
+- `WebUI.php` does not load csrf-magic for `mode=reset`, `mode=fromMig` or `action=Login`. An extension POST with these parameters fails at `validateWriteAccess()` (`csrf_check` is undefined). ModernUI does not use them (`tests/php/RoutesTest.php`).
+- `Header.tpl` outputs `<input id="inventoryModules">` inside `<head>`. The v7 theme and all HEADERCSS consequently appear at the start of `<body>`, before page content.
+- The v7 skin sets `.navbar-fixed-top { z-index: 1095 !important }`, with `.modal` at 1100 and `#overlayPage` at 1099. Extension dropdowns need a layer between 1095 and 1099.
+- The label under Settings → Other is translated by the module for the current settings page. The item name should therefore be intelligible without translation.
+- `PearDatabase::fetch_array()`/`query_result()` HTML-encode values. Read JSON from the database with `raw_query_result_rowdata()`.
 
-Особенности чистой 8.4.0, найденные на этапе 03 (архив релиза, PHP 8.1 и 8.5; ModernUI их не исправляет —
-обходит или учитывает):
+Clean 8.4.0 behavior found in stage 03 (release archive, PHP 8.1 and 8.5). ModernUI works around or accounts for these core behaviors:
 
-- Git-тег `8.4.0` не содержит `vendor/`: установка из тега отвечает «Please install composer dependencies.»;
-  архив релиза — тот же код с `vendor/` и более новым `composer.lock` (Smarty 4.5.5).
-- CLI-скрипты должны подключать `vendor/autoload.php` (как `index.php`): иначе логгер падает на
-  `Monolog\Logger`. `vtlib/tools/console.php` этого не делает и молча выходит с кодом 0 — обход
-  `php -d auto_prepend_file=vendor/autoload.php …`; аргумент — `--remove=<Модуль>`.
-- `config.php` для веб-запросов оставляет `error_reporting(E_ERROR…)`: предупреждения и deprecated видны только
-  со штатным `config_override.dev.php` (копия в `config_override.php`, журнал `logs/phperr.log`).
-- `vtws_create()` документов с товарными строками (SalesOrder и др.) падает «Id specified is incorrect»: события
-  перед сохранением требуют id записи; ключ строк — `LineItems`. Форма редактирования работает.
-- Первый вход администратора — мастер SystemSetup (выбор функций), первый вход каждого пользователя — UserSetup;
-  его сохранение пересоздаёт файлы привилегий пользователя.
-- После удаления модуля его файлы остаются, и менеджер модулей предлагает для ZIP только «Update Now», которое
-  для незарегистрированного модуля падает («ZIP File is corrupted or empty»).
-- В базе после установки есть `HEADERSCRIPT` на отсутствующие файлы (`ExtensionStore.js`, `ModCommentsCommon.js`,
-  `SMSNotifierCommon.js`) — `Header.php` их пропускает; `bootstrap-legacy` ссылается на отсутствующий
-  `glyphicons-halflings.png` (404).
-- Исходные предупреждения ядра на экранах baseline: `modules/Inventory/models/Record.php` (форма заказа),
-  `LineItemsDetail.tpl` (`subprod_names`), `modules/Calendar/actions/Feed.php`, `include/utils/UserInfoUtil.php`;
-  на PHP 8.5 дополнительно «Cannot use string as array» в `Settings_Vtiger_Module_Model::getInstance()` на каждой
-  странице настроек (включая страницу ModernUI — она наследует `Settings_Vtiger_Index_View`), deprecated в
-  `ExtensionStore/libraries/RestClient.php`, `GuardedArray.php`, `Services.php`, `VtigerLineItemOperation.php`.
-- Установщик отправляет регистрацию на сервер вендора и показывает пиксель статистики; на чистом стенде сеть
-  закрыта, запрос браузера блокируется.
+- The `8.4.0` Git tag does not include `vendor/`. Installation from the tag responds “Please install composer dependencies.” The release archive has the same code with `vendor/` and a newer `composer.lock` (Smarty 4.5.5).
+- CLI scripts must load `vendor/autoload.php`, as `index.php` does. Otherwise the logger fails on `Monolog\Logger`. `vtlib/tools/console.php` omits this and silently exits with code 0. The workaround is `php -d auto_prepend_file=vendor/autoload.php …`. The argument is `--remove=<Module>`.
+- For web requests, `config.php` leaves `error_reporting(E_ERROR…)` in effect. Warnings and deprecations are visible only with the standard `config_override.dev.php` (copied to `config_override.php`, log in `logs/phperr.log`).
+- `vtws_create()` for documents containing inventory lines (SalesOrder and others) fails with “Id specified is incorrect.” The pre-save events require a record ID. The line item key is `LineItems`. The edit form works.
+- The admin’s first sign-in opens the SystemSetup feature-selection wizard. Each user’s first sign-in opens UserSetup, and saving it regenerates that user’s privilege files.
+- After module removal its files remain. Module Manager then offers only “Update Now” for the ZIP, which fails for an unregistered module (“ZIP File is corrupted or empty”).
+- The newly installed database contains `HEADERSCRIPT` entries for missing files (`ExtensionStore.js`, `ModCommentsCommon.js`, `SMSNotifierCommon.js`). `Header.php` skips them. `bootstrap-legacy` refers to a missing `glyphicons-halflings.png` (404).
+- Baseline core warnings: `modules/Inventory/models/Record.php` (order form), `LineItemsDetail.tpl` (`subprod_names`), `modules/Calendar/actions/Feed.php` and `include/utils/UserInfoUtil.php`. PHP 8.5 also reports “Cannot use string as array” in `Settings_Vtiger_Module_Model::getInstance()` on every settings page, including ModernUI’s, which inherits `Settings_Vtiger_Index_View`. Additional deprecations occur in `ExtensionStore/libraries/RestClient.php`, `GuardedArray.php`, `Services.php` and `VtigerLineItemOperation.php`.
+- The installer sends registration to the vendor’s server and displays a statistics pixel. Network access is blocked on the clean instance, and the browser request is blocked.
 
-## 4. Отличия модифицированных сборок 8.4
+## 4. Differences in customized 8.4 builds
 
-На dev-стенде ядро v7 не стоковое (сборка на основе SalesPlatform и правки установки). Из
-обнаруженного важно для темы:
+The dev instance uses a customized v7 core (a SalesPlatform-based build with site-specific changes). The following differences matter to the theme:
 
-- `Header.php` может пропускать ресурсы отключённых модулей; `Link.php` сортирует ссылки по
-  `sequence`; `PackageImport::import_CustomLinks()` исправлен. ModernUI ни на что из этого не опирается.
-- Шаблоны v7 изменены: сетка `ModuleHeader.tpl`, меню «Ещё» в `DetailViewActions.tpl` заменено
-  встроенной группой кнопок, `Pagination.tpl`, `Topbar.tpl` (дополнительная разметка с inline-стилями
-  у логотипа), `SidebarEssentials.tpl`, скрытое поле `input[name=locale]` в `Header.tpl` и
-  дополнительные библиотеки (pnotify, visibility, inputmask) в `JSResources.tpl`/`Basic.php`.
-- JS ядра изменён: `Vtiger.js`, `Detail.js`, `Edit.js` (второй путь сохранения с теми же событиями
-  `PreAjaxSaveEvent`/`PostAjaxSaveEvent`/`post.save.failed`, собственные оверлеи на `body`),
-  `Popup.js` (оконные popup v6), `Utils.js`, `validation.js`.
-- Модули Inventory и некоторые другие используют собственные копии `ListViewContents.tpl` эпохи 7.x.
-- CSS ядра и библиотек местами задан с `!important` или inline (этап 10, `design.md` §13.5): `select2-bootstrap.css` сборки
-  (SalesPlatform) красит подсвеченный пункт `#337ab7 !important`, скин v7 — ссылки `.fieldValue .value a` `#1155cc !important`,
-  `uitypes/Boolean.tpl` — флажок формы `style="width:15px;height:15px"`, белая подложка модальных окон. Облачные значения темы для
-  этих ролей заданы с `!important` только в узких селекторах (строки и ссылки с inline-цветом расширений исключены селектором);
-  на чистой 8.4.0 те же правила дают тот же результат (сценарий `foundation` на обоих стендах).
+- `Header.php` can skip assets from disabled modules, `Link.php` sorts links by `sequence`, and `PackageImport::import_CustomLinks()` has been fixed. ModernUI relies on none of these changes.
+- Modified v7 templates include the `ModuleHeader.tpl` grid, the More menu replaced with an inline button group in `DetailViewActions.tpl`, `Pagination.tpl`, `Topbar.tpl` (additional markup and inline logo styles), `SidebarEssentials.tpl`, and the hidden `input[name=locale]` in `Header.tpl`. `JSResources.tpl`/`Basic.php` also include extra libraries (pnotify, visibility, inputmask).
+- The core JS is modified: `Vtiger.js`, `Detail.js`, `Edit.js` (a second save path with the same `PreAjaxSaveEvent`/`PostAjaxSaveEvent`/`post.save.failed` events and custom overlays on `body`), `Popup.js` (v6 popup windows), `Utils.js` and `validation.js`.
+- Inventory and some other modules have their own 7.x-era copies of `ListViewContents.tpl`.
+- Some CSS in the core and libraries is inline or uses `!important` (stage 10, `design.md` §13.5). The SalesPlatform build’s `select2-bootstrap.css` sets the highlighted option to `#337ab7 !important`; the v7 skin gives `.fieldValue .value a` links `#1155cc !important`; and `uitypes/Boolean.tpl` gives form checkboxes `style="width:15px;height:15px"`. Modal backdrops are white. Only narrowly scoped selectors use `!important` for the corresponding cloud theme values. These selectors exclude rows and links with inline colors set by extensions. The same rules give the same result on clean 8.4.0 (the `foundation` scenario on both instances).
 
-Следствие: skin пишется по устойчивым классам (`.listViewEntries`, `.fieldLabel`, `.fieldValue`,
-`.detailview-header`, `.btn`, `.modal`) с нейтральной обработкой незнакомой разметки, а не по
-точной DOM стоковых шаблонов; тема не переопределяет шаблоны ядра (`Viewer` и не позволил бы
-сделать это без копий). Конкретный список изменённых файлов dev-стенда — `PRIVATE.md`.
+The skin therefore targets stable classes (`.listViewEntries`, `.fieldLabel`, `.fieldValue`, `.detailview-header`, `.btn`, `.modal`) and handles unknown markup neutrally, without relying on the stock templates’ exact DOM. The theme does not override core templates (`Viewer` would require copies to do this). The list of modified files on dev is in `PRIVATE.md`.
 
-## 5. Реестр публичных расширений
+## 5. Public extension register
 
-Наблюдения по коду расширений, установленных на dev-стенде (версии — на 2026-11-01). Риск —
-для темы, которая переоформляет экран CSS и добавляет собственные острова (`architecture.md` §6).
-Статус совместимости — «не проверено» до сценариев этапов 06–10.
+These observations are from the code of the extensions installed on dev (versions as of 2026-11-01). Risk is assessed for a theme that restyles screens with CSS and adds its own islands (`architecture.md` §6). Compatibility remains “untested” until the scenarios in stages 06–10 are run.
 
-### 5.1. Шапка и меню
+### 5.1. Header and menu
 
-| Расширение | Зависимость | Риск | Правило ModernUI |
+| Extension | Dependency | Risk | ModernUI rule |
 |---|---|---|---|
-| CRMTiger CTMobileSettings | на каждой странице (для админов) вставляет `li.dropdown` с inline-стилями в начало первого `#navbar ul.nav.navbar-nav` | высокий при замене шапки | шапка v7 остаётся (A6); с этапа 11 те же узлы разложены в одну строку облака (`architecture.md` §7.8): каждый `li` — элемент строки в порядке v7, значок 36 × 36. Этап 06, dev-стенд: `#navbar` с темой и без совпадает поэлементно (меню CTMobile, значок интеграции мессенджера из HEADERSCRIPT, быстрое создание, календарь, отчёты, задачи, профиль), 123 скрипта страницы те же, быстрое создание, меню профиля с выходом и глобальный поиск работают |
-| CRMTiger CT*-модули (настройки) | собственные копии JS меню приложений (`.app-menu` в `#page`, `.app-item[data-default-url]`) | средний | не скрывать `#app-menu` на их страницах, если адаптер видит чужие обработчики; проверить двойное меню |
-| GeoTools (Libertus) | собственная копия оболочки страницы (Topbar, `.app-nav`, `#modnavigator`, `#sidebar-essentials`), переопределяет `app.getModuleName/getViewName/getPageController` | высокий для шапки/меню | экран по умолчанию исключать из shell, только skin; проверить |
-| ITS4You PDFMaker, Installer; VTExperts VReports | копии оболочки списка/карточки/настроек (`*PreProcess.tpl`) | средний | CSS доходит, шаблонные изменения — нет; skin по классам |
-| WhatsApp-интеграции на базе CRMTiger | вставка в `#navbar li:eq(0)`, глобальный CSS `.dropdown-menu`, `ul`, `.navbar-nav>li>a` | высокий при включении | проверить отдельно при включении |
-| QuotingTool (VTExperts) | вставляет кнопку «Document Designer» первой в `#appnav ul.nav`, меняет классы столбцов заголовка модуля | средний | этап 11: `#appnav` остаётся на месте и становится полосой инструментов; вставленная кнопка появляется в ней (e2e: кнопка, вставленная после старта, видна и нажимается) |
-| ITS4You EMAIL Maker (ITS4YouEmails) | переписывает `href` ссылок `.module-breadcrumb a` | низкий | этап 11: первая ссылка крошек — название в строке шапки с тем же `href`; остальные крошки скрыты, но в DOM |
-| Сторонние сервисы со своим Vue 2 | глобальный `window.Vue` 2.x на своих страницах | средний | ModernUI использует свой Vue из бандла, не `window.Vue`, не создаёт глобальных имён |
+| CRMTiger CTMobileSettings | On each page for admins, inserts a `li.dropdown` with inline styles at the start of the first `#navbar ul.nav.navbar-nav` | High if the header is replaced | The v7 header is retained (A6). Since stage 11 the same nodes form a single cloud-style row (`architecture.md` §7.8). Each `li` is a row item in v7 order, with a 36 × 36 icon. Stage 06 on dev: `#navbar` matched item by item with and without the theme (CTMobile menu, messaging integration icon from HEADERSCRIPT, Quick Create, calendar, reports, tasks and profile). The same 123 scripts loaded. Quick Create, the profile menu with sign-out, and global search worked. |
+| CRMTiger CT* modules (settings) | Own copies of app menu JS (`.app-menu` inside `#page`, `.app-item[data-default-url]`) | Medium | Keep `#app-menu` visible on their pages when the adapter detects other handlers. Check for a duplicate menu. |
+| GeoTools (Libertus) | Own copy of the page shell (Topbar, `.app-nav`, `#modnavigator`, `#sidebar-essentials`). Overrides `app.getModuleName/getViewName/getPageController`. | High for the header/menu | Exclude the screen from the shell by default and apply only the skin. Verify this behavior. |
+| ITS4You PDFMaker, Installer; VTExperts VReports | Copies of the list/record/settings shells (`*PreProcess.tpl`) | Medium | CSS reaches these screens, but template changes do not. Apply the skin by class. |
+| CRMTiger-based WhatsApp integrations | Inserts content into `#navbar li:eq(0)`, with global CSS for `.dropdown-menu`, `ul` and `.navbar-nav>li>a` | High when enabled | Test separately when enabled |
+| QuotingTool (VTExperts) | Inserts a “Document Designer” button at the start of `#appnav ul.nav` and changes the module header’s column classes | Medium | Stage 11: `#appnav` stays in place and becomes the toolbar. The inserted button appears there (the e2e test inserts a button after startup and checks that it is visible and clickable). |
+| ITS4You EMAIL Maker (ITS4YouEmails) | Rewrites `href` on `.module-breadcrumb a` links | Low | Stage 11: the first breadcrumb link becomes the title in the header row and keeps the same `href`. The other breadcrumbs are hidden but remain in the DOM. |
+| Third-party services with their own Vue 2 | Use global `window.Vue` 2.x on their own pages | Medium | ModernUI uses its own bundled Vue, does not use `window.Vue` and creates no global names |
 
-### 5.2. Карточка
+### 5.2. Record view
 
-| Расширение | Зависимость | Риск | Правило |
+| Extension | Dependency | Risk | Rule |
 |---|---|---|---|
-| ITS4You PDFMaker | после загрузки дописывает группу кнопок `#PDFMakerContentDiv` в `.detailview-header` | высокий при переименовании/асинхронной отрисовке заголовка | `.detailview-header` не переименовывается и не перерисовывается; кнопки получают общий стиль `.btn`. Этап 07, dev-стенд: кнопки на месте, экспорт по шаблону синтетического заказа с темой и без даёт PDF с тем же текстом (`pdftotext`) |
-| ITS4You EMAIL Maker (ITS4YouEmails) | на карточке письма переписывает первые две вкладки `.nav.nav-tabs li:nth-child(1/2)` по позиции, `.module-breadcrumb a`, заменяет `#Emails_detailView_fieldValue_description` на iframe; слушает `post.relatedListLoad.click`, `post.listViewFilter.click`, `post.overlay.load` | средний | порядок вкладок не менять |
-| VTExperts Comments (Advanced) | глобальный `ajaxComplete`, вставки в блок комментариев | средний | проверить блок комментариев |
-| SalesPlatform SPSocialConnector | JS в каждом списке и карточке, кнопки `DETAILVIEWBASIC` с `javascript:`-URL | низкий/средний | кнопки действий выводятся как есть |
+| ITS4You PDFMaker | After loading, appends a `#PDFMakerContentDiv` button group to `.detailview-header` | High if the header is renamed or rendered asynchronously | `.detailview-header` is neither renamed nor rerendered. The buttons receive the common `.btn` style. Stage 07 on dev: buttons were present and exporting a synthetic order with the same template generated PDF files with identical text with and without the theme (`pdftotext`). |
+| ITS4You EMAIL Maker (ITS4YouEmails) | On the email record view, rewrites the first two tabs `.nav.nav-tabs li:nth-child(1/2)` by position and rewrites `.module-breadcrumb a`. Replaces `#Emails_detailView_fieldValue_description` with an iframe. Listens for `post.relatedListLoad.click`, `post.listViewFilter.click` and `post.overlay.load`. | Medium | Keep the original tab order |
+| VTExperts Comments (Advanced) | Global `ajaxComplete` and insertions into the comments block | Medium | Check the comments block |
+| SalesPlatform SPSocialConnector | JS on every list and record view, with `DETAILVIEWBASIC` buttons using `javascript:` URLs | Low/medium | Render action buttons as supplied |
 
-### 5.3. Формы и поля
+### 5.3. Forms and fields
 
-| Расширение | Зависимость | Риск | Правило |
+| Extension | Dependency | Risk | Rule |
 |---|---|---|---|
-| VTExperts Conditional Layouts (ControlLayoutFields) | на каждой странице: `td.fieldValue` → `.prev()` (подпись) → `tr`; переставляет `td` в строках `div.fieldBlockContainer table` (4 ячейки в строке); id `<Module>_editView_fieldName_<f>`; Select2 3.x; слушает `post.overLayEditView.loaded` на каждом `ajaxComplete` | высокий при переводе форм на div/grid | структура таблиц формы неприкосновенна (только CSS). Этап 07, dev-стенд: правила модуля стенда (скрыть/сделать обязательным по значению picklist) при каждом из 13 значений дают с темой те же видимые, скрытые и обязательные поля, что без темы; правила с удалёнными полями ни на что не действуют и без темы |
-| VTExperts Related Blocks & Lists | вставляет псевдоблоки после `.fieldBlockHeader` с нужным текстом, использует `.fieldBlockContainer`, `.blockContainer`, `.detailview-table`, `.listViewEntriesTable`, считает первую `<form>` страницы формой `#EditView`; обнуляет `window.onbeforeunload`, горячая клавиша Alt+A, блокирует `button[type=submit]` до ответа; слушает `post.relatedListLoad.click`, `post.Popup.Load` | высокий | никаких своих `<form>` перед `#EditView`; не перехватывать `beforeunload` для форм v7; не назначать Alt+A. Этап 07, dev-стенд (блок-список и блок связанного модуля в заказе): блоки карточки и поля формы с темой и без совпадают, у темы нет своих `<form>` |
-| VTExperts Advanced Custom Fields | `tr/td` полей, вставка редакторов и загрузок, глобальный `ajaxComplete`, подгружает CKEditor на каждой странице | средний | только CSS. Этап 07, dev-стенд: поля расширения в форме заказа — те же имена, значения и состояния, что без темы |
-| VTExperts Field Autofill (если включён) | снимает обработчики `Vtiger.Reference.Selection`, слушает `post.QuickCreateForm.show` | средний | не трогать события ссылочных полей |
-| SalesPlatform SPDynamicBlocks | после загрузки карточки/overlay/вкладки делает `.show()` всем `#detailView .block`; при изменении `select.inputElement` в `#EditView` — `.show()` всем `.fieldBlockContainer`; inline `min-height` у `.editViewPageDiv .content-area` | высокий для свёртки/вкладок блоков через `display` | не скрывать блоки через `display:none`; свёртку делать штатным механизмом v7. Этап 07: тема блоки не скрывает; на dev-стенде модуль активен без конфигураций — смена picklist формы показывает те же блоки, что без темы |
-| SalesPlatform SPKladr, SPTips; EEAddressAutocomplete | подключаются один раз на `ready` при `_META.view == 'Edit'` по `[name=…]` и id полей внутри `.editViewPageDiv`/`#EditView`; выпадающие списки jQuery UI / `.pac-container` | средний | полная форма остаётся полной страницей; z-index выпадающих выше закреплённой шапки |
-| vtigress vtDigiSign | глобальный `ajaxComplete`: `span.value[data-field-type]` → `closest('td').attr('id')`, скрывает `.editAction`; подпись инициализируется на `ready`; глобальный CSS `.signature`, `html.touch #content` | высокий при div-ячейках/скрытых блоках | только CSS, блоки не скрывать; сохранять `td.fieldValue` с id. Этап 20 уточнил инвентаризацию: поля подписи на dev-стенде есть; прежнее заключение об их отсутствии отменено. Параметризованный тест рисует синтетические штрихи, сохраняет штатную форму и сверяет сохранённый PNG после повторного открытия; результат — в [отчёте](regression-lifecycle.md) |
-| Инвентарные товарные строки (ядро + расширения) | `#lineItemTab`, `.lineItemRow`, `post.lineItem.New`, popup `post.LineItemPopupSelection.click` | высокий | только CSS. Этап 07, оба стенда: popup товаров и услуг, количество, скидка строки и общая, режим налога, корректировка, удаление и перестановка строк — те же итоги и то же тело запроса, что без темы; после сохранения — те же строки и суммы |
+| VTExperts Conditional Layouts (ControlLayoutFields) | On every page: `td.fieldValue` → `.prev()` (label) → `tr`. Rearranges `td` elements in rows of `div.fieldBlockContainer table` (4 cells per row). Uses `<Module>_editView_fieldName_<f>` IDs and Select2 3.x. Listens for `post.overLayEditView.loaded` on each `ajaxComplete`. | High if forms are converted to div/grid layouts | Keep the table structure of forms intact (CSS only). Stage 07 on dev: for each of 13 picklist values, the instance’s hide/require field rules produced the same visible, hidden and required fields with and without the theme. Rules referring to deleted fields also have no effect without the theme. |
+| VTExperts Related Blocks & Lists | Inserts pseudo-blocks after `.fieldBlockHeader` elements with the matching text. Uses `.fieldBlockContainer`, `.blockContainer`, `.detailview-table` and `.listViewEntriesTable`. Assumes the first `<form>` on the page is `#EditView`. Clears `window.onbeforeunload`, uses Alt+A, and disables `button[type=submit]` until the response arrives. Listens for `post.relatedListLoad.click` and `post.Popup.Load`. | High | Do not insert a theme `<form>` before `#EditView`, intercept `beforeunload` for v7 forms or bind Alt+A. Stage 07 on dev (list block and related-module block in an order): record blocks and form fields matched with and without the theme. The theme has no `<form>` of its own. |
+| VTExperts Advanced Custom Fields | Field `tr/td` elements, inserted editors and upload controls, global `ajaxComplete`, CKEditor loaded on every page | Medium | CSS only. Stage 07 on dev: the extension’s fields in the order form had the same names, values and states as without the theme. |
+| VTExperts Field Autofill (if enabled) | Removes `Vtiger.Reference.Selection` handlers and listens for `post.QuickCreateForm.show` | Medium | Leave reference-field events alone |
+| SalesPlatform SPDynamicBlocks | After a record, overlay or tab loads, calls `.show()` on every `#detailView .block`. When `select.inputElement` changes in `#EditView`, calls `.show()` on every `.fieldBlockContainer`. Sets inline `min-height` on `.editViewPageDiv .content-area`. | High if blocks are collapsed or tabbed using `display` | Do not hide blocks with `display:none`. Use the native v7 collapse mechanism. Stage 07: the theme does not hide blocks. The module is active but has no configurations on dev. Changing the form picklist shows the same blocks as without the theme. |
+| SalesPlatform SPKladr, SPTips; EEAddressAutocomplete | On `ready` when `_META.view == 'Edit'`, attach once using `[name=…]` and field IDs within `.editViewPageDiv`/`#EditView`. Dropdowns use jQuery UI / `.pac-container`. | Medium | The full form stays a full page. Dropdowns must have a higher z-index than the fixed header. |
+| vtigress vtDigiSign | Global `ajaxComplete`: `span.value[data-field-type]` → `closest('td').attr('id')`, hides `.editAction`. Initializes the signature on `ready`. Global CSS for `.signature` and `html.touch #content`. | High if cells become divs or blocks are hidden | CSS only. Keep the blocks visible and preserve `td.fieldValue` with its ID. Stage 20 corrected the inventory: signature fields are present on dev. The earlier finding that they were absent was withdrawn. A parameterized test draws synthetic strokes, saves the native form, reopens it and compares the saved PNG. See the [report](regression-lifecycle.md). |
+| Inventory line items (core and extensions) | `#lineItemTab`, `.lineItemRow`, `post.lineItem.New`, popup `post.LineItemPopupSelection.click` | High | CSS only. Stage 07, both instances: product and service popups, quantity, line and overall discounts, tax mode, adjustments, deletion and reordering of lines produced the same totals and request body as without the theme. The saved lines and amounts also matched. |
 
-### 5.4. Списки
+### 5.4. Lists
 
-| Расширение | Зависимость | Риск | Правило |
+| Extension | Dependency | Risk | Rule |
 |---|---|---|---|
-| VTExperts Listview Colors; VGS Listview Colors | красит `#table-content .listview-table tr.listViewEntries[data-id]` inline (`background-color`, `color`), перекрашивает по `post.listViewFilter.click` | средне-высокий | skin не задаёт фон строкам с inline-фоном, без `!important` на фон/цвет строк; hover — через `box-shadow`/outline, не через `background`; цвет ссылок темы — только у строк, ячеек и ссылок без inline-`color`. Этап 06, dev-стенд (VTExperts Listview Colors, список заказов): фон всех 40 строк с темой и без совпадает (29 окрашены), после AJAX-перелистывания — тот же |
-| SalesPlatform SPPayments, инвентарные модули | собственные копии `ListViewContents.tpl` 7.x | средний | skin по классам, проверить отдельно |
-| crm-now «Search» (глобальный поиск), crmtogo | собственный поиск/мобильный клиент | низкий | проверить поиск в шапке |
+| VTExperts Listview Colors; VGS Listview Colors | Applies inline colors to `#table-content .listview-table tr.listViewEntries[data-id]` (`background-color`, `color`) and recolors on `post.listViewFilter.click` | Medium–high | The skin does not set a background for rows with an inline background and uses no `!important` for row backgrounds/text colors. Hover uses `box-shadow`/outline, not `background`. Theme link colors apply only if the row, cell and link have no inline `color`. Stage 06 on dev (VTExperts Listview Colors, orders list): background colors for all 40 rows matched with and without the theme (29 were colored), including after AJAX pagination. |
+| SalesPlatform SPPayments, inventory modules | Own copies of `ListViewContents.tpl` from 7.x | Medium | Apply the skin by class and test separately |
+| crm-now “Search” (global search), crmtogo | Own search/mobile client | Low | Test search in the header |
 
-### 5.5. Глобальные стили расширений
+### 5.5. Global extension styles
 
-VTExperts Module & Link Creator (`.alert-warning`), VTExperts Customer Feedback (`.bold`,
-`.margin-bottom-20`, `.fa-star:hover`), vtDigiSign (`.signature`), CT* (inline `<style>` для
-`.nav-tabs`) переопределяют общие классы глобально. Skin не воюет с ними `!important`; специфичность
-skin выше за счёт `:root:not(.mu-off)`, поэтому визуальный результат на экранах с такими модулями
-проверяется отдельно.
+VTExperts Module & Link Creator (`.alert-warning`), VTExperts Customer Feedback (`.bold`, `.margin-bottom-20`, `.fa-star:hover`), vtDigiSign (`.signature`) and CT* (inline `<style>` for `.nav-tabs`) all override shared classes globally. The skin does not counter these rules with `!important`. The `:root:not(.mu-off)` selector gives the skin greater specificity, so screens using these modules need separate visual checks.
 
-### 5.6. Общие наблюдения
+### 5.6. General observations
 
-- Скрипты расширений читают `_META` (`Header.tpl`) через `app.getModuleName()/getViewName()` и
-  `app.getRecordId()` (`#EditView [name=record]`, `#recordId`). Тема не меняет `_META`, `#recordId`,
-  `#EditView`, `#detailView`.
-- HEADERSCRIPT расширений грузятся после базовых скриптов v7 и до `Vtiger.js`/скриптов view; порядок
-  подключения тема не меняет.
-- Некоторые расширения устанавливают свои копии шаблонов в каталоги ядра (`Users/Login.tpl`,
-  `Vtiger/uitypes/*`) — тема не переопределяет шаблоны, поэтому конфликтов файлов нет.
-- `MutationObserver` и `DOMNodeInserted` расширения не используют; пересканирование по
-  `ajaxComplete` — частое.
+- Extension scripts read `_META` (`Header.tpl`) through `app.getModuleName()/getViewName()` and use `app.getRecordId()` (`#EditView [name=record]`, `#recordId`). The theme leaves `_META`, `#recordId`, `#EditView` and `#detailView` unchanged.
+- Extension HEADERSCRIPTs load after the base v7 scripts and before `Vtiger.js`/the view’s scripts. The theme preserves this order.
+- Some extensions install their own template copies in core directories (`Users/Login.tpl`, `Vtiger/uitypes/*`). The theme does not override templates, so it does not cause file conflicts.
+- These extensions do not use `MutationObserver` or `DOMNodeInserted`. Rescanning on `ajaxComplete` is common.
 
-### 5.7. Проверка на dev-стенде (этап 08, 2026-11-06)
+<a id="57-проверка-на-dev-стенде-этап-08-2026-11-06"></a>
 
-Версии — `vtiger_tab.version` dev-стенда (Vtiger 8.4.0 с изменённым ядром, PHP 8.5). Проверка — `task test:screens` в DEV и PACKAGE
-(списки, записи, страницы настроек расширений и их редакторы; частный список экранов — вне git) и сценарии этапов 06–08.
-«Общий skin» — экран под темой без адаптера: действия, ошибки и прокрутка — как в v7. Выключенные на стенде расширения не
-включались и не проверялись.
+### 5.7. Checks on the dev instance (stage 08, 2026-11-06)
 
-| Расширение | Модуль, версия | Экраны | Итог |
+Versions come from `vtiger_tab.version` on dev (Vtiger 8.4.0 with a customized core, PHP 8.5). Verification used `task test:screens` in DEV and PACKAGE (extension lists, records, settings pages and their editors; the private screen list is outside Git) and the stage 06–08 scenarios. “Shared skin” means the screen runs under the theme without an adapter and matches v7 for actions, errors and scrolling. Extensions disabled on the instance were neither enabled nor tested.
+
+| Extension | Module, version | Screens | Result |
 |---|---|---|---|
-| IT-Solutions4You PDF Maker | `PDFMaker` 4.60 | список шаблонов, редактор шаблона, кнопки и меню в заголовке карточки, пакетный экспорт из списка, PDF заказа (этап 07) | адаптер `pdfmaker` (вкладки редактора); остальное — общий skin |
-| IT-Solutions4You Emails, Styles | `ITS4YouEmails` 0.44, `ITS4YouStyles` 0.3 | списки, карточки, правка стиля (CodeMirror) | общий skin |
-| IT-Solutions4You Installer | `ITS4YouInstaller` 0.53 | на dev-стенде не открывался: страница обращается к серверу поставщика | — |
-| VTExperts Listview Colors | `ListviewColors` 1.0 | цвета строк списков (этап 06), настройки и диалог правила | общий skin (ссылки в цветных строках и заголовок — правила этапа 08) |
-| VTExperts Conditional Layouts | `ControlLayoutFields` 1.0.0 | правила формы (этап 07), список и мастер правила; правила полей карточки поверх списка (этап 20) | общий skin + адаптер `controllayoutfields` для overlay Detail |
-| VTExperts Advanced Custom Fields, Related Blocks & Lists | `AdvancedCustomFields` 1.0.0, `RelatedBlocksLists` 1.1.0 | поля и блоки форм и карточек (этап 07), страницы настроек | общий skin |
-| VTExperts Module & Link Creator, Customer Feedback | `ModuleLinkCreator` 0.1, `VTEFeedback` 1.0 | список модулей, настройки отзывов, карточка | общий skin |
-| VTExperts Reports & Dashboards | `VReports` 7.0.0 | список, отчёт-диаграмма, мастера, вкладки дашбордов | общий skin |
-| CRMTiger Mobile | `CTMobile`, `CTMobileSettings` 1.3.12; модули `CT*` | меню в шапке (этап 06), панель настроек, поля, пользователи, карта активности, списки модулей `CT*` | общий skin |
-| SalesPlatform | `SPPayments` 1.2, `SPUnits` 1.1, `SPSocialConnector` 1.1, `SPTips` 1.0.0, `SPKladr` 1.0, `SPDynamicBlocks`, `SPVoipIntegration`, `SPPDFTemplates` | списки и карточки, шаблоны PDF и их правка, настройки подсказок, соцсетей, телефонии, динамических блоков | общий skin |
-| Libertus GeoTools | `GeoTools` 3.3.1 | список с картой, основной экран | общий skin (своя оболочка страницы не мешает: острова монтируются по разметке v7) |
-| EE Address Autocomplete | `EEAddressAutocomplete` 2.0 | настройки | общий skin |
-| vtigress vtDigiSign | `vtDigiSign` 1.0 | прежний вывод этапа 07 об отсутствии полей отменён после инвентаризации этапа 20 | синтетическое рисование/сохранение: [актуальный результат](regression-lifecycle.md) |
-| Umnico | `Umnico` 1.0 | значок в шапке, кнопка в карточке (этапы 06–07), список | общий skin |
-| crm-now Search, crmtogo | `Search` 3.10, `crmtogo` 4.1 | настройки поиска; мобильный веб-клиент — без темы (§8) | общий skin |
-| VGS Related Fields | `VGSRelatedFields` 2.0 | генератор связанных полей | общий skin |
+| IT-Solutions4You PDF Maker | `PDFMaker` 4.60 | Template list, template editor, buttons and menus in the record header, batch export from the list, order PDF (stage 07) | `pdfmaker` adapter for editor tabs; shared skin elsewhere |
+| IT-Solutions4You Emails, Styles | `ITS4YouEmails` 0.44, `ITS4YouStyles` 0.3 | Lists, records, style editor (CodeMirror) | Shared skin |
+| IT-Solutions4You Installer | `ITS4YouInstaller` 0.53 | Not opened on dev: this page contacts the vendor’s server | — |
+| VTExperts Listview Colors | `ListviewColors` 1.0 | List row colors (stage 06), settings and rule dialog | Shared skin (links in colored rows and header: stage 08 rules) |
+| VTExperts Conditional Layouts | `ControlLayoutFields` 1.0.0 | Form rules (stage 07), list and rule wizard; field rules for a record displayed over a list (stage 20) | Shared skin + `controllayoutfields` adapter for the Detail overlay |
+| VTExperts Advanced Custom Fields, Related Blocks & Lists | `AdvancedCustomFields` 1.0.0, `RelatedBlocksLists` 1.1.0 | Fields and blocks in forms and records (stage 07), settings pages | Shared skin |
+| VTExperts Module & Link Creator, Customer Feedback | `ModuleLinkCreator` 0.1, `VTEFeedback` 1.0 | Module list, feedback settings, record | Shared skin |
+| VTExperts Reports & Dashboards | `VReports` 7.0.0 | List, chart report, wizards, dashboard tabs | Shared skin |
+| CRMTiger Mobile | `CTMobile`, `CTMobileSettings` 1.3.12; `CT*` modules | Header menu (stage 06), settings dashboard, fields, users, activity map, `CT*` module lists | Shared skin |
+| SalesPlatform | `SPPayments` 1.2, `SPUnits` 1.1, `SPSocialConnector` 1.1, `SPTips` 1.0.0, `SPKladr` 1.0, `SPDynamicBlocks`, `SPVoipIntegration`, `SPPDFTemplates` | Lists and records, PDF templates and their editor, settings for hints, social media, telephony and dynamic blocks | Shared skin |
+| Libertus GeoTools | `GeoTools` 3.3.1 | List with map, main screen | Shared skin (its own page shell does not interfere: islands mount according to v7 markup) |
+| EE Address Autocomplete | `EEAddressAutocomplete` 2.0 | Settings | Shared skin |
+| vtigress vtDigiSign | `vtDigiSign` 1.0 | The stage 07 finding that no fields were present was withdrawn after the stage 20 inventory | Synthetic signature drawing and saving: [current result](regression-lifecycle.md) |
+| Umnico | `Umnico` 1.0 | Header icon, record button (stages 06–07), list | Shared skin |
+| crm-now Search, crmtogo | `Search` 3.10, `crmtogo` 4.1 | Search settings. The mobile web client is unthemed (§8). | Shared skin |
+| VGS Related Fields | `VGSRelatedFields` 2.0 | Related-field generator | Shared skin |
 
-## 6. Адаптеры: переносимые и специфичные
+## 6. Portable and installation-specific adapters
 
-| Вид | Где живёт | Пример |
+| Type | Location | Example |
 |---|---|---|
-| Базовое поведение для ядра v7 | ZIP, `frontend/src/adapters/v7/` | шапка, меню приложений, модалки, Select2, списки, формы |
-| Переносимый адаптер публичного расширения | ZIP, `frontend/src/adapters/ext/<Расширение>/`, включается при `vtlib_isModuleActive(<модуль>)` (список приходит в `Bootstrap`) | выравнивание кнопок PDFMaker в заголовке карточки; правило для строк Listview Colors |
-| Специфичный адаптер конкретной CRM | вне базового ZIP: отдельный необязательный профиль (этап 08), описание — `PRIVATE.md` | собственные модули и поля заказчика |
+| Base behavior for the v7 core | ZIP, `frontend/src/adapters/v7/` | Header, app menu, modals, Select2, lists, forms |
+| Portable adapter for a public extension | In the ZIP under `frontend/src/adapters/ext/<Extension>/`. Enabled when `vtlib_isModuleActive(<module>)` is true (list supplied by `Bootstrap`). | Aligning PDFMaker buttons in the record header; a rule for Listview Colors rows |
+| Adapter specific to an individual CRM | Outside the base ZIP, in an optional, separate profile (stage 08). See `PRIVATE.md`. | Customer-specific modules and fields |
 
-Адаптер — это CSS и наблюдатели, не правка чужого кода и не копия чужих файлов. Адаптер
-расширения не включается, если модуль не активен.
+An adapter consists of CSS and observers, with no changes to third-party code or copies of third-party files. An extension’s adapter stays off when its module is inactive.
 
-Реализовано на этапе 08 (`architecture.md` §7.6): реестр `ModernUI_Adapters_Model` проверяет наличие и активность модуля, версию
-(проверенный диапазон), файлы и таблицы расширения и выключатель администратора («Совместимость» редактора, ключ `adapters.disabled`);
-стили адаптера приходят только в таблице токенов пользователя с активным расширением, клиентская часть — отдельным chunk с проверкой
-DOM, правила экранов `skin`/`standard`. Отсутствие модуля, неподходящая версия, недостающий файл или таблица дают общий skin, сбой
-проверки — все адаптеры выключены на запрос, страница работает. В 0.6.0 один адаптер — `pdfmaker` (PDF Maker 4.x). Специфичное для
-конкретной CRM (скрытие модулей в меню отдельной роли и т. п.) — профиль настроек ModernUI этой CRM (JSON для «Импорт и экспорт»),
-который хранится вне репозитория; кода её адаптеров в пакете нет.
+Implemented in stage 08 (`architecture.md` §7.6): the `ModernUI_Adapters_Model` registry checks that a module exists and is active, its version is within the tested range, its extension files and tables exist, and the administrator has not disabled it (“Compatibility” in the editor, `adapters.disabled` key). Adapter styles are delivered only in the token stylesheet for a user with the active extension. The client side is a separate chunk with a DOM check and `skin`/`standard` screen rules. A missing module, unsupported version, missing file or table yields the shared skin. If the check fails, all adapters are disabled for that request and the page continues working. Version 0.6.0 has one adapter, `pdfmaker` (PDF Maker 4.x). CRM-specific settings (such as hiding modules from a particular role’s menu) belong in that CRM’s ModernUI settings profile, a JSON file for Import and Export stored outside the repository. The package contains no code for the CRM’s own adapters.
 
-## 7. Известные ограничения (на 2026-11-01, дополнено на этапе 08)
+## 7. Known limitations (as of 2026-11-01, updated in stage 08)
 
-- Этап 08: адаптеры есть только для проверенных расширений и версий; новая версия расширения вне диапазона адаптера получает общий
-  skin, пока адаптер не проверен с ней. Совместимость с любым неизвестным кодом не обещается: неизвестный экран получает общий skin
-  (или только стили, если его оболочка не похожа на v7), администратор может перевести его в стандартный вид исключением экрана.
-- Этап 08: страница импорта, открытая по прямому адресу (`view=Import` без оверлея списка), падает в самом v7 (контроллер страницы не
-  найден) — тема стартует оболочку после `load` и не исправляет сам экран.
-- Этап 08: в правке веб-формы кнопка «Сохранить последовательность» выходит за правый край и в v7 (прокрутка 33 px); с темой кнопка
-  шире на 8 px.
-- Этап 08: переключатели и полосы шагов мастеров — разметка и вид v7 (цвет акцента вместо зелёного у включённого переключателя).
-- Этап 08: отключённая основная кнопка темы — заливка акцента с непрозрачностью 0,65 (у v7 — бледно-зелёная); состояние читается по
-  курсору и `disabled`, а не по цвету (например, пакетный экспорт PDF Maker до выбора шаблона).
-- Этап 08: на чистой 8.4.0 под PHP 8.5 ядро отвечает «Failed to parse time string ( )» на быстрое создание события из календаря
-  (событие при этом сохраняется) и обрывает своим окном ошибки полные формы события и задачи (`module=Events|Calendar&view=Edit`) — и без
-  темы; на таких страницах нет объекта `app` v7, тема даёт только стили. На PHP 8.1 формы работают.
-- Этап 08: на dev-стенде страница входа v7, открытая уже вошедшим пользователем (`module=Users&view=Login`), падает в шаблоне шапки
-  самой сборки — тема там не участвует (страница входа не получает ресурсов темы).
+- Stage 08: adapters cover only verified extensions and versions. A newer extension outside the adapter’s range gets the shared skin until the adapter is verified against it. Compatibility with arbitrary unknown code is not guaranteed. An unknown screen gets the shared skin (or only styles if its shell does not resemble v7). Administrators can add a screen exclusion to return it to the standard view.
+- Stage 08: the import page fails in v7 itself when opened directly (`view=Import` without the list overlay): its page controller cannot be found. The theme starts the shell after `load` and does not fix the page itself.
+- Stage 08: when editing a web form, Save Sequence extends beyond the right edge even in v7 (33 px overflow). The button is 8 px wider with the theme.
+- Stage 08: switches and wizard step indicators retain v7 markup and appearance, with the accent color replacing green on an enabled switch.
+- Stage 08: a disabled primary theme button uses the accent fill at 0,65 opacity (pale green in v7). The cursor and `disabled` communicate the state independently of color. One example is PDF Maker batch export before a template is selected.
+- Stage 08: on clean 8.4.0 under PHP 8.5, the core responds “Failed to parse time string ( )” when an event is created through Calendar Quick Create, although it does save the event. The core also stops the full event and task forms (`module=Events|Calendar&view=Edit`) with its own error window, even without the theme. Those pages have no v7 `app` object, so the theme only supplies styles. The forms work on PHP 8.1.
+- Stage 08: on dev, opening the v7 login page while already signed in (`module=Users&view=Login`) fails in the build’s own header template. The login page does not receive theme assets.
 
 
-- `HEADERLINK` (ссылки шапки vtlib) layout v7 не выводит вообще (`Vtiger_Header_View::getHeaderLinks()` используют только
-  шаблоны устаревшего `vlayout`): тема их тоже не показывает. На dev-стенде таких ссылок нет (этап 06).
-- На ширине < 768 px строки шапки v7 начинаются на 20 px левее окна (и без темы): «гамбургер» и логотип v7 частично срезаны.
-  Кнопка мега-меню темы сдвигается в окно, полоса избранного привязана к окну.
-- Меню приложений v7 со своей кнопкой расширения (элемент без ссылки) не скрывается: рядом остаётся кнопка мега-меню темы
-  (этап 06, `architecture.md` §7.1).
+- The v7 layout does not render `HEADERLINK` (vtlib header links) at all: only legacy `vlayout` templates use `Vtiger_Header_View::getHeaderLinks()`. The theme likewise does not display them. Dev had no such links (stage 06).
+- At widths < 768 px, v7 header rows start 20 px to the left of the window even without the theme, partly clipping the v7 hamburger button and logo. The theme’s mega-menu button shifts into view, and the favorites bar is anchored to the window.
+- The v7 app menu stays visible if it contains an extension’s own button (an item without a link). The theme’s mega-menu button stays alongside it (stage 06, `architecture.md` §7.1).
 
-- Экраны расширений со своей копией оболочки получают только skin; shell (навигация темы) на них
-  может не появиться — допустимо, функционал сохраняется.
-- Немецкий/русский интерфейс ядра и расширений появляется только при установленных языковых пакетах
-  CRM; тексты самой темы переводятся всегда (`I18N.md`).
-- Вход в CRM (`Users_Login_View`) не получает HEADERSCRIPT/HEADERCSS — страница входа не оформляется.
-- Модальные окна v7 (быстрое создание и др.) сохраняют геометрию v7 (поля 30 px, шапка ≈ 51 px): v7 рассчитывает
-  высоту тела окна под свои размеры. На сборках, где у тела быстрого создания есть `max-height` без
-  mCustomScrollbar, тема добавляет телу прокрутку, иначе длинная форма перекрывала подвал (этап 04).
-- Связанные вкладки карточки v7 имеют фиксированную ширину (90 px): тема держит подписи 12 px с весом 500 (как v7 по ширине);
-  длинные подписи соседних вкладок могут соприкасаться так же, как без темы (этап 07: не больше, чем у v7).
-- Открытая inline-правка, которую не сохранили и не отменили, v7 сохраняет при уходе со страницы (и без темы); после отказа
-  сервера значение остаётся в поле правки (этап 07, сценарий `records`).
-- v7 отправляет комментарий как `FormData` всей формы карточки: в запросе есть и поля блоков правки уже существующих комментариев
-  (так и без темы).
+- Extension screens with their own copy of the page shell receive only the skin. The shell (theme navigation) may be absent on those screens, which is acceptable as long as functionality is preserved.
+- The core and extensions show German/Russian text only when the CRM language packs are installed. The theme’s own strings are always translated (`I18N.md`).
+- The CRM login page (`Users_Login_View`) receives no HEADERSCRIPT/HEADERCSS and is unthemed.
+- Native v7 modals (Quick Create and others) keep their v7 geometry (30 px fields, header ≈ 51 px), because v7 calculates the modal body height using its own dimensions. On builds where the Quick Create body has `max-height` without mCustomScrollbar, the theme makes the body scroll. Otherwise long forms would cover the footer (stage 04).
+- The related tabs on a v7 record have a fixed width (90 px). The theme sets labels to 12 px at weight 500, keeping their width comparable to v7. Long labels in adjacent tabs can touch, as without the theme (stage 07: no more than in v7).
+- If the user leaves an inline edit open without saving or canceling, v7 saves it on navigation away, including without the theme. After a server rejection the value stays in the edit field (stage 07, `records` scenario).
+- v7 submits a comment as `FormData` for the entire record form. As without the theme, this includes fields from the edit blocks for existing comments.
 
-## 8. Уровни экранов (этап 08, 2026-11-06)
+## 8. Screen levels (stage 08, 2026-11-06)
 
-Для каждого экрана тема выбирает один из уровней (`architecture.md` §5.1, §7.3, §7.6). Обзор `task test:screens` записывает
-фактический уровень каждого экрана (`full`/`skin`/`standard`) в отчёт `.local/e2e-reports/<стенд>/screens-<метка>.json`.
+The theme selects a level for each screen (`architecture.md` §5.1, §7.3, §7.6). The `task test:screens` survey records the actual level for every screen (`full`/`skin`/`standard`) in `.local/e2e-reports/<instance>/screens-<label>.json`.
 
-| Уровень | Что на экране | Экраны |
+| Level | Screen contents | Screens |
 |---|---|---|
-| Полный новый вид (`full`) | skin, токены, острова оболочки (мега-меню, избранное, системное меню, контекстная навигация; с этапа 11 — шапка облака без полосы модулей) | списки, карточки, формы, быстрое создание, popup, диалоги, главная и панели, документы, импорт и экспорт, корзина, почта, шаблоны, отчёты, «Мои настройки», страницы «Настроек» ядра и расширений, страницы ModernUI; экраны расширений из §5.7 |
-| Совместимое оформление (`full`, сложные виджеты как в v7) | рамка, кнопки, поля, таблицы — тема; внутренности виджетов рисует их библиотека | сетка календаря FullCalendar (цвета событий и типов, перетаскивание), сетка панелей и диаграммы виджетов, диаграммы отчётов и их настройка, деревья ролей, редакторы полей, меню, обработчиков и правил (перетаскивание), CKEditor (область правки без стилей темы), CodeMirror, карты GeoTools и CRMTiger, полосы шагов мастеров |
-| Только стили (`skin`) | skin и токены, без островов (`data-mu-level="skin"`) | экран со своей оболочкой страницы, не похожей на v7 (определяется автоматически: на чистом стенде — витрина магазина расширений ядра), страница, которую v7 оборвал своей ошибкой (без объекта `app`), правило `skin` адаптера; сбой старта shell |
-| Стандартный вид (`standard`) | без ресурсов темы; навигация v7 работает | экраны из исключений администратора (`theme.excludedScreens`) и правила `standard` адаптеров (в 0.6.0 — нет); безопасный режим и «Стандартный вид» |
-| Вне интерфейса (тема не применяется никогда) | — | вход (`index.php` без сессии, `module=Users&view=Login`), восстановление пароля (`forgotPassword.php`), короткие ссылки (`shorturl.php`), `public.php`, установщик (`module=Install`), веб-формы (`modules/Webforms/capture.php`), мобильное API (`modules/Mobile/api.php`), API портала (`modules/CustomerPortal/api.php`), веб-сервисы (`webservice.php`), мобильный веб-клиент `crmtogo`, страница печати отчёта (`view=ExportReport&mode=GetPrintReport`) — проверено без сессии и с сессией администратора (`special`, оба стенда); PDF, CSV-экспорт и печать браузером содержат то же, что без темы |
+| Full new view (`full`) | Skin, tokens and shell islands (mega menu, favorites, system menu, contextual navigation; from stage 11, the cloud-style header without a module bar) | Lists, records, forms, Quick Create, popups, dialogs, home and dashboards, documents, import/export, recycle bin, mail, templates, reports, My Preferences, core and extension Settings pages, ModernUI pages and the extension screens in §5.7 |
+| Compatible styling (`full`, complex widgets retain their v7 appearance) | The theme styles the frame, buttons, fields and tables. The widget library renders its own internals. | FullCalendar grid (event and type colors, dragging), dashboard grid and widget charts, report charts and their settings, role trees, field/menu/handler/rule editors with drag-and-drop, CKEditor (unthemed editing area), CodeMirror, GeoTools and CRMTiger maps, wizard step indicators |
+| Styles only (`skin`) | Skin and tokens without islands (`data-mu-level="skin"`) | A custom page shell unlike v7 (detected automatically, e.g. the native extension storefront on the clean instance); a page v7 aborted with its own error and no `app` object; an adapter `skin` rule; or shell startup failure |
+| Standard view (`standard`) | No theme assets. Native v7 navigation works. | Administrative screen exclusions (`theme.excludedScreens`) and adapter `standard` rules (none in 0.6.0); safe mode and Standard View |
+| Outside the UI (the theme never applies) | — | Login (`index.php` without a session, `module=Users&view=Login`), password recovery (`forgotPassword.php`), short links (`shorturl.php`), `public.php`, installer (`module=Install`), web forms (`modules/Webforms/capture.php`), mobile API (`modules/Mobile/api.php`), portal API (`modules/CustomerPortal/api.php`), web services (`webservice.php`), `crmtogo` mobile web client and report print view (`view=ExportReport&mode=GetPrintReport`). Tested both without a session and with an admin session (`special`, both instances). PDFs, CSV exports and browser print output contain the same content as without the theme. |
 
-Неизвестный модуль: тестовый модуль `Gizmos` (`tests/fixtures/gizmos`), установленный менеджером модулей после ModernUI на чистом
-стенде, сразу получает полный вид, появляется в меню группы своего приложения, у ограниченного пользователя — ровно тогда, когда v7
-открывает ему модуль (и после смены его профиля), при выключении в менеджере модулей уходит из меню (ответ v7 тот же), при удалении
-(`Vtiger_Module::delete()` и файлы) меню, избранное и страницы темы работают без него (`extensions.spec.ts`).
+Unknown module: `Gizmos` (`tests/fixtures/gizmos`) was installed through Module Manager after ModernUI on the clean instance. It immediately got the full view and appeared under its app group in the menu. For a restricted user it appeared exactly when v7 granted access, including after a profile change. Disabling it in Module Manager removed it from the menu (same v7 response). After removal (`Vtiger_Module::delete()` and files), the menu, favorites and theme pages continued working without it (`extensions.spec.ts`).
 
 
-## 9. Запись поверх списка (этап 09, 2026-11-07)
+## 9. Record over a list (stage 09, 2026-11-07)
 
-Новая компоновка (`architecture.md` A15, §7.7) опирается на overlay-виды ядра 8.4 и их события, поэтому расширения видят
-запись и форму так же, как в связанных списках карточки v7:
+The new layout (`architecture.md` A15, §7.7) uses the 8.4 core’s overlay views and events, so extensions see the record and form as they would in the related lists of a v7 record:
 
-- `post.overlay.load` (после показа записи) и `post.overLayEditView.loaded` (после показа формы) — те же события, что вызывает
-  `Detail.js`; Conditional Layouts (ControlLayoutFields) и подобные, подписанные на них, работают на форме поверх списка.
-- В Conditional Layouts 1.0.0 обработчик **карточки** дополнительно проверяет `view=Detail` в URL.
-  В окне поверх списка URL остаётся списочным, поэтому одного `ajaxComplete` недостаточно: правила
-  скрытия/обязательности не применялись. Адаптер `controllayoutfields` (этап 20) вызывает собственные
-  `displayByClfOnDetail` и `registerInlineAjaxSaveClickEvent` расширения при открытии и смене вкладки;
-  после inline-сохранения перезагружает штатную активную вкладку. Ответ закрытого или заменённого
-  вида игнорируется. Формулы условий, данные и права остаются у расширения; его файлы не меняются.
-  Версия ограничена проверенной 1.0.0; на полной странице адаптер не запускается.
-- Содержимое запрашивается `app.request` (jQuery): обработчики `ajaxComplete` расширений срабатывают как после любого
-  AJAX-запроса v7. Найдено на dev-стенде: подписчик одного из расширений на `post.overLayEditView.loaded` добавляется заново на
-  каждый `ajaxComplete` (+1 за запрос) — так же копится и без темы при работе со списком; на чистой 8.4 рост 0.
-- Отправка формы проходит валидацию и `Vtiger_Edit_Js.recordPresaveEvent` v7 и расширений; ModernUI перехватывает уже
-  навигацию отправки — и событием `submit`, и `form.submit()` расширения (так отправляет форму изменённая сборка dev-стенда) — и
-  отправляет тот же `FormData`. Индикатор «Сохранение», который изменённые сборки показывают до ухода со страницы, скрывается
-  штатным `app.helper.hideProgress()`.
-- Скрипты расширений, стартующие только по `ready` при `_META.view == 'Detail'/'Edit'` (кнопки PDF в заголовке карточки,
-  автодополнение адреса в полной форме и т. п.), на записи поверх списка не запускаются — их действия доступны на полной
-  странице записи (кнопка «(Просмотр)/Details» окна, один щелчок). Перенос действий в окно — этап 13; модуль, которому они
-  нужны в окне, не включается в `layout.modules`.
-- v7 копит обработчики при каждом показе модалки (`focusin.modal` своего `enforceFocus`) и старте формы (кнопки
-  `.modal .close/.cancelLink`); ModernUI снимает добавленное при уходе вида записи — на странице, открытой долго, ничего не
-  накапливается (проверено `layout`).
+- `post.overlay.load` after showing a record and `post.overLayEditView.loaded` after showing a form are the same events emitted by `Detail.js`. Conditional Layouts (ControlLayoutFields) and similar subscribers work on a form displayed over the list.
+- In Conditional Layouts 1.0.0, the **record** handler also checks for `view=Detail` in the URL. A record opened over a list keeps the list URL, so `ajaxComplete` alone was insufficient: rules for hiding and requiring fields were not applied. The `controllayoutfields` adapter (stage 20) calls the extension’s own `displayByClfOnDetail` and `registerInlineAjaxSaveClickEvent` when the record opens or its tab changes. After an inline save it reloads the active native tab. It ignores responses for views already closed or replaced. The extension retains control of condition formulas, data and permissions. Its files are unchanged. The adapter is limited to the tested 1.0.0 and does not run on the full page.
+- Content is fetched with `app.request` (jQuery), so extensions’ `ajaxComplete` handlers run as they do after any v7 AJAX request. On dev, one extension registers its `post.overLayEditView.loaded` subscriber again on every `ajaxComplete` (+1 per request). The same buildup occurs on the list without the theme. On clean 8.4 growth was 0.
+- Submission goes through v7 and extension validation and `Vtiger_Edit_Js.recordPresaveEvent`. ModernUI intercepts only the subsequent submission navigation, whether through the `submit` event or the extension’s `form.submit()` (used by the customized dev build), and sends the same `FormData`. It dismisses the Saving indicator shown by customized builds before navigation using the native `app.helper.hideProgress()`.
+- Extension scripts that start only on `ready` when `_META.view == 'Detail'/'Edit'` (such as record-header PDF buttons or address autocomplete on the full form) do not start on a record over a list. Their actions are available on the full record page, one click away via the window’s View/Details button. Bringing these actions into the window is stage 13. A module that needs them there is not included in `layout.modules`.
+- v7 accumulates handlers whenever it shows a modal (`focusin.modal` from its `enforceFocus`) or starts a form (`.modal .close/.cancelLink` buttons). ModernUI removes the newly added handlers when the record view closes, so they do not build up on a long-lived page (verified by `layout`).
 
-### Списки и PDFMaker (этап 12)
+### Lists and PDFMaker (stage 12)
 
-Перекомпоновка списков применяется в виде `List` по наличию стандартного контейнера и `.listViewActionsContainer`,
-включая изменённые шаблоны inventory. Таблица должна находиться вне контейнера действий: иначе его нельзя
-перенести в полосу инструментов. Одинаковый контракт проверяется в CSS до запуска JS и в адаптере.
-Панель фильтров, ссылки расширений, колонковый поиск, теги,
-selected/excluded ID, сортировка, page size и пагинация остаются штатными. Дополнительные счётчики
-сохраняют числа и URL, их цвет становится акцентом карточки; цветные строки не перекрашиваются.
+Lists are rearranged in the `List` view when the standard container and `.listViewActionsContainer` are present, including customized inventory templates. The table must be outside the action container so the latter can move into the toolbar. CSS checks the same contract before JS starts as the adapter does at runtime. The filter panel, extension links, column search, tags, selected/excluded IDs, sorting, page size and pagination remain native. Additional counters keep their numbers and URLs, and their colors become card accents. Colored rows keep their colors.
 
-Адаптер PDF Maker 4.x дополнен клиентской частью: отдельная кнопка массового экспорта существует
-только при штатной доступной ссылке PDFMaker. Она вызывает оригинальный обработчик. Шаблоны,
-язык, права и документы остаются за расширением. Проверяется реальный пакетный PDF по двум
-синтетическим заказам против v7; также отсутствие кнопки без выбранных строк, диалог без выбранного
-шаблона и узкий экран. На чистой CRM без коммерческого расширения адаптер не загружается.
+The PDF Maker 4.x adapter now has a client component. A separate bulk-export button appears only when the native PDFMaker link is available, and calls its original handler. The extension still controls templates, language, permissions and documents. The test compares actual batch PDFs for two synthetic orders against v7, and also checks that no button appears without selected rows, that the dialog works without a selected template, and that a narrow screen works. The adapter is not loaded on a clean CRM without the commercial extension.
 
-Специальные списки без этого контракта (корзина со своей полосой действий, таблица внутри контейнера
-действий расширения, список внутри другого вида страницы) не получают
-адаптер обычного списка. Их действия и поиск проверяются инвентарным аудитом; облачная переработка
-специальных экранов относится к этапу 17.
+Special lists that do not meet this contract (the recycle bin with its own action bar, a table inside an extension’s action container, or a list inside another page view) do not get the normal list adapter. The screen inventory audit covers their actions and search. Cloud-style redesign of special screens belongs to stage 17.
 
-### Карточки поверх списков (этап 13)
+### Records over lists (stage 13)
 
-Карта интеграции: `adapters/v7/record.ts` — native Detail, метаданные, JS/CSS и жизненный цикл;
-`record/presentation.ts` — оболочка и поиск разрешённых полей; `adapters/ext/pdfmaker/index.ts` —
-инициализация публичного контроллера PDF Maker при `post.overlay.load`, поскольку его ready-handler
-на исходной странице видит List. Шаблоны, права, скачивание и подпись принадлежат расширению.
-Native actions не удаляются ради компактной шапки. Кнопки `DETAILVIEWBASIC`, в том числе добавленные
-расширениями и собственными моделями `DetailView` модулей, остаются в шапке теми же узлами
-с теми же обработчиками; не поместившиеся по ширине сворачиваются с конца в меню действий вместе
-со ссылками `DETAILVIEW` («Ещё»), подпиской и навигацией (1.0.1, `record/actions.ts`).
-Две кнопки PDF Maker остаются рядом с меню действий; его native dropdown сохраняет шаблоны и язык.
-Скин ядра задаёт `.main-container .row { min-height: inherit }` и `margin: 1px !important` кнопкам
-заголовка; на прямой странице это опускало кнопки на 17 px и 1 px — тема их сбрасывает.
+Integration map: `adapters/v7/record.ts` handles native Detail, metadata, JS/CSS and lifecycle; `record/presentation.ts` handles the shell and search across permitted fields; `adapters/ext/pdfmaker/index.ts` initializes PDF Maker’s public controller on `post.overlay.load`, since its ready handler on the original page sees List. The extension owns templates, permissions, downloads and signatures. Native actions are not removed to make the header more compact. `DETAILVIEWBASIC` buttons, including those added by extensions and modules’ own `DetailView` models, stay in the header as the same nodes with the same handlers. Buttons that do not fit move into the action menu from the end, alongside `DETAILVIEW` (More) links, follow and navigation (1.0.1, `record/actions.ts`). Two PDF Maker buttons remain beside the action menu. Its native dropdown retains templates and language. The core skin sets `.main-container .row { min-height: inherit }` and applies `margin: 1px !important` to header buttons. On the directly opened page these pushed the buttons down by 17 px and 1 px, respectively. The theme resets both.
 
-Связанные строки Detail/Edit открываются отдельной вкладкой по исходному URL (§7.10 архитектуры).
-Это сохраняет родительскую карточку при единственном overlay-контейнере ядра. Таблицы, создание,
-выбор связи, удаление связи, поиск и пагинация исполняют штатные обработчики. Сторонние классы
-Detail и зависимости подключаются динамически; ошибка запуска ведёт к прямой карточке.
-Совместимость неизвестного расширения с произвольными глобальными ready-handler не заявляется.
+Related Detail/Edit rows open in a separate browser tab at their original URL (§7.10 of the architecture). This preserves the parent record when the core has only one overlay container. Native handlers still control tables, creation, relationship selection/removal, search and pagination. Third-party Detail classes and their dependencies load dynamically. A startup error falls back to the direct record page. Compatibility with arbitrary global ready handlers from unknown extensions is not claimed.
 
-Набор виджетов, полей и действий определяется Open Source и установленными расширениями. Cloud AI,
-Analytics и отсутствующие виджеты не имитируются. Отдельный экспорт/подпись проверяется только там,
-где соответствующий модуль установлен; чистая установка не получает коммерческий код.
-Фактическая проверка PDF включает скачивание и сравнение текста документов; юридическое подписание
-и отправка третьим лицам в сценариях не выполняются. Наличие и доступность исходных handlers подписи
-не означает проверку внешнего сервиса подписи.
+The Open Source edition and installed extensions determine which widgets, fields and actions exist. Cloud AI, Analytics and absent widgets are not simulated. Separate export/signature actions are tested only where their module is installed. The clean installation receives no commercial code. PDF verification downloads the actual documents and compares their text. The scenarios do not legally sign documents or send them to third parties. Finding the original signature handlers available does not test an external signing service.
 
-### Формы и поля расширений (этап 14)
+### Extension forms and fields (stage 14)
 
-Create/Edit/Duplicate используют настоящий Edit view модуля с его серверными правами,
-контекстом возврата, uitype и событиями. Библиотеки, объявленные внутри шаблона поля (например,
-поле подписи), загружаются перед inline-инициализацией так же, как зависимости заголовка.
-Общие jQuery/Bootstrap/Select2/Vue не заменяются. Quick Create остаётся штатным AJAX-сценарием.
+Create/Edit/Duplicate use the module’s real Edit view with its server-side permissions, return context, uitypes and events. Libraries declared in a field template (e.g. a signature field) load before inline initialization, just like header dependencies. Shared jQuery/Bootstrap/Select2/Vue are left in place. Quick Create keeps its native AJAX flow.
 
-Conditional Layouts, Advanced Custom Fields, Field Autofill, динамические и связанные блоки
-сохраняют исходные таблицы, IDs/name, hidden/required/readonly и обработчики. Vue получает только
-собственную навигацию. Поиск не раскрывает скрытые поля и не исключает обязательное поле из
-native validation. Inventory использует вычисления и row handlers установленной CRM; тема
-не исправляет отличия её серверных итогов от клиентских. Они сравниваются с её же режимом OFF.
+Conditional Layouts, Advanced Custom Fields, Field Autofill, dynamic blocks and related blocks retain their original tables, IDs/names, hidden/required/readonly states and handlers. Vue handles only the theme’s own navigation. Search does not reveal hidden fields or exempt required fields from native validation. Inventory uses the calculations and row handlers of the installed CRM. The theme does not correct differences between its server and client totals. Tests compare against that same CRM with the theme OFF.
 
-### Системные настройки (этап 15)
+### System settings (stage 15)
 
-Каталог главной настроек — штатное меню настроек текущей CRM: в нём ровно те пункты, которые сервер
-печатает администратору, включая пункты установленных расширений (VTE, IT-Solutions4You, SalesPlatform и др.)
-с их переводами и адресами. Скрытые и недоступные настройки не появляются; поиск работает только по ним.
-Сводка — штатные числа 8.4 (активные пользователи, активные обработчики, модули); облачные лимиты и
-хранилище не изображаются. Пины и перетаскивание пунктов в ярлыки v7 сохранены.
+The Settings home directory uses the current CRM’s native settings menu. It contains exactly the entries the server renders for that administrator, including installed extensions (VTE, IT-Solutions4You, SalesPlatform and others), with their translations and URLs. Hidden or inaccessible settings do not appear. Search covers only the displayed entries. The summary uses native 8.4 counts (active users, active handlers and modules), without inventing cloud limits or storage figures. The native v7 shortcuts still support pinning and drag-and-drop.
 
-Страницы расширений в каркасе настроек получают общие правила семейства (шрифт, кнопки, таблицы, вкладки,
-диалоги); их разметка, скрипты и окна не меняются. Страница, у которой нет боковой навигации настроек v7,
-остаётся в обычном оформлении темы. Обязательная матрица dev-стенда: каждый пункт меню настроек
-(66 экранов, в том числе расширений) сравнён с той же CRM без темы — действия, ошибки, прокрутка.
+Extension pages in the settings shell receive shared styles for the screen family (fonts, buttons, tables, tabs and dialogs). Their markup, scripts and windows remain in place. A page without the v7 settings sidebar retains the theme’s usual styling. The required dev matrix compared every settings menu entry (66 screens, including extensions) against the same CRM without the theme for actions, errors and scrolling.
 
-Штатные особенности 8.4, которые тема не исправляет: редактор списков записывает подписи новых значений в
-`languages/<язык>/custom/<Модуль>.php` и не удаляет их вместе со значением; удаление пользователя —
-подтверждение и диалог переноса записей с флажком постоянного удаления; маленькие значки панели узла
-дерева ролей v7 не проходят проверку попадания указателя Playwright и в v7 (сценарий вызывает ссылку как
-ссылку). Ниже 992 px боковая навигация настроек скрыта, как в v7.
+Native 8.4 behavior left in place: the picklist editor writes new value labels to `languages/<language>/custom/<Module>.php` and does not delete them when a value is removed. Deleting a user requires confirmation and a record transfer dialog with a permanent-deletion checkbox. The small toolbar icons on v7 role tree nodes fail Playwright pointer hit-testing even in v7 (the scenario activates the link as a link). Below 992 px the settings sidebar is hidden as in v7.
 
-### Остальные экраны и расширения (этап 17)
+### Other screens and extensions (stage 17)
 
-Особые экраны ядра получили облачную компоновку (`design.md` §13.13, `architecture.md` §7.14) над теми же узлами и обработчиками
-v7. Для расширений это значит:
+Special core screens adopt the cloud layout (`design.md` §13.13, `architecture.md` §7.14) while preserving the same v7 nodes and handlers. Effects on extensions:
 
-- **Цвета.** Цвет календаря (тип событий, пользователь, группа) читается из inline-цвета строки, который ставит сервер или
-  `Calendar_Calendar_Js`, и рисуется флажком этого календаря; цвета событий, приоритетов задач, строк отчётов и списков
-  (VTE Listview Colors) не перекрашиваются. Запрос раскраски строк Listview Colors после смены папки отчётов уходит так же, как без
-  темы (`special-screens`).
-- **Списки ядра со своими шаблонами** (отчёты, корзина, шаблоны писем) — в контракте списка этапа 12 по разметке ядра. Расширение
-  с похожей вложенной разметкой (таблица внутри полосы действий, как VReports) этот вариант не получает и остаётся со своей
-  компоновкой — без предположений о его структуре.
-- **Окна `fc-overlay-modal`** (импорт, экспорт, массовое изменение, слияние) — окно облака вокруг исходной разметки; шаги, поля,
-  загрузка и кнопки — v7. Окна записи/форм этапов 13–14 и страницы настроек не затрагиваются. Неизвестное расширение, которое
-  открывает свой оверлей с этим классом, получает только рамку окна и порядок кнопок подвала.
-- **Неизвестный модуль** (Gadgets, Gizmos на чистом стенде): список в компоновке этапа 12, карточки и формы 13–14, меню и права —
-  как раньше (`clean`, `special-screens`); экраны, которые v7 обрывает своей ошибкой, получают только стили (`skin`).
-- Отключение: администратор переводит любой экран в стандартный вид исключением экрана; «Стандартный вид» и сбой shell возвращают
-  исходную компоновку всех семейств этапа.
+- **Colors.** Calendar colors (event type, user or group) come from the inline row color set by the server or `Calendar_Calendar_Js` and are displayed in the calendar’s checkbox. The theme does not recolor events, task priorities, report rows or list rows (VTE Listview Colors). Changing a report folder triggers the same Listview Colors row-coloring request as without the theme (`special-screens`).
+- **Core lists with their own templates** (reports, recycle bin, email templates) follow the stage 12 list contract based on core markup. An extension with similar nested markup (a table inside the action bar, as in VReports) does not get this variant and retains its own layout. The theme makes no assumptions about its structure.
+- **`fc-overlay-modal` windows** (import, export, mass edit and merge) use a cloud-style frame around the original markup. Steps, fields, uploads and buttons remain v7. Record/form windows from stages 13–14 and settings pages are unaffected. An unknown extension opening an overlay of this class receives only the window frame and footer button ordering.
+- **Unknown module** (Gadgets, Gizmos on the clean instance): lists use the stage 12 layout, records and forms use 13–14, menus and permissions work as before (`clean`, `special-screens`). Pages v7 aborts on its own errors receive only styles (`skin`).
+- Disabling the layout: an administrator can exclude any screen to return it to the standard view. Standard View and shell failure restore the original layouts for all screen families in this stage.
 
-## 10. Поэкранная матрица особых экранов (этап 17, ModernUI 0.15.0)
+## 10. Screen-by-screen matrix for special screens (stage 17, ModernUI 0.15.0)
 
-Уровень — что тема делает на экране; V — сравнение с облаком (`dev/visual/special.json`, пары и замеры); F — против той же CRM без
-темы. «Пройдено» относится к PACKAGE-проверке dev-стенда и двух чистых экземпляров (журнал `PLAN.md`).
+Level describes what the theme does on the screen. V compares it with the cloud (`dev/visual/special.json`, image pairs and measurements). F compares it with the same CRM without the theme. “Passed” refers to PACKAGE verification on dev and two clean instances (log in `PLAN.md`).
 
-| Семейство / экран | Уровень | Облачный аналог | V | F | Исключения и граница |
+| Family / screen | Level | Cloud equivalent | V | F | Exceptions and scope |
 |---|---|---|---|---|---|
-| Календарь: неделя, день, месяц | полный вид, сетка — FullCalendar | Calendar | пройдено: панель, полоса, шапка сетки, ось, линии | `special-screens` (календари и цвета, полоса, виды, кнопка панели — тот же запрос), `special` (перетаскивание события), `screens` | полоса страницы этапа 11 над календарём: y сетки не сравнивается |
-| Календарь: повестка дня | полный вид | — (у облака нет) | компоненты полосы | виды `special-screens`; панель скрыта, как у v7 | — |
-| Общий календарь | полный вид | Team Calendar | панель тех же компонентов | цвета пользователей/групп | — |
-| Календарь: список событий/задач | список этапа 12 | Events | V03 | `lists`, `navigation` | — |
-| Редактор события, быстрое создание | формы этапа 14 | Add Event | V07, окно `V11-event-quick` | `cloud-forms`, `special-screens` | на PHP 8.5 чистого стенда — дефект ядра 8.4 с датами (§7) |
-| Главная (панели виджетов) | полный вид, виджеты — gridster/jqPlot | Dashboard (Sales Insights) | полоса, выбор, карточка, заголовок | `special-screens` (вкладки, «Ещё», «Добавить виджет»), `special` (ручки) | содержимое виджетов — v7; облачный Dashboard — другая функция |
-| Отчёты: список | список этапа 12 (вариант с таблицей в полосе действий) | Reports | V03-компоненты | `special-screens` (папки, меню «Добавить», запрос смены папки с запросами расширений) | — |
-| Отчёты: результат, условия | полный вид | Report detail, Show Conditions | строка, заголовок, кнопки, карточки | `special-screens` (действия, условия, запрос CSV) | действия — подписи ядра, а не значки облака |
-| Отчёты: мастер, мастер диаграммы | полный вид (окно на странице) | Add Report | окно, шаги, «Далее» | `special-screens` (проверка поля, шаг 2 без сохранения) | мастер ядра — страница, а не диалог |
-| Отчёты: печать, экспорт CSV/Excel | вне интерфейса | — | — | `special` (печать без темы), запрос CSV | — |
-| Импорт | окно облака | New Import | окно, шапка, шаги, «Далее» | `special-screens` (поля, шаги, загрузка до шага дубликатов) | < 768 px — оверлей v7; выбор типа файла — карточки |
-| Экспорт, массовое изменение, слияние | окно облака | диалоги | просмотр снимков | `special` (тот же файл экспорта), `screens` | — |
-| Документы | список/карточка/форма 12–14 | Documents | V03, V05, V07 | `records`, `cloud-records`, `cloud-forms` | папки — в панели списка, у облака — постоянная колонка |
-| Корзина | список этапа 12 (вариант) | Recycle Bin | полоса, выбор модуля, «Очистить» | `special-screens` (ссылки модулей, действия при выборе) | — |
-| Поиск дубликатов | полный вид, дерево — раскрываемая панель | Find Duplicates (выбор модуля) | — (другой шаг потока) | `special-screens` (строки, «Удалить», панель, Escape) | — |
-| Шаблоны писем: список | список этапа 12 | Email Templates | полоса, «Добавить», таблица | `special-screens` (вид список/плитки) | — |
-| Менеджер почты (без ящика) | полный вид | Inbox | пара изображений | `special-screens` (кнопка создания ящика открывает диалог) | клиент с подключённым ящиком не проверен: внешние ящики не подключаются |
-| Управление задачами (шапка) | панель v7 | — | — | `screens` | цвета приоритетов — данные |
-| popup выбора записи, уведомления | этапы 10, 14 | — | `foundation`, V08 | `records`, `foundation` | — |
-| Страницы расширений dev-стенда | общий skin / адаптер `pdfmaker` | — | — | `screens` с частным списком, `special`, `records` | частная матрица — `PRIVATE.md` |
+| Calendar: week, day, month | Full view, FullCalendar grid | Calendar | Passed: sidebar, toolbar, grid header, axis and lines | `special-screens` (calendars and colors, toolbar, views and the same request from the sidebar button), `special` (dragging an event), `screens` | The stage 11 page bar sits above the calendar. The grid’s y position is not compared. |
+| Calendar: agenda | Full view | — (no cloud counterpart) | Toolbar components | Views in `special-screens`. The panel is hidden as in v7. | — |
+| Shared calendar | Full view | Team Calendar | Panel using the same components | User/group colors | — |
+| Calendar: event/task list | Stage 12 list | Events | V03 | `lists`, `navigation` | — |
+| Event editor, Quick Create | Stage 14 forms | Add Event | V07, `V11-event-quick` window | `cloud-forms`, `special-screens` | Core 8.4 date defect on the clean PHP 8.5 instance (§7) |
+| Home (widget dashboards) | Full view, gridster/jqPlot widgets | Dashboard (Sales Insights) | Toolbar, selector, card, heading | `special-screens` (tabs, More, Add Widget), `special` (handles) | Widget contents remain v7. Cloud Dashboard is a different feature. |
+| Reports: list | Stage 12 list (variant with the table inside the action bar) | Reports | V03 components | `special-screens` (folders, Add menu, folder-change request including extension requests) | — |
+| Reports: result, conditions | Full view | Report detail, Show Conditions | Row, heading, buttons, cards | `special-screens` (actions, conditions, CSV request) | Actions retain the core’s labels instead of the cloud icons |
+| Reports: wizard, chart wizard | Full view (window within the page) | Add Report | Window, steps, Next | `special-screens` (field validation, step 2 without saving) | The core wizard is a page rather than a dialog |
+| Reports: print, CSV/Excel export | Outside the UI | — | — | `special` (unthemed print), CSV request | — |
+| Import | Cloud-style window | New Import | Window, header, steps, Next | `special-screens` (fields, steps, upload as far as the duplicate-handling step) | < 768 px: v7 overlay. File type is selected with cards. |
+| Export, mass edit, merge | Cloud-style window | Dialogs | Screenshot review | `special` (same export file), `screens` | — |
+| Documents | List/record/form from stages 12–14 | Documents | V03, V05, V07 | `records`, `cloud-records`, `cloud-forms` | Folders are in the list panel. The cloud has a permanent column. |
+| Recycle bin | Stage 12 list (variant) | Recycle Bin | Toolbar, module selector, Empty | `special-screens` (module links, actions after selection) | — |
+| Duplicate search | Full view, tree in a collapsible panel | Find Duplicates (module selection) | — (different step in the flow) | `special-screens` (rows, Delete, panel, Escape) | — |
+| Email templates: list | Stage 12 list | Email Templates | Toolbar, Add, table | `special-screens` (list/tile view) | — |
+| Mail Manager (no mailbox) | Full view | Inbox | Image pair | `special-screens` (Create Mailbox opens a dialog) | The client with a connected mailbox was not tested: external mailboxes are not connected |
+| Task management (header) | v7 panel | — | — | `screens` | Priority colors represent data |
+| Record picker popup, notifications | Stages 10, 14 | — | `foundation`, V08 | `records`, `foundation` | — |
+| Dev extension pages | Shared skin / `pdfmaker` adapter | — | — | `screens` with a private list, `special`, `records` | Private matrix: `PRIVATE.md` |
 
-## 11. Браузеры (этап 19, ModernUI 0.17.0)
+## 11. Browsers (stage 19, ModernUI 0.17.0)
 
-Поддерживаемый диапазон определяется `:has()`, на котором стоят skin и острова: **Chrome/Edge ≥ 105, Firefox ≥ 121,
-Safari ≥ 15.4**; цель сборки CSS равна этому минимуму (`dependencies.md` §8), JS — ES2020. Более старый браузер получает
-стандартный вид v7 по частям правил — такая конфигурация не поддерживается и не проверялась.
+Support follows `:has()`, which the skin and islands depend on: **Chrome/Edge ≥ 105, Firefox ≥ 121, Safari ≥ 15.4**. The CSS build targets those minimums (`dependencies.md` §8), and JS targets ES2020. Older browsers fall back to the standard v7 appearance where individual rules do not apply. That configuration is unsupported and untested.
 
-Проверено на чистом стенде PHP 8.1 и PHP 8.5 сценарием `test:browsers` (Playwright 1.63):
+Verified on the clean PHP 8.1 and PHP 8.5 instances with `test:browsers` (Playwright 1.63):
 
-| Движок | Версия | Результат |
+| Engine | Version | Result |
 |---|---|---|
-| Chromium | 153.0.8010.12 (build 1243, принятые снимки) | PASS: шапка 96 px, Poppins загружен из CRM, основной `#3978fe`, нет полосы модулей; мега-меню мышью и клавиатурой (Escape возвращает фокус); окно записи, Escape, Back/Forward, правка и отмена в окне; редактор ModernUI и вкладки, серверная форма, предпочтения; безопасный режим; отказ `Bootstrap` → рабочий v7 без перекрытия первой записи |
-| Firefox | 155.0 | PASS, те же проверки |
-| WebKit | 26.6 | PASS, те же проверки |
+| Chromium | 153.0.8010.12 (build 1243, accepted screenshots) | PASS: 96 px header, Poppins loaded from the CRM, primary color `#3978fe`, no module bar; mega menu with mouse and keyboard (Escape restores focus); record window, Escape, Back/Forward, editing and canceling in the window; ModernUI editor and tabs, server-rendered form, preferences; safe mode; `Bootstrap` failure → working v7 with the first record unobscured |
+| Firefox | 155.0 | PASS, same checks |
+| WebKit | 26.6 | PASS, same checks |
 
-Различия: `document.fonts.check()` без текста в Firefox учитывает и незагруженные подмножества шрифта (проверка идёт по
-фактически загруженным начертаниям); WebKit выводит имена семейств без кавычек. Других различий вида и поведения в этих
-сценариях нет. Ошибок скриптов темы ни в одном движке нет. До 0.17.0 Chromium и WebKit применяли дубли правил
-`:-webkit-any()`, которых Firefox не понимает; теперь каскад у всех трёх одинаков. Визуальные baseline сняты только в
-Chromium 1243; смена браузера принятых снимков требует пересмотра (`visual-acceptance.md`).
+Differences: in Firefox, `document.fonts.check()` without sample text includes unloaded font subsets, so the test checks the faces actually loaded. WebKit returns family names without quotes. These scenarios showed no other differences in appearance or behavior and no theme script errors in any engine. Before 0.17.0, Chromium and WebKit applied duplicate `:-webkit-any()` rules that Firefox did not recognize. All three now use the same cascade. Visual baselines were captured only in Chromium 1243. Changing browsers for the accepted screenshots requires another review (`visual-acceptance.md`).

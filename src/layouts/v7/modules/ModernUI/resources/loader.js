@@ -233,9 +233,73 @@
 		document.addEventListener('input', refresh, true);
 	}
 
+	// Start the authenticated, read-only request while the shell manifest and modules load.
+	// Keep the response on this navigation only. A failed early request uses the normal client path.
+	if (window.fetch) {
+		var early = /** @type {Window & {muFirstBootstrap?: Promise<Response | null>}} */ (window);
+		early.muFirstBootstrap = window.fetch('index.php?module=ModernUI&action=Bootstrap', {
+			credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }
+		}).catch(function () { return null; });
+	}
+	// Native list markup may precede the authenticated Bootstrap response. Give the real
+	// buttons stable places now; the list adapter adopts them and supplies their labels.
+	var preview = /** @type {HTMLElement | null} */ (null);
+	var earlySize = /** @type {ResizeObserver | null} */ (null);
+	function prepareList() {
+		if (finished || preview || !root.classList.contains('mu-pending')) { return; }
+		var nav = document.querySelector('#page > nav.app-fixed-navbar');
+		var content = document.querySelector('#listViewContent.listViewPageDiv');
+		var tail = content && content.querySelector('#listview-actions');
+		if (!nav || !content || !tail || !getComputedStyle(root).getPropertyValue('--mu-list-tail').trim()) { return; }
+		var bar = tail.querySelector(':scope > .row ~ * #table-content') ? tail.querySelector(':scope > .row') : tail;
+		if (bar) {
+			var measure = function () {
+				if (bar) { root.style.setProperty('--mu-early-tail', Math.ceil(bar.getBoundingClientRect().width) + 'px'); }
+			};
+			measure();
+			if (window.ResizeObserver) { earlySize = new ResizeObserver(measure); earlySize.observe(bar); }
+		}
+		preview = document.createElement('div');
+		preview.className = 'mu-list-controls';
+		preview.setAttribute('data-mu-preview', '');
+		preview.setAttribute('aria-hidden', 'true');
+		/** @param {string} name @param {string} icon */
+		function slot(name, icon) {
+			var button = document.createElement('button');
+			button.type = 'button';
+			button.disabled = true;
+			button.className = 'mu-list-' + name;
+			var glyph = document.createElement('span');
+			glyph.className = 'fa fa-' + icon;
+			glyph.setAttribute('aria-hidden', 'true');
+			button.appendChild(glyph);
+			if (name === 'filter') {
+				var caret = document.createElement('span');
+				caret.className = 'fa fa-angle-down';
+				caret.setAttribute('aria-hidden', 'true');
+				button.appendChild(caret);
+			}
+			if (preview) { preview.appendChild(button); }
+		}
+		if (document.querySelector('#sidebar-essentials')) { slot('filter', 'filter'); }
+		if (content.querySelector('.searchRow') && getComputedStyle(root).getPropertyValue('--mu-list-search').trim() !== 'table-row') {
+			slot('search', 'search');
+		}
+		nav.appendChild(preview);
+	}
+	function finishPreview() {
+		document.removeEventListener('DOMContentLoaded', prepareList);
+		if (earlySize) { earlySize.disconnect(); }
+		root.style.removeProperty('--mu-early-tail');
+		if (preview && preview.hasAttribute('data-mu-preview')) { preview.remove(); }
+	}
+	prepareList();
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', prepareList); }
+
 	var finished = false;
 
 	function removePending() {
+		finishPreview();
 		root.className = (' ' + root.className + ' ').replace(' mu-pending ', ' ').replace(/^\s+|\s+$/g, '');
 	}
 

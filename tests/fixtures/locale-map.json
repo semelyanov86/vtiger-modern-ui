@@ -14,6 +14,14 @@
     "de": "de-DE",
     "de_DE": "de-DE",
     "de-DE": "de-DE",
+    "es_mx": "es-MX",
+    "es-MX": "es-MX",
+    " ES_mX ": "es-MX",
+    "es_es": "es-ES",
+    "es-ES": "es-ES",
+    "ES_es": "es-ES",
+    "es": null,
+    "es-419": null,
     "fr_fr": null,
     "pt_br": null,
     "": null,
@@ -24,6 +32,10 @@
     { "personal": "auto", "crm": "ru_ru", "default": "de-DE", "expect": ["ru-RU", "crm"] },
     { "personal": null, "crm": "fr_fr", "default": "de-DE", "expect": ["de-DE", "global"] },
     { "personal": null, "crm": "fr_fr", "default": "auto", "expect": ["en-US", "fallback"] },
+    { "personal": "es-MX", "crm": "es_es", "default": "en-US", "expect": ["es-MX", "personal"] },
+    { "personal": "auto", "crm": "ES-es", "default": "es-MX", "expect": ["es-ES", "crm"] },
+    { "personal": null, "crm": "es", "default": "es-ES", "expect": ["es-ES", "global"] },
+    { "personal": null, "crm": "es", "default": "auto", "expect": ["en-US", "fallback"] },
     { "personal": "xx", "crm": "en_gb", "default": "auto", "expect": ["en-US", "crm"] }
   ]
 }

@@ -19,6 +19,7 @@ $defaults: (
   settings-primary: #448aff,
   settings-link: #0070d2,
   link: #0065ff,
+  on-accent: #ffffff,
   // Surfaces (bg and surface are runtime)
   bg: #eff0f2,
   surface: #ffffff,
@@ -107,11 +108,44 @@ $defaults: (
   duration: 0.15s,
 );
 
+// Native inputs and these semantic colors use the explicit account or preview scheme, independently of the OS.
+$dark-colors: (
+  on-accent: #101820, link: var(--mu-settings-link, #9fc7ff),
+  surface-subtle: color-mix(in srgb, var(--mu-surface, #29333e) 93%, white),
+  surface-block: var(--mu-bg, #1b222b), surface-readonly: #35414e, surface-badge: #354351,
+  btn-secondary: #344252, btn-secondary-hover: #445466,
+  nav-dark: #15202a, nav-dark-2: #344353, nav-dark-text: #f3f6fa,
+  menu-bg: var(--mu-surface, #29333e), menu-hover: #3c4d60,
+  text: #f5f7fa, text-body: #e8edf3, text-heading: #f4f7fb, text-2: #cfd8e2,
+  text-label: #c6d1dd, text-muted: #c6d1dd, text-select: #eef2f6,
+  divider: #445363, border: #586979, border-value: #526273,
+  border-input: #a5b3c2, border-select: #a5b3c2, border-select-open: #b9d5ff,
+  border-check: #a5b3c2, border-check-hover: #e0ebf6, border-check-form: #a5b3c2, border-menu: #607283,
+  focus-border: #b9d5ff, focus-ring: #b9d5ff,
+  required: #ffc08d, danger: #ffacb7, danger-ring: #ffb0bc, danger-fill: #ff9eae, danger-soft: #452831,
+  success: #9ce1b3, success-border: #8cd1a6, success-soft: #233e32,
+  warning: #ffd293, warning-soft: #453724, info: #acd4ff, info-soft: #25394c, select-highlight: #98bfff,
+);
+
+@mixin scheme-colors {
+  @each $name, $dark in $dark-colors {
+    --mu-#{$name}: light-dark(#{map.get($defaults, $name)}, #{$dark});
+  }
+  --mu-shadow-header: 0 3px 6px light-dark(#eeeeee, #111820);
+  --mu-shadow-dialog-header: 0 3px 4px -2px light-dark(#ebebee, #111820);
+}
+
+// Every skin entry declares all defaults on the active root. Standalone editor bundles also run without the skin.
+$token-fallbacks: true !default;
+
 @function tok($name) {
   @if not map.has-key($defaults, $name) {
     @error 'Unknown ModernUI token: #{$name}';
   }
-  @return var(--mu-#{$name}, #{map.get($defaults, $name)});
+  @if $token-fallbacks {
+    @return var(--mu-#{$name}, #{map.get($defaults, $name)});
+  }
+  @return var(--mu-#{$name});
 }
 
 /// A font size of the type scale (docs/design.md §13.4) multiplied by the user's font scale; px only

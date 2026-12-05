@@ -30,14 +30,25 @@ $layout: '#{$gate}#{$family}';
 $nav-width: 180px;
 $nav-bg: #263238;
 $nav-active: #010101;
-$text: #212121;
-$muted: #555555;
-$line: #dddddd;
-$row-line: #eeeeee;
-$bar-bg: #f5f5f5;
-$head-bg: #fafafa;
-$button-border: #cccccc;
+$text: var(--mu-crm-text);
+$muted: var(--mu-crm-muted);
+$line: var(--mu-crm-line);
+$row-line: var(--mu-crm-row-line);
+$bar-bg: var(--mu-crm-bar-bg);
+$head-bg: var(--mu-crm-head-bg);
+$button-border: var(--mu-crm-button-border);
 $desktop: 992px;
+
+// Define these measured CRM colors once for the whole settings family.
+#{$look} {
+  --mu-crm-text: light-dark(#212121, #{tok(text)});
+  --mu-crm-muted: light-dark(#555555, #{tok(text-2)});
+  --mu-crm-line: light-dark(#dddddd, #{tok(border)});
+  --mu-crm-row-line: light-dark(#eeeeee, #{tok(divider)});
+  --mu-crm-bar-bg: light-dark(#f5f5f5, #{tok(surface-block)});
+  --mu-crm-head-bg: light-dark(#fafafa, #{tok(surface-subtle)});
+  --mu-crm-button-border: light-dark(#cccccc, #{tok(border-input)});
+}
 
 // Icons of the summary tiles (Lucide, ISC: users, settings, layout-grid), white strokes on the colour of the tile.
 $icon-users: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Cpath d='M16 3.128a4 4 0 0 1 0 7.744'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3C/svg%3E";
@@ -52,7 +63,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   padding: 6px 12px;
   border: 1px solid $button-border;
   border-radius: 2px;
-  background-color: #ffffff;
+  background-color: tok(surface);
   box-shadow: none;
   color: $muted;
   font-size: fs(13);
@@ -69,9 +80,9 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
   &:hover,
   &:focus {
-    border-color: #adadad;
-    background-color: #f5f5f5;
-    color: #333333;
+    border-color: light-dark(#adadad, tok(border-input));
+    background-color: light-dark(#f5f5f5, tok(surface-block));
+    color: light-dark(#333333, tok(text-body));
   }
 }
 
@@ -83,7 +94,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   border-radius: 2px;
   background-color: tok(settings-primary);
   box-shadow: none;
-  color: #ffffff;
+  color: tok(on-accent);
   font-size: fs(13);
   font-weight: 400;
   line-height: 18px;
@@ -93,15 +104,15 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   [class^='vicon-'],
   [class*=' vicon-'],
   .caret {
-    color: #ffffff;
-    border-top-color: #ffffff;
+    color: tok(on-accent);
+    border-top-color: tok(on-accent);
   }
 
   &:hover,
   &:focus {
     border-color: tok(settings-primary);
     background-color: tok(settings-primary);
-    color: #ffffff;
+    color: tok(on-accent);
     filter: brightness(0.93);
   }
 }
@@ -116,7 +127,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
 #{$look} {
   body {
-    background-color: #ffffff;
+    background-color: tok(surface);
     color: $text;
     line-height: 1.4;
   }
@@ -124,7 +135,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   #page > .main-container,
   #page > .main-container > .settingsPageDiv.content-area,
   .settingsPageDiv :is(.listViewPageDiv, .content-area, .listViewContentDiv, .detailViewContainer, .editViewPageDiv, .container-fluid, .listview-actions-container) {
-    background-color: #ffffff;
+    background-color: tok(surface);
   }
 
   // ---- Breadcrumb of the bar: HOME 16/500 uppercase, the group and the page 12 px, angles of 10 px ----
@@ -214,7 +225,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
     .fieldLabel,
     .control-label,
     .fieldLabel label {
-      color: #616161;
+      color: light-dark(#616161, tok(text-2));
     }
 
     // Picklist editors: "Select module / Select picklist" bold on the left and the values as a table of the full width
@@ -239,7 +250,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       min-height: 28px;
       padding: 4px 12px;
       border-color: tok(settings-primary);
-      background: #ffffff;
+      background: tok(surface);
       color: tok(settings-primary);
 
       .fa {
@@ -249,7 +260,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       &:hover,
       &:focus {
         border-color: tok(settings-primary);
-        background: #f3f7ff;
+        background: light-dark(#f3f7ff, tok(primary-soft));
         color: tok(settings-primary);
       }
     }
@@ -272,7 +283,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         padding: 4px 16px 5px;
         border: 1px solid tok(settings-primary);
         border-radius: 2px 0 0 2px;
-        background: #ffffff;
+        background: tok(surface);
         color: tok(settings-primary);
         font-size: fs(13);
         line-height: 18px;
@@ -285,12 +296,12 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         padding: 6px 16px;
         border-color: #3cb878 !important;
         background: #3cb878 !important;
-        color: #ffffff !important;
+        color: tok(on-accent) !important;
       }
 
       li .toolbar-handle > .btn:hover,
       li .toolbar-handle > .btn:focus {
-        background: #f3f7ff;
+        background: light-dark(#f3f7ff, tok(primary-soft));
       }
 
       > ul > li > .toolbar-handle > .btn:hover,
@@ -348,7 +359,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
     table.listViewEntriesTable,
     table.table-bordered {
       border-color: $line;
-      background-color: #ffffff;
+      background-color: tok(surface);
       color: $text;
       font-size: fs(13);
     }
@@ -362,7 +373,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       height: auto;
       padding: 8px;
       border-bottom: 1px solid $line;
-      background-color: #ffffff;
+      background-color: tok(surface);
       background-image: none;
       color: $text;
       font-size: fs(13);
@@ -394,7 +405,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
     table > tbody > tr.listViewEntries:hover > td,
     table.table-hover > tbody > tr:hover > td {
-      background-color: #f5f5f5;
+      background-color: light-dark(#f5f5f5, tok(surface-block));
     }
 
     // Pagination of the lists of the settings: "1 to 20 of ?" with small borderless arrows (cloud .s-btn-sm 21 × 18).
@@ -413,7 +424,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
       .btn:hover,
       .btn:focus {
-        background: #f0f0f0;
+        background: light-dark(#f0f0f0, tok(divider));
         color: $text;
       }
 
@@ -447,14 +458,14 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         border: 0;
         border-radius: 2px 2px 0 0;
         background: transparent;
-        color: #666666;
+        color: light-dark(#666666, tok(text-2));
         font-size: fs(13);
         font-weight: 400;
         line-height: 18.2px;
       }
 
       > li > a:hover {
-        color: #333333;
+        color: light-dark(#333333, tok(text-body));
       }
 
       > li.active {
@@ -466,7 +477,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       > li.active > a:focus {
         border: 0;
         background: transparent;
-        color: #333333;
+        color: light-dark(#333333, tok(text-body));
         font-weight: 700;
       }
 
@@ -477,7 +488,20 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
     // Module Manager: names in the regular weight, the check boxes of the cloud instead of the image check of v7.
     .modulesTable {
+      .moduleManagerBlock {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        height: auto;
+        min-height: tok(button-height);
+        > span { width: auto; min-width: 0; padding: 0; }
+        .moduleName { overflow-wrap: anywhere; }
+        .moduleblock > .actions { width: max-content; }
+      }
+
       .moduleName h5 {
+        line-height: 1.35 !important;
         color: $text;
         font-size: fs(13);
         font-weight: 400;
@@ -500,7 +524,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       margin-left: 0;
       border: 1px solid $button-border;
       border-radius: 0;
-      background: #ffffff;
+      background: tok(surface);
 
       &::before,
       &::after {
@@ -515,7 +539,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       }
 
       > .col-sm-4 {
-        background-color: #f3f3f3;
+        background-color: light-dark(#f3f3f3, tok(surface-subtle));
       }
 
       .editFields {
@@ -574,7 +598,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         }
 
         .fieldLabel b {
-          color: #616161;
+          color: light-dark(#616161, tok(text-2));
           font-weight: 500;
           line-height: 18.2px;
         }
@@ -614,7 +638,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
     .alert-info {
       border: 1px solid tok(settings-primary);
       border-radius: 0;
-      background-color: #ffffff;
+      background-color: tok(surface);
       color: $text;
     }
   }
@@ -632,18 +656,18 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
     .modal-header {
       min-height: 55px;
       padding: 0 0 0 13px;
-      border-bottom: 1px solid #e5e5e5;
+      border-bottom: 1px solid tok(border-select);
       border-radius: 0;
       background: tok(settings-primary);
       box-shadow: none;
-      color: #ffffff;
+      color: tok(on-accent);
 
       h4,
       h3,
       .modal-title,
       .pageTitle {
         padding: 13px 0;
-        color: #ffffff;
+        color: tok(on-accent);
         font-size: fs(20);
         font-weight: 500;
         line-height: 28.5px;
@@ -654,18 +678,18 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         min-width: 34px;
         min-height: 36px;
         margin: 6px 6px 0 0;
-        color: #ffffff;
+        color: tok(on-accent);
         opacity: 1;
 
         &:hover,
         &:focus {
           background-color: rgba(255, 255, 255, 0.15);
-          color: #ffffff;
+          color: tok(on-accent);
         }
 
         .fa,
         i {
-          color: #ffffff;
+          color: tok(on-accent);
         }
       }
     }
@@ -681,7 +705,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
       padding: 8px 16px;
       border-top: 1px solid $line;
       border-radius: 0;
-      background-color: #f9f9f9;
+      background-color: light-dark(#f9f9f9, tok(surface-subtle));
       text-align: center;
 
       .btn-success,
@@ -744,14 +768,14 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         padding: 5px 10px;
         border: 1px solid $line;
         border-radius: 0;
-        background-color: #ffffff;
+        background-color: tok(surface);
         box-shadow: none;
-        color: #000000;
+        color: light-dark(#000000, tok(text));
         font-size: fs(13);
         line-height: 18.2px;
 
         &::placeholder {
-          color: #999999;
+          color: light-dark(#999999, tok(text-muted));
         }
 
         &:focus-visible {
@@ -1001,8 +1025,8 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         padding: 0;
         border: 1px solid $line;
         border-radius: 2px;
-        background-color: #ffffff;
-        color: #444444;
+        background-color: tok(surface);
+        color: tok(text-select);
         text-decoration: none;
 
         &::before {
@@ -1019,7 +1043,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
         &:hover,
         &:focus {
-          border-color: #bbbbbb;
+          border-color: light-dark(#bbbbbb, tok(border-input));
         }
 
         &:focus-visible {
@@ -1032,7 +1056,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         grid-row: 2;
         margin: 0;
         overflow: hidden;
-        color: #444444;
+        color: tok(text-select);
         font-size: fs(24);
         font-weight: 400;
         line-height: 33.6px;
@@ -1046,7 +1070,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         grid-row: 3;
         margin: 0 !important;
         overflow: hidden;
-        color: #444444;
+        color: tok(text-select);
         font-size: fs(14);
         font-weight: 700;
         line-height: 19.6px;
@@ -1091,6 +1115,7 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         padding: 6px 12px;
         border: 1px solid $button-border;
         border-radius: 2px;
+        background-color: light-dark(white, tok(surface));
         color: $text;
 
         &::placeholder {
@@ -1301,11 +1326,11 @@ $icon-modules: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
         float: none;
         border: 1px solid $line;
         border-radius: 2px;
-        background: #ffffff;
+        background: tok(surface);
         box-shadow: none;
 
         &:hover {
-          border-color: #bbbbbb;
+          border-color: light-dark(#bbbbbb, tok(border-input));
         }
 
         b,

@@ -1,4 +1,14 @@
 {
+  "displayMode": {
+    "title": "Режим оформления",
+    "light": "Светлый",
+    "dark": "Тёмный",
+    "switchLabel": "Тёмный режим",
+    "palette": "Редактируемая палитра",
+    "tooLight": "Выберите более тёмный оттенок для этой части тёмной палитры.",
+    "tooDark": "Выберите более светлый оттенок для этой части тёмной палитры.",
+    "buttonContrast": "Цвет кнопок — {color}, текст тёмный (контраст {ratio}:1)."
+  },
   "system": {
     "button": "Меню нового интерфейса",
     "title": "Новый интерфейс",
@@ -7,7 +17,11 @@
     "safeMode": "Стандартный вид на этот сеанс",
     "moduleSettings": "Настройки ModernUI",
     "crmSettings": "Настройки CRM",
-    "users": "Пользователи"
+    "users": "Пользователи",
+    "returnToModernUI": "Вернуться в ModernUI",
+    "returnForSession": "Вернуться в ModernUI на этот сеанс",
+    "endTemporaryView": "Выйти из временного режима",
+    "standardPreferenceRemains": "В ваших настройках по-прежнему выбран стандартный вид."
   },
   "notify": {
     "standardViewOn": "Включён стандартный вид. Чтобы вернуть новый интерфейс, откройте предпочтения ModernUI.",
@@ -61,7 +75,9 @@
   "languages": {
     "ru-RU": "Русский",
     "en-US": "English",
-    "de-DE": "Deutsch"
+    "de-DE": "Deutsch",
+    "es-MX": "Español (México)",
+    "es-ES": "Español (España)"
   },
   "menu": {
     "apps": {

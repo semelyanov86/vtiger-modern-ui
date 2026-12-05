@@ -107,11 +107,11 @@ test('recovery: native payload and error remain visible; keyboard and no JavaScr
 
 test('notice is controlled by global settings on public pages and in the header', async ({ browser, page }) => {
   await page.goto(SETTINGS_FORMS)
-  await patchGlobal(page, { 'branding.noticeEnabled': true, 'branding.notice': { 'en-US': 'MU AUTH internal', 'ru-RU': 'MU AUTH служебное', 'de-DE': 'MU AUTH intern' } })
+  await patchGlobal(page, { 'branding.noticeEnabled': true, 'branding.notice': { 'en-US': 'MU AUTH internal', 'ru-RU': 'MU AUTH служебное', 'de-DE': 'MU AUTH intern', 'es-MX': 'MU aviso México', 'es-ES': 'MU aviso España' } })
   const context = await guest(browser)
   const publicPage = await context.newPage()
   try {
-    for (const [locale, text] of [['en-US', 'MU AUTH internal'], ['ru-RU', 'MU AUTH служебное'], ['de-DE', 'MU AUTH intern']]) {
+    for (const [locale, text] of [['en-US', 'MU AUTH internal'], ['ru-RU', 'MU AUTH служебное'], ['de-DE', 'MU AUTH intern'], ['es-MX', 'MU aviso México'], ['es-ES', 'MU aviso España']]) {
       await publicPage.goto(`index.php?authlang=${locale ?? ''}`)
       await expect(publicPage.locator('.mu-auth__notice')).toHaveText(text ?? '')
       await publicPage.locator('.mu-auth__links a').click()
@@ -212,11 +212,11 @@ test('clean mail trap: reset link, confirmation validation and successful native
   }
 })
 
-test('RU EN DE, cloud geometry, mobile and 200 percent layout', async ({ browser }) => {
+test('five languages, cloud geometry, mobile and 200 percent layout', async ({ browser }) => {
   const context = await guest(browser)
   const page = await context.newPage()
   try {
-    for (const locale of ['en-US', 'ru-RU', 'de-DE']) {
+    for (const locale of ['en-US', 'ru-RU', 'de-DE', 'es-MX', 'es-ES']) {
       for (const width of [1440, 1024, 768, 412, 360]) {
         await page.setViewportSize({ width, height: width === 360 ? 450 : 900 })
         await page.goto(`index.php?authlang=${locale}`)

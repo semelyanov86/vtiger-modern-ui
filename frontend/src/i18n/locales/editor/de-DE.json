@@ -97,6 +97,8 @@
         "ru-RU": "Russisch",
         "en-US": "Englisch",
         "de-DE": "Deutsch",
+        "es-MX": "Spanisch (Mexiko)",
+        "es-ES": "Spanisch (Spanien)",
         "any": "Andere Sprachen"
       }
     },
@@ -113,7 +115,7 @@
       "close": "Schließen"
     },
     "appearance": {
-      "intro": "Diese Seite zeigt die Änderungen sofort; andere sehen sie nach dem Speichern.",
+      "intro": "Hier lassen sich beide Paletten ansehen. Beim Speichern ändern sich die Farben für alle, die den jeweiligen Modus verwenden.",
       "introRole": "Geänderte Werte werden zu eigenen Werten der Rolle, die übrigen bleiben geerbt.",
       "density": {
         "compact": "Kompakt",
@@ -125,7 +127,7 @@
         "inter": "Inter (gleiches Bild in jeder Sprache)",
         "system": "Schrift des Systems"
       },
-      "localeHelp": "Für Benutzer mit „Wie im CRM“, wenn die CRM-Sprache weder Russisch noch Englisch noch Deutsch ist.",
+      "localeHelp": "Wird verwendet, wenn die Sprache des CRM gewählt ist und ModernUI die Profilsprache nicht unterstützt.",
       "branding": "Logo und Titel",
       "logoCompany": "Logo des CRM (Einstellungen → Firmendaten)",
       "logoCustom": "Eigenes Logo der neuen Oberfläche",
@@ -152,6 +154,10 @@
       "logoCustomShort": "eigenes Logo",
       "titleCompanyShort": "ohne Titel",
       "titleCustomShort": "eigener Titel",
+      "sampleAccountA": "Größenänderung GmbH",
+      "sampleCityA": "Düsseldorf",
+      "sampleAccountB": "Hafenatelier",
+      "sampleCityB": "Hamburg",
       "sampleTabA": "Übersicht",
       "sampleTabB": "Einzelheiten",
       "noticeHelp": "Beim Logo im CRM sowie auf den Anmelde- und Wiederherstellungsseiten. Der Hinweis ist für alle sichtbar, auch vor der Anmeldung.",
@@ -424,6 +430,10 @@
     "policy_userOverrides": "Benutzer dürfen selbst ändern",
     "locale_default": "Standardsprache der neuen Oberfläche",
     "locale": "Sprache der neuen Oberfläche",
+    "appearance_colorMode": "Darstellungsmodus",
+    "appearance_darkPrimaryColor": "Akzentfarbe im dunklen Modus",
+    "appearance_darkBackground": "Dunkler Hintergrund",
+    "appearance_darkSurface": "Dunkle Flächen",
     "appearance_primaryColor": "Akzentfarbe",
     "appearance_background": "Hintergrund",
     "appearance_surface": "Flächen",

@@ -10,7 +10,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Search, Upload } from '@lucide/vue'
-import type { Bootstrap } from '../../api/types'
+import type { Bootstrap, ColorMode } from '../../api/types'
+import { DARK_PALETTE, tokensFor } from '../../boot/tokens'
 import { ApiError } from '../../api/guards'
 import { isThemeLocale, THEME_LOCALES } from '../../i18n/locale'
 import { isLabels, resolveLabel, type Labels } from '../../menu/labels'
@@ -27,6 +28,25 @@ const { t, locale } = useI18n()
 const DENSITIES = ['compact', 'standard', 'comfortable'] as const
 const SCALES = [90, 100, 110, 125] as const
 const FONTS = ['cloud', 'inter', 'system'] as const
+
+const palette = ref<ColorMode>(props.bootstrap?.appearance.colorMode ?? 'light')
+const lightFields = [
+  { name: 'primaryColor', id: 'mu-primary', label: 'primaryColor', fallback: '#3978fe', min: undefined, max: 0.9 },
+  { name: 'background', id: 'mu-background', label: 'background', fallback: '#eff0f2', min: 0.85, max: undefined },
+  { name: 'surface', id: 'mu-surface', label: 'surface', fallback: '#ffffff', min: 0.92, max: undefined },
+] as const
+const darkFields = [
+  { name: 'darkPrimaryColor', label: 'primaryColor', id: 'mu-dark-primary', ...DARK_PALETTE.darkPrimaryColor },
+  { name: 'darkBackground', label: 'background', id: 'mu-dark-background', ...DARK_PALETTE.darkBackground },
+  { name: 'darkSurface', label: 'surface', id: 'mu-dark-surface', ...DARK_PALETTE.darkSurface },
+] as const
+const paletteFields = computed(() => palette.value === 'dark' ? darkFields : lightFields)
+const previewStyle = computed(() => {
+  const values = Object.fromEntries([...lightFields, ...darkFields].map((field) => [field.name, props.editor.effective('appearance.' + field.name)]))
+  const tokens = tokensFor({ ...values, colorMode: palette.value, density: props.editor.effective('appearance.density'),
+    fontScale: props.editor.effective('appearance.fontScale'), font: props.editor.effective('appearance.font') })
+  return Object.fromEntries(Object.entries(tokens).map(([key, value]) => ['--mu-' + key, value]))
+})
 
 const isGlobal = computed(() => !props.editor.isRole.value)
 const asString = (value: unknown, fallback: string): string => (typeof value === 'string' ? value : fallback)
@@ -96,14 +116,26 @@ const previewLogo = computed(() => logoUrl.value ?? companyLogo.value)
       <section class="mu-card">
         <header class="mu-card__header"><h3 class="mu-card__title">{{ t('editor.appearance.colorsTitle') }}</h3></header>
         <div class="mu-card__body mu-card__body--rows">
-          <ScopedField v-slot="{ value, update, labelId }" :editor="editor" field="appearance.primaryColor" :problems="problems" :label="t('fields.appearance_primaryColor')">
-            <ColorField id="mu-primary" :label="t('fields.appearance_primaryColor')" :labelledby="labelId" :model-value="asString(value, '#3978fe')" :max-luminance="0.9" :show-contrast="true" @update:model-value="update" />
-          </ScopedField>
-          <ScopedField v-slot="{ value, update, labelId }" :editor="editor" field="appearance.background" :problems="problems" :label="t('fields.appearance_background')">
-            <ColorField id="mu-background" :label="t('fields.appearance_background')" :labelledby="labelId" :model-value="asString(value, '#eff0f2')" :min-luminance="0.85" @update:model-value="update" />
-          </ScopedField>
-          <ScopedField v-slot="{ value, update, labelId }" :editor="editor" field="appearance.surface" :problems="problems" :label="t('fields.appearance_surface')">
-            <ColorField id="mu-surface" :label="t('fields.appearance_surface')" :labelledby="labelId" :model-value="asString(value, '#ffffff')" :min-luminance="0.92" @update:model-value="update" />
+          <div class="mu-row">
+            <div id="mu-palette-label" class="mu-row__label">{{ t('displayMode.palette') }}</div>
+            <div class="mu-row__control">
+              <div class="mu-segmented" role="radiogroup" aria-labelledby="mu-palette-label">
+                <label v-for="option in (['light', 'dark'] as const)" :key="option" class="mu-segmented__item">
+                  <input v-model="palette" type="radio" name="mu-palette" :value="option" :data-mu-palette="option" />
+                  <span>{{ t('displayMode.' + option) }}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <ScopedField
+            v-for="field in paletteFields" :key="field.name" v-slot="{ value, update, labelId }"
+            :editor="editor" :field="'appearance.' + field.name" :problems="problems" :label="t('fields.appearance_' + field.label)"
+          >
+            <ColorField
+              :id="field.id" :label="t('fields.appearance_' + field.label)" :labelledby="labelId"
+              :model-value="asString(value, field.fallback)" :min-luminance="field.min" :max-luminance="field.max"
+              :palette="palette" :show-contrast="field.label === 'primaryColor'" @update:model-value="update"
+            />
           </ScopedField>
         </div>
       </section>
@@ -210,7 +242,7 @@ const previewLogo = computed(() => logoUrl.value ?? companyLogo.value)
     <aside class="mu-section__aside" :aria-label="t('editor.appearance.preview')">
       <section class="mu-card mu-preview" data-mu-preview="appearance">
         <header class="mu-card__header"><h3 class="mu-card__title">{{ t('editor.appearance.preview') }}</h3></header>
-        <div class="mu-preview__frame" aria-hidden="true">
+        <div class="mu-preview__frame" :style="previewStyle" :data-mu-preview-palette="palette" aria-hidden="true">
           <div class="mu-preview__topbar">
             <span class="mu-preview__menu"></span>
             <img v-if="previewLogo !== null" class="mu-preview__logo" :src="previewLogo" alt="" />
@@ -226,8 +258,8 @@ const previewLogo = computed(() => logoUrl.value ?? companyLogo.value)
             <span class="mu-input mu-preview__input">{{ t('editor.appearance.sampleInput') }}</span>
             <div class="mu-preview__table">
               <div class="mu-preview__head"><span>{{ t('editor.appearance.sampleName') }}</span><span>{{ t('editor.appearance.sampleCity') }}</span></div>
-              <div class="mu-preview__row mu-preview__row--selected"><span class="mu-preview__check"><Check :size="11" /></span><span>Größenänderung GmbH</span><span>Düsseldorf</span></div>
-              <div class="mu-preview__row"><span class="mu-preview__check mu-preview__check--off"></span><span>ООО «Съешь ещё булок»</span><span>Москва</span></div>
+              <div class="mu-preview__row mu-preview__row--selected"><span class="mu-preview__check"><Check :size="11" /></span><span>{{ t('editor.appearance.sampleAccountA') }}</span><span>{{ t('editor.appearance.sampleCityA') }}</span></div>
+              <div class="mu-preview__row"><span class="mu-preview__check mu-preview__check--off"></span><span>{{ t('editor.appearance.sampleAccountB') }}</span><span>{{ t('editor.appearance.sampleCityB') }}</span></div>
             </div>
           </div>
         </div>

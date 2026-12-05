@@ -1,224 +1,107 @@
-# Общие требования к выполнению промптов ModernUI
+# Common requirements for ModernUI stage prompts
 
-Файл обязателен для каждой сессии Claude Code или Codex. Пользователь хочет получить работающий
-новый интерфейс в виде отдельного переносимого модуля Vtiger 8.4, включая настройки темы и меню.
-Vue 3 и сборка через Vite разрешены и входят в проект. Языки темы: русский, английский, немецкий.
-Исходники — этот репозиторий; немедленная проверка изменений — на dev-стенде (`.env`, `DEVELOPMENT.md`).
-Визуальный образец — облачный Vtiger (конкретный экземпляр — в `PRIVATE.md`).
-С этапа 09 обязательны `visual-parity.md` и `ui-audit.md`: максимальная близость включает
-композицию и способ открытия. Старые ограничения геометрии в документах 01–08 не являются целью.
+This file applies to every Claude Code or Codex session. The user wants a working new interface delivered as a standalone, portable Vtiger 8.4 module, including theme and menu settings. Vue 3 and a Vite build are part of the project. The theme supports Russian, English and German. This repository contains the source. Changes can be checked immediately on the development instance (`.env`, `DEVELOPMENT.md`). Vtiger Cloud supplies the visual reference. The particular instance is identified in `PRIVATE.md`. From stage 09 onward, `visual-parity.md` and `ui-audit.md` are required. Visual parity covers composition and how screens open. The geometry constraints in the original stages 01–08 no longer define the target.
 
-Пути без каталога в заданиях (architecture.md, design.md, settings.md, compatibility.md,
-environments.md, verification.md, dependencies.md, release.md) относятся к `docs/` этого
-репозитория. Код пакета — `src/`, Vue — `frontend/`, упаковка — `packaging/`, окружение — `dev/`,
-тесты — `tests/`, выпуск — `dist/`. `DEVELOPMENT.md` и `I18N.md` обязательны наравне с этим файлом.
+Bare documentation filenames in the stage prompts (architecture.md, design.md, settings.md, compatibility.md, environments.md, verification.md, dependencies.md and release.md) refer to this repository’s `docs/` directory. Module code belongs in `src/`, Vue in `frontend/`, packaging in `packaging/`, environment tooling in `dev/`, tests in `tests/` and releases in `dist/`. `DEVELOPMENT.md` and `I18N.md` apply alongside this file.
 
-## Публичность
+## Public and private information
 
-Репозиторий публичный. Всё, что относится к конкретной установке, компании, стендам и машине
-разработчика, пишется только в `PRIVATE.md` (в `.gitignore`), `.env`, `USAGE.md` или `.local/`.
-Это касается и документов этапов (environments.md, verification.md, compatibility.md, журнал
-`PLAN.md`): в них — обезличенные формулировки («dev-стенд», «чистый стенд», «обязательная матрица
-dev-стенда»), а конкретные адреса, пути, SHA закрытых репозиториев, имена собственных модулей и
-полей, результаты по ним — в `PRIVATE.md`. Сторонние публичные расширения называть можно.
-Перед завершением сессии — `task privacy`.
+This repository is public. Keep information specific to an installation, company, test environment or developer’s machine exclusively in `PRIVATE.md` (listed in `.gitignore`), `.env`, `USAGE.md` or `.local/`. This also applies to the stage documents (environments.md, verification.md, compatibility.md and the `PLAN.md` journal). Use descriptions such as “development instance”, “clean instance” and “required development-instance matrix” there. Put actual addresses, paths, private repository SHAs, custom module and field names, and their results in `PRIVATE.md`. Public third-party extensions may be named. Run `task privacy` before ending a session.
 
-## Начало и границы сессии
+## Starting a session and keeping it in scope
 
-1. Рабочий каталог — корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`, этот
-   файл, `docs/PLAN.md` (статусы и журнал), `docs/DEVELOPMENT.md`, `docs/I18N.md`, задание этапа и
-   названные в нём документы. `docs/RESEARCH.md` — исходные наблюдения, перепроверяй их по коду.
-   Найди в общей памяти агентов (`shared-memory`, `AGENTS.md` §8) знания по затрагиваемой области и
-   тоже сверяй их с кодом.
-2. Репозиторий темы самостоятельный: свой `.git`, не worktree/clone/submodule CRM, без её remote.
-   Remote не угадывай и не создавай внешний репозиторий; коммит и пуш — только по прямой просьбе.
-3. База для проверок — dev-стенд из `.env`. Версию CRM в каждой записи проверок фиксируй по
-   `task crm:status` (ветка и SHA — в `PRIVATE.md`, в публичных документах — версия Vtiger).
-4. Проверь `git status` обоих проектов и сохрани чужие изменения. В репозитории CRM dev-стенда не
-   переключай ветки, не делай commit/reset/stash/merge, не правь отслеживаемые файлы, конфиги и `.env`,
-   не создавай там миграций. В CRM разрешено только то, что делает `task crm:*` (подключение путей
-   ModernUI, блок исключений git, очистка `templates_c`), импорт ZIP ModernUI через менеджер модулей и
-   lifecycle модуля в базе стенда (`DEVELOPMENT.md`).
-5. Выполни только указанный этап. Задание на реализацию означает сделать и проверить работающий
-   результат; ответа с планом или макетом недостаточно.
-6. Обычные технические решения принимай самостоятельно и фиксируй основания. Не спрашивай
-   разрешения на предусмотренные локальные обратимые работы. Недоступные стенды, права или
-   инструменты обозначай явно; не выдавай непроведённую проверку за успешную.
-7. Серверы, перечисленные в `PRIVATE.md` как запретные (прод, staging и т. п.), — никогда. Команды CRM,
-   которые пересоздают её базу, останавливают службы или запускают её миграции, — только по просьбе
-   пользователя.
-8. База dev-стенда может содержать персональные данные. Перед записью убедись, что интеграции
-   отключены и почта уходит в ловушку; подстановка SMTP сама по себе не отключает телефонию, учётные
-   системы, мессенджеры и webhooks. Только синтетические записи; удаляй только свои. Дампы и скриншоты
-   с данными клиентов — только в приватный каталог из `PRIVATE.md`. В git темы не попадают код CRM,
-   её дамп, vendor, секреты, вложения и чужие коммерческие модули.
-9. Для интерактивного изучения облака используй Playwriter и Chrome пользователя, предварительно
-   прочитав skill playwriter. Не печатай cookies, токены и пароли. Только синтетические записи,
-   никаких писем и уведомлений другим людям. Чужие вкладки не закрывай.
-10. Для автоматических сценариев используй отдельный Playwright-контекст. Не меняй настройки личного
-    Chrome и не запускай массовый аудит через его сессию.
+1. Work from this repository’s root. Read `PRIVATE.md` if present, `AGENTS.md`, this file, `docs/PLAN.md` (status and journal), `docs/DEVELOPMENT.md`, `docs/I18N.md`, the current stage prompt and the documents it names. `docs/RESEARCH.md` records the initial observations. Check them against the code. Look up relevant knowledge in the agents’ shared memory (`shared-memory`, `AGENTS.md` §8) and check that against the code as well.
+2. The theme has its own repository and `.git` directory, independent of any CRM worktree, clone, submodule or remote. Do not guess a remote or create an external repository. Commit and push only on an explicit request.
+3. Use the development instance identified in `.env` for verification. Record the CRM version reported by `task crm:status` in each verification entry. Keep its branch and SHA in `PRIVATE.md`.
+4. Check `git status` in both projects and preserve other people’s changes. In the development instance’s CRM repository, do not switch branches, commit, reset, stash, merge, change tracked files, configuration or `.env`, or create migrations. Permitted CRM operations are those performed by `task crm:*` (mounting ModernUI paths, managing the Git exclusion block and clearing `templates_c`), importing the ModernUI ZIP through Module Manager, and running the module lifecycle against the instance database (`DEVELOPMENT.md`).
+5. Carry out only the assigned stage. An implementation task requires a working, verified result. A plan or mockup alone does not complete it.
+6. Make routine technical decisions independently and record the reasons. The planned, local, reversible operations do not require a new permission request. Identify unavailable instances, permissions and tools. Report a check as passed only after running it.
+7. Never use servers listed as off-limits in `PRIVATE.md` (production, staging and others). CRM commands that recreate its database, stop services or run its migrations require the user’s request.
+8. The development database may contain personal data. Before writing to it, verify that integrations are disabled and email reaches a mail catcher. Replacing SMTP alone leaves telephony, business systems, messaging and webhooks active. Use synthetic records and delete only your own. Keep dumps and screenshots containing customer data only in the private directory identified in `PRIVATE.md`. Keep CRM code, its database dump, vendor dependencies, secrets, attachments and third-party commercial modules out of the theme repository.
+9. For interactive exploration of Cloud, use Playwriter and the user’s Chrome after reading the Playwriter skill. Never print cookies, tokens or passwords. Use synthetic records, avoid email and notifications to other people, and leave other people’s tabs open.
+10. Use a separate Playwright context for automated scenarios. Leave the user’s personal Chrome settings alone and keep bulk audits out of that browser session.
 
-## Архитектурный результат
+## Architecture deliverables
 
-- Самостоятельный extension-модуль ModernUI, устанавливаемый штатным ZIP-импортом. Исходники,
-  frontend, сборка пакета и тесты — в этом репозитории. Структура `src/` повторяет пути, которые
-  создаёт импорт ZIP (`DEVELOPMENT.md`); изменения структуры согласуй с `dev/crm-mounts.txt`.
-- Пакет не содержит копий изменённых файлов ядра, других модулей или чужих общих шаблонов.
-  Установщик не патчит Header.tpl, Viewer.php, index.php, Composer CRM или глобальные JS/CSS.
-  Проверяй это списком файлов и хэшами.
-- Используй доказанные точки расширения vtlib. HEADERSCRIPT/HEADERCSS и lifecycle — кандидаты,
-  но важны реальные порядок загрузки, условия и права в чистой 8.4.
-- Vue-компоненты монтируются только в принадлежащие ModernUI контейнеры. Не монтируй Vue на body,
-  `#page`, существующие формы или таблицы, которыми управляет jQuery. Не пересоздавай и не клонируй
-  их через innerHTML ради оформления.
-- Существующая PHP-логика, сессия, проверки доступа, CSRF, валидаторы, workflow и обработчики
-  сохранения остаются источником поведения. Новые серверные действия используют штатную авторизацию.
-  Не заменяй кастомные операции общим CRUD API.
-- Шапка и меню сохраняют доступность элементов, добавленных расширениями. Невидимый дубликат старой
-  панели не считается сохранением функционала.
-- Не вводи iframe или отдельное SPA на другом origin как основной способ интеграции. Пересоздание
-  бизнес-функций облачного продукта не требуется.
-- Новые страницы/компоненты могут использовать готовую Vue-библиотеку с подходящей лицензией.
-  Выбери одну после проверки размера, CSS-изоляции, клавиатуры и RU/EN/DE; зафиксируй версию и
-  lockfile. Не пиши собственную библиотеку элементов без необходимости.
-- Код модуля не пишет в собственные каталоги кода во время работы: в DEV они read-only, на сервере
-  получателя могут быть такими же. Загрузки (логотип и т. п.) — в штатные пользовательские каталоги Vtiger.
+- Build ModernUI as a standalone extension module installable through the native ZIP importer. Keep its source, frontend, build tooling and tests in this repository. The `src/` tree mirrors the target paths created by import (`DEVELOPMENT.md`). Keep any structural changes in sync with `dev/crm-mounts.txt`.
+- Exclude modified copies of core files, other modules and shared templates owned by others from the package. The installer must not patch Header.tpl, Viewer.php, index.php, the CRM’s Composer setup or global JS/CSS. Verify this against a file list and hashes.
+- Use verified vtlib extension points. HEADERSCRIPT/HEADERCSS and lifecycle hooks are candidates. Establish the actual load order, conditions and permissions on a clean 8.4 installation.
+- Mount Vue components only in containers owned by ModernUI. Do not mount Vue on body, `#page` or existing forms and tables managed by jQuery. Do not rebuild or clone them with innerHTML for styling.
+- Existing PHP logic, sessions, access checks, CSRF, validators, workflows and save handlers govern behavior. New server actions use native authorization. Preserve custom operations instead of substituting a generic CRUD API.
+- Keep elements added by extensions accessible in the header and menu. A hidden duplicate of the former toolbar does not preserve its functionality.
+- Do not use an iframe or a standalone SPA on another origin as the main integration mechanism. Recreating the Cloud product’s business features is outside the requirement.
+- New pages or components may use an existing Vue library with a suitable license. Choose one after checking its size, CSS isolation, keyboard support and RU/EN/DE coverage. Pin the version and commit the lockfile. Build a custom component library only if needed.
+- The running module must not write to its own code directories. They are read-only in DEV and may also be read-only on the recipient’s server. Store uploads, such as a logo, in Vtiger’s native user-data directories.
 
-## Режим разработки
+## Development mode
 
-- DEV и PACKAGE разделены по `DEVELOPMENT.md`. В DEV исходники подключены к dev-стенду
-  (`task crm:link`), правки PHP/Smarty/переводов видны после перезагрузки, Vue/CSS — после
-  автоматической пересборки. Не требуй ручного копирования или переустановки ZIP после каждой правки.
-- Изменения манифеста, ссылок, таблиц и версии схемы применяются штатным lifecycle
-  (`task crm:install` / `task crm:update`), не ручным SQL.
-- PACKAGE — без подключения исходников, Vite dev server и ссылок на каталог темы. Только импорт
-  ZIP доказывает переносимость установки.
+- Keep DEV and PACKAGE separate as defined in `DEVELOPMENT.md`. In DEV, mount the source on the development instance (`task crm:link`). A reload picks up PHP, Smarty and translation changes. Vue and CSS become available after the automatic rebuild. Support this loop without requiring manual copies or ZIP reinstallation for each change.
+- Apply manifest, link, table and schema-version changes through the native lifecycle (`task crm:install` / `task crm:update`), without manual SQL.
+- PACKAGE runs independently of the source checkout, the Vite dev server and mounts pointing to the theme directory. Only a ZIP import establishes installation portability.
 
-## Переносимость и база данных
+## Portability and database
 
-- Цель — Vtiger Open Source 8.4 со стандартным layout v7. Не обещай поддержку 7.x/9.x, SaaS,
-  произвольной модификации ядра или всех PHP/СУБД без проверок.
-- Код пакета совместим с минимальным PHP официальной 8.4 (по composer.json тега 8.4.0 это 8.1)
-  и с PHP 8.5. Испытанные версии PHP/СУБД запиши в матрицу. Старые среды — только изолированные
-  тестовые цели.
-- Не требуй Phinx, `.env` конкретной установки, исправлений сверх штатной 8.4, кастомных таблиц CRM,
-  фиксированных tabid/roleid/userid, полей `cf_*`, абсолютных путей или доменов стендов.
-- Для схемы/версий собственных настроек создай идемпотентные миграции ВНУТРИ пакета, вызываемые
-  установкой/обновлением через vtlib. Произвольный ручной SQL вместо миграций не допускается.
-  Миграции пакета исполняются штатным lifecycle при ZIP-импорте и при `task crm:install/update`;
-  в репозитории CRM миграций для темы не создаётся. Ручные исправления БД после импорта запрещены.
-- Миграции пакета меняют только свои таблицы и строго принадлежащие модулю регистрации vtlib/меню.
-  Не правь бизнес-таблицы и права CRM. Collation собственных таблиц согласуй с базой установки
-  (например, `utf8mb4_general_ci`); поддерживаемую схему на чистом стенде проверь отдельно.
-- Настройки сохраняются сервером. Раздели значения по умолчанию, общие настройки, настройки роли
-  и личные предпочтения; приоритет и разрешённые переопределения явные. Идентификаторы пользователя
-  бери из сессии, а не из доверенного клиентского поля.
-- При disable настройки сохраняются. Update не сбрасывает их. Для uninstall определи
-  документированную политику удаления/сохранения только своих данных и возможность экспорта.
-  Не оставляй работающие глобальные ссылки на удалённые PHP/JS-файлы.
-- В собственных настройках версия схемы и миграции обязательны. Ошибка/прерванное обновление
-  не должны оставлять CRM с неработающим интерфейсом.
+- Target Vtiger Open Source 8.4 with the standard v7 layout. Claims about 7.x/9.x, SaaS, arbitrary core modifications or additional PHP/database combinations require verification.
+- The package must support both the minimum PHP version for official 8.4 (8.1 according to composer.json at tag 8.4.0) and PHP 8.5. Record the PHP/database combinations actually tested. Use older environments only as isolated test targets.
+- Do not require Phinx, a particular installation’s `.env`, fixes beyond stock 8.4, custom CRM tables, fixed tabid/roleid/userid values, `cf_*` fields, or instance-specific absolute paths or domains.
+- Implement idempotent settings and schema migrations inside the package, invoked by vtlib on install/update. Do not substitute ad hoc manual SQL. The native lifecycle runs the same migrations during ZIP import and `task crm:install/update`. Keep theme migrations out of the CRM repository. Do not hand-edit the database after import.
+- Package migrations may change only the module’s own tables and its vtlib/menu registrations. Preserve CRM business tables and permissions. Match the installation’s database collation for module tables (for example `utf8mb4_general_ci`) and verify the supported schema on a clean instance separately.
+- Persist settings on the server. Distinguish defaults, global settings, role settings and personal preferences. Specify precedence and permitted overrides. Obtain the user ID from the session and never trust a client-supplied field for it.
+- Preserve settings across disable and update. For uninstall, document which module-owned data is removed or retained and whether it can be exported. Remove active global links to PHP/JS files that will be deleted.
+- Version and migrate the module’s settings schema. A failed or interrupted update must leave the CRM interface usable.
 
-## Настройки и меню
+## Settings and menu
 
-Обязательны общая административная страница в настройках CRM и личные предпочтения:
+Provide both a global administration page in CRM settings and personal preferences.
 
-- Включение темы, стандартный вид, пилот по пользователям/ролям и исключения по экранам.
-- Основной цвет, фон/панели, плотность и размер текста в безопасном диапазоне, логотип/название из
-  штатного брендинга по умолчанию; пользовательские значения отдельно.
-- Навигация: порядок, группы, подписи, значки из разрешённого набора, скрытие пунктов, избранное,
-  компактное состояние. Перетаскивание дополняется кнопками и клавиатурой.
-- Не скрывай без возможности возврата все способы входа в настройки/стандартный вид. Новые
-  установленные модули автоматически обнаруживаются, удалённые не ломают меню.
-- Итоговое меню всегда ограничивается текущими серверными правами Vtiger. Скрытие пункта — только
-  представление. Изменение меню не меняет профили/роли и не даёт доступ.
-- Предварительный просмотр без сохранения для всех, отмена, сохранение, сброс, импорт/экспорт
-  версионированного JSON. Перенос между CRM не завязан на их numeric IDs; неизвестные модули/роли
-  обрабатываются явно и без поломки существующих настроек.
-- Не добавляй поля для произвольного JS/PHP/HTML или исполняемого CSS. Валидируй цвета, размеры,
-  подписи, значки, маршруты и загрузки. Секреты и содержимое записей CRM не попадают в JSON темы.
-- Предпросмотр не имитирует вход другим пользователем и не раскрывает его данные.
+- Support enabling the theme, selecting the standard view, piloting by user/role and excluding screens.
+- Provide primary color, backgrounds/panels, density and text size within a safe range. Use the native organization logo/name by default and keep custom branding values separate.
+- Support navigation order, groups, labels, icons from an approved set, hiding items, favorites and a compact state. Provide buttons and keyboard operations alongside drag and drop.
+- Always keep a route back to settings or the standard view. Discover newly installed modules automatically and handle removed modules gracefully.
+- Filter the final menu by the current user’s server-side Vtiger permissions. Hiding an entry affects presentation only. Menu changes do not alter profiles or roles or grant access.
+- Provide a preview that does not save changes for everyone, cancellation, save, reset and versioned JSON import/export. Transfers between CRM installations must work across different numerical IDs. Handle unknown modules and roles explicitly while preserving existing settings.
+- Do not provide fields for arbitrary JS, PHP, HTML or executable CSS. Validate colors, dimensions, labels, icons, routes and uploads. Keep secrets and CRM record contents out of the theme JSON.
+- A preview must not impersonate another user or expose their data.
 
-## Мультиязычность
+## Internationalization
 
-- Полностью реализуй русский, английский и немецкий по `I18N.md`: Vue, PHP/Smarty, ошибки,
-  подтверждения, подсказки, пустые состояния, настройки, accessibility labels.
-- Коды Vtiger `ru_ru`/`en_us`/`de_de` явно сопоставляются с locale frontend; fallback — английский.
-  Язык темы по умолчанию следует пользователю CRM, но доступен отдельный личный выбор. Поэтому
-  немецкий текст темы проверяется даже на чистой CRM без немецкого пакета ядра.
-- Не подменяй переводы ядра/расширений, не меняй скрыто бизнес-значения и языковые предпочтения
-  CRM. Форматы дат/чисел/валют сохраняют штатные настройки пользователя.
-- Свои подписи групп/пунктов меню поддерживают варианты RU/EN/DE и явный fallback. Настройка и
-  JSON-экспорт сохраняют карту переводов; системные названия берутся из CRM.
-- Полнота ключей/параметров/множественных форм проверяется автоматически, качество текста и
-  интерфейс — на трёх языках. Переводы-заглушки не являются поддержкой языка.
+- Implement Russian, English and German throughout, as specified in `I18N.md`. This includes Vue, PHP/Smarty, errors, confirmations, hints, empty states, settings and accessibility labels.
+- Explicitly map Vtiger `ru_ru`/`en_us`/`de_de` to frontend locales and use English as the fallback. By default, follow the CRM user’s language, while allowing a personal theme-language choice. Test the German theme strings even on a clean CRM without the German core language pack.
+- Preserve core and extension translations, business values and CRM language preferences. Date, number and currency formats follow the user’s native settings.
+- Custom menu group and item labels support RU/EN/DE variants and an explicit fallback. Settings and JSON export preserve the translation map. System labels come from the CRM.
+- Automatically verify key, parameter and plural-form coverage. Review wording and the interface in all three languages. Placeholder translations do not count as language support.
 
-## Дизайн и совместимость
+## Design and compatibility
 
-- Воспроизведи визуальный язык облачного Vtiger: отступы, типографику, поверхности, кнопки, таблицы,
-  формы и навигацию. Ориентир — рабочий интерфейс, а не копия коммерческих исходников или перенос
-  всех облачных функций.
-- Облачный app.css помечен коммерческой лицензией. Не включай его/коммерческие бандлы в пакет.
-  Открытые зависимости бери из официальных дистрибутивов с сохранением лицензий.
-- CSS ограничен явным признаком активной темы и собственными компонентами. Глобальные
-  reset/preflight, замена `window.$`/jQuery/Vue и второй глобальный Bootstrap запрещены.
-- Сохраняй ID, name, data-атрибуты, DOM-связи и события, на которые опираются расширения.
-  Поддерживай AJAX/PJAX, повторную загрузку блоков, init/dispose, очистку подписок, модальные окна
-  и всплывающие элементы вне корня Vue.
-- Сохранение поведения не требует прежних координат. CSS-компоновка и адаптеры исходных узлов
-  разрешены по проверяемому контракту `visual-parity.md`; сначала прототип 09. Запрет клонировать
-  jQuery-формы остаётся. Старую шапку/полосу/карточку нельзя оставлять лишь по общей ссылке на v7.
-- Не перекрашивай смысловые цвета статусов и строк расширений без отдельного правила. Не делай
-  скрытые/недоступные поля видимыми стилями. Не меняй значения/порядок отправки формы.
-- Неизвестный модуль получает безопасное оформление или стандартный вид; не ломай его ради
-  визуального совпадения. Обязательная матрица dev-стенда (`PRIVATE.md`) проверяется полностью.
-- Кириллица, латиница, немецкие ä/ö/ü/ß, длинные подписи, даты/числа/валюты, клавиатура, фокус,
-  масштаб 200%, ширины 1440/1024/768/412 проверяются реально.
-- У пользовательских экранов понятные подписи; технические термины сборки и адаптеров не выносятся
-  в обычный рабочий интерфейс.
+- Reproduce the visual language of Vtiger Cloud, including spacing, typography, surfaces, buttons, tables, forms and navigation. Use the working interface as the reference. Keep commercial source code out of the module and limit the scope to the required features.
+- Cloud app.css carries a commercial license. Do not include it or commercial bundles in the package. Use official releases of open-source dependencies and retain their licenses.
+- Scope CSS to the explicit active-theme marker and to ModernUI components. Do not add a global reset/preflight, replace `window.$`/jQuery/Vue or install a second global Bootstrap.
+- Preserve IDs, names, data attributes, DOM relationships and events used by extensions. Handle AJAX/PJAX, reloaded blocks, initialization/disposal, listener cleanup, modals and popovers outside the Vue root.
+- Preserving behavior allows the layout to change. CSS layout and adapters operating on the original nodes are permitted under the testable contract in `visual-parity.md`, starting with the stage 09 prototype. The prohibition on cloning jQuery forms still applies. A generic reference to v7 does not justify keeping the old header, toolbar or record presentation.
+- Preserve meaningful status colors and extension row colors unless a specific rule applies. CSS must not reveal hidden or inaccessible fields. Preserve form values and submission order.
+- Give an unknown module safe styling or the standard view. Keep it functional when a visual match cannot be achieved safely. Run the complete required development-instance matrix (`PRIVATE.md`).
+- Test Cyrillic, Latin, German ä/ö/ü/ß, long labels, dates/numbers/currencies, keyboard control, focus, 200% zoom and widths of 1440/1024/768/412.
+- Use clear labels on user-facing screens. Keep build and adapter terminology out of everyday CRM tasks.
 
-## Сборка, включение и восстановление
+## Build, activation and recovery
 
-- ZIP включает production-сборку Vue, CSS, значки/шрифты и необходимые PHP-файлы. Никаких CDN и
-  обращений к облачной CRM во время работы. npm/Vite нужны только разработчику.
-- HEADERSCRIPT по умолчанию выводится как `text/javascript`. Не вставляй ES module bundle в такой тег
-  без проверенного загрузчика. Проверь build format, dynamic import, manifest, cache busting и base URL,
-  в том числе установку в подкаталог (например, `/vtigercrm/`).
-- При первой установке тема выключена глобально; администратор может включить её для себя и затем
-  для остальных. Старый вид доступен без удаления пакета.
-- Блокировка JS, ошибка конфигурации, HTTP 403/500, нескачанный chunk и несовместимый экран не
-  оставляют пустую страницу. Признак активной темы ставится только после успешной подготовки,
-  исходные элементы остаются доступны при сбое.
-- Нужен проверенный способ открыть стандартный интерфейс/настройки без работающего Vue. Он не
-  отключает авторизацию, CSRF или права Vtiger.
+- Include the production Vue build, CSS, icons/fonts and required PHP files in the ZIP. Runtime must be independent of CDNs and Cloud CRM. Only developers need npm/Vite.
+- HEADERSCRIPT emits `text/javascript` by default. Loading an ES module bundle through it requires a verified loader. Check the build format, dynamic import, manifest, cache busting and base URL, including installation in a subdirectory such as `/vtigercrm/`.
+- On first install the theme is globally disabled. An administrator can enable it for themselves and then for others. The standard view remains available while the package is installed.
+- Blocked JavaScript, configuration errors, HTTP 403/500, an unavailable chunk or an incompatible screen must leave a working page. Set the active-theme marker only after preparation succeeds. Keep the original elements accessible on failure.
+- Provide a tested way to open the standard interface or settings even when Vue fails. This route must enforce Vtiger authentication, CSRF and permissions.
 
-## Проверки и завершение
+## Verification and completion
 
-- Два независимых направления: чистый стенд (свежая официальная 8.4 с синтетическими данными) и
-  dev-стенд. Чистый стенд не получает патчи, миграции и дамп dev-стенда.
-- Доказательство установки — реальный ZIP через штатный механизм в PACKAGE. Подключение исходников
-  нужно для быстрой разработки, но не заменяет проверку пакета. Ручные исправления файлов/БД после
-  импорта не засчитываются.
-- «Установи ZIP на оба стенда» — два PACKAGE-прогона из `DEVELOPMENT.md`: чистый стенд и dev-стенд
-  после `task crm:unlink`. Никогда не импортируй ZIP поверх подключённых исходников.
-- Докажи невмешательство: отслеживаемые файлы, конфиги и git CRM не меняются из-за темы; в базе
-  стенда — только регистрации и таблицы ModernUI и синтетические записи сценариев.
-- Сравнивай поведение с той же CRM без ModernUI, а не только со скриншотами облака. Сборку, PHP,
-  браузерные ошибки, сохранённые значения, права, расчёты и документы проверяй подходящими сценариями.
-  Дефект самого стенда отличай от регрессии темы (известные ошибки стенда — `PRIVATE.md`).
-- Внешний вид независимо сравнивай с облаком по `visual-parity.md`. Для интерфейсного этапа нужны
-  V=PASS и F=PASS в его области: парные снимки/замеры плюс реальные сценарии. Runtime `full`/
-  `islands`, отсутствие ошибок и baseline собственной реализации не доказывают V.
-- На этапах с кодом запускай релевантные проверки; полная визуальная приёмка — этап 18,
-  полный функциональный аудит — 20 (прежний 10). Не создавай
-  тесты только на совпадение с собственной реализацией.
-- В конце обнови `docs/PLAN.md` (обезличенно): статус, файлы, версии/хэши артефактов, команды,
-  результаты, оставшаяся работа, решения. Частные подробности — в частный журнал `PRIVATE.md`.
-  Журналы других проектов не трогай. В `shared-memory` обнови устойчивые знания в пространстве
-  имён проекта, без секретов и персональных данных; источником истины остаются код и документы
-  (правила — `AGENTS.md` §8). Выполни `task privacy`.
-- Последняя строка ответа:
-  «ModernUI NN: ЗАВЕРШЁН» или
-  «ModernUI NN: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
-- «ЗАВЕРШЁН» означает выполнение критериев именно этого этапа. Не ставь его, если обязательная
-  установка/проверка пропущена, остались заглушки, известная регрессия или `task privacy` не чист.
+- Use two independent environments: a fresh official 8.4 installation with synthetic data and the development instance. Keep development patches, migrations and database dumps out of the clean instance.
+- Prove installation by importing the real ZIP through the native mechanism in PACKAGE mode. Mounting the sources provides a fast development loop but does not test the package. Manual file or database fixes after import invalidate that check.
+- “Install the ZIP on both instances” means two PACKAGE runs as described in `DEVELOPMENT.md`: one on the clean instance and one on the development instance after `task crm:unlink`. Never import over mounted sources.
+- Verify isolation: the theme must leave tracked files, configuration and Git state in the CRM intact. Database changes in the instance must be limited to ModernUI registrations and tables and the scenarios’ synthetic records.
+- Compare behavior against the same CRM with ModernUI disabled. Use appropriate scenarios for the build, PHP, browser errors, persisted values, permissions, calculations and documents. Distinguish existing instance defects from theme regressions (known instance defects are recorded in `PRIVATE.md`).
+- Compare appearance independently with Cloud according to `visual-parity.md`. An interface stage requires both V=PASS and F=PASS within its scope, with paired screenshots/measurements and real workflows. Runtime `full`/`islands`, an error-free run and the implementation’s own baseline are insufficient evidence for V.
+- Run the checks relevant to each code stage. Full visual acceptance is stage 18 and the full functional audit is stage 20 (formerly 10). Avoid tests that merely assert the current implementation against itself.
+- At the end, update `docs/PLAN.md` with anonymized status, files, artifact versions/hashes, commands, results, outstanding work and decisions. Put private details in the private journal in `PRIVATE.md` and leave other projects’ journals alone. Update long-lived knowledge in the project namespace in `shared-memory` without secrets or personal data. Code and documents remain the source of truth (see `AGENTS.md` §8). Run `task privacy`.
+- The final line of the response must be
+  “ModernUI NN: COMPLETE” or
+  “ModernUI NN: INCOMPLETE — run this prompt again”.
+- Use “COMPLETE” only when this stage’s criteria are met. A skipped required installation or verification, a placeholder, a known regression or an unsuccessful `task privacy` check leaves the stage incomplete.

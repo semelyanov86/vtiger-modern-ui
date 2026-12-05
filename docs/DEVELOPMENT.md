@@ -1,460 +1,508 @@
-# Разработка и проверка: dev-стенд и чистая Vtiger 8.4
+# Development and verification on the development instance and clean Vtiger 8.4
 
-Тема разрабатывается в этом репозитории и проверяется сразу на **dev-стенде** — локальной установке
-Vtiger 8.4, заданной в `.env` (`CRM_ROOT`, `CRM_URL`). У мейнтейнера это копия реальной CRM с большим
-числом сторонних модулей; конкретный стенд, вход, логи и запреты — в `PRIVATE.md`.
+The theme is developed in this repository and tested directly on the **development instance**, a local
+Vtiger 8.4 installation configured in `.env` (`CRM_ROOT`, `CRM_URL`). The maintainer uses a copy of a
+real CRM with many third-party modules. Instance details, login information, logs and restrictions
+belong in `PRIVATE.md`.
 
-Переносимость установки доказывает только ZIP, импортированный штатным менеджером модулей (режим
-PACKAGE): на **чистом стенде** (свежая официальная 8.4) и на dev-стенде без подключённых исходников.
+Only a ZIP imported through the native Module Manager (PACKAGE mode) demonstrates portable installation.
+Exercise it on both the **clean instance** (fresh official 8.4) and the development instance with its source links removed.
 
-## Кто что может менять
+## Who may change what
 
-| Часть | Разрешённая запись из проекта темы |
+| Component | Writes permitted from the theme project |
 |---|---|
-| Этот репозиторий | код, документация, тесты, сборка |
-| Файлы dev-стенда (`$CRM_ROOT`) | только пути ModernUI из `dev/crm-mounts.txt` (`task crm:link` или импорт ZIP) и `test/templates_c/v7` |
-| База dev-стенда | регистрация ModernUI штатным lifecycle vtlib, собственные таблицы модуля, синтетические записи сценариев |
-| Git CRM dev-стенда | только блок исключений ModernUI в её `.git/info/exclude` |
-| Чистый стенд | полностью свой (Docker-проект темы, этап 03) |
-| Эталон ядра (официальные исходники, тег `8.4.0`) | ничего, только чтение |
-| Приватный каталог данных (`PRIVATE.md`) | скриншоты и выгрузки с данными клиентов |
+| This repository | Code, documentation, tests and build output |
+| Development-instance files (`$CRM_ROOT`) | Only ModernUI paths from `dev/crm-mounts.txt` (via `task crm:link` or ZIP import) and `test/templates_c/v7` |
+| Development-instance database | ModernUI registration through the native vtlib lifecycle, the module's own tables and synthetic scenario records |
+| Development CRM Git | Only the ModernUI exclusions in its `.git/info/exclude` |
+| Clean instance | Project-owned Docker environment for the theme (stage 03) |
+| Core reference (official sources, tag `8.4.0`) | Read-only |
+| Private data directory (`PRIVATE.md`) | Screenshots and exports containing customer data |
 
-Отслеживаемые git файлы CRM dev-стенда, её `.env`, `config*.php`, миграции и ветки не меняются.
-`task crm:status` показывает число изменённых путей в `git status` CRM. Единственное согласованное
-исключение — два шаблона входа, которые заменяет отдельная кнопка настроек, с резервной копией и
-возвратом. Не править их вручную: [страницы авторизации](auth-pages.md).
+Leave the development CRM's tracked files, `.env`, `config*.php`, migrations and branches unchanged.
+`task crm:status` reports the number of changed paths in CRM `git status`. The one agreed exception is
+two login templates. A separate settings button replaces them, backs them up and supports restoration.
+Do not edit them manually. See [authentication pages](auth-pages.md).
 
-## Как устроено подключение (DEV)
+## How the development link works (DEV)
 
-Для страниц входа после `task build` нажать «Применить страницы входа» в «Обслуживании» настроек
-ModernUI. `task test:auth-pages` проверяет установку/возврат, вход, восстановление, логотипы,
-надпись, языки, ширины и отсутствие JavaScript; `MU_E2E_TARGET=dev|c81|c85`. Сценарий возвращает
-исходные общие настройки и состояние шаблонов. `MU_AUTH_SHOTS_DIR` задаёт каталог снимков (dev —
-приватный). `MU_AUTH_MAIL_URL` включает полный сброс пароля синтетического пользователя через
-почтовую ловушку чистого стенда; к dev этот сценарий неприменим.
+For login pages, after `task build` click “Apply sign-in pages” in the Maintenance section of ModernUI settings.
+`task test:auth-pages` checks apply/restore, login, recovery, logos, the notice, languages, widths and behavior
+without JavaScript. Set `MU_E2E_TARGET=dev|c81|c85`. The scenario restores the original global settings and
+template state. `MU_AUTH_SHOTS_DIR` sets the screenshot folder (private on the development instance).
+`MU_AUTH_MAIL_URL` enables a full synthetic-user password reset using the clean instance's mail trap.
+That scenario does not apply to the development instance.
 
-`task crm:link` (`dev/crm-link.sh`) подключает исходники к стенду по карте `dev/crm-mounts.txt`.
-Каждая строка карты — один и тот же относительный путь в `src/` и в корне CRM. Поэтому `src/`
-повторяет раскладку, которую создаёт импорт ZIP:
+`task crm:link` (`dev/crm-link.sh`) links the source to the instance according to `dev/crm-mounts.txt`.
+Each line names the same relative path in `src/` and in the CRM root. The layout of `src/` therefore
+matches what ZIP import creates:
 
-| В `src/` и в CRM | Способ | В ZIP (vtlib PackageImport 8.4.0) |
+| Path in `src/` and in the CRM | Method | Path in ZIP (vtlib PackageImport 8.4.0) |
 |---|---|---|
-| `modules/ModernUI/` | bind mount, read-only | `modules/ModernUI/` |
-| `modules/Settings/ModernUI/` | bind mount, read-only | `settings/{actions,views,models,…}/` |
-| `layouts/v7/modules/ModernUI/` | bind mount, read-only | `layouts/v7/modules/ModernUI/` |
-| `layouts/v7/modules/Settings/ModernUI/` | bind mount, read-only | `layouts/v7/modules/Settings/ModernUI/` |
-| `languages/<lang>/ModernUI.php` | PHP-заглушка с `require` | `languages/<lang>/ModernUI.php` |
-| `languages/<lang>/Settings/ModernUI.php` | PHP-заглушка с `require` | `languages/<lang>/Settings/ModernUI.php` |
+| `modules/ModernUI/` | Read-only bind mount | `modules/ModernUI/` |
+| `modules/Settings/ModernUI/` | Read-only bind mount | `settings/{actions,views,models,…}/` |
+| `layouts/v7/modules/ModernUI/` | Read-only bind mount | `layouts/v7/modules/ModernUI/` |
+| `layouts/v7/modules/Settings/ModernUI/` | Read-only bind mount | `layouts/v7/modules/Settings/ModernUI/` |
+| `languages/<lang>/ModernUI.php` | PHP stub with `require` | `languages/<lang>/ModernUI.php` |
+| `languages/<lang>/Settings/ModernUI.php` | PHP stub with `require` | `languages/<lang>/Settings/ModernUI.php` |
 
-`manifest.xml` и прочие файлы корня пакета в CRM не подключаются. Этап 01 может изменить структуру;
-тогда он же правит карту и сборку ZIP, чтобы пути совпадали.
+The link excludes `manifest.xml` and other package-root files. Stage 01 may change the structure.
+If it does, update both the map and the ZIP build in that stage so their paths still agree.
 
-Собственный код и документация ModernUI распространяются под MIT (`LICENSE`). Тот же полный текст
-находится в `<license><inline>` шаблона `packaging/manifest.xml.tpl` и показывается менеджером модулей;
-при изменении лицензии синхронизируйте оба файла. Лицензии сторонних библиотек и шрифтов сборщик
-по-прежнему сохраняет отдельно в `THIRD_PARTY_LICENSES.txt`. `packaging/source-allowlist.txt` включает
-`LICENSE` и галерею README из `docs/images/`; изображения входят только в архив исходников.
-Для публичной галереи используются реальные снимки чистого стенда с вымышленными данными,
-проверенные визуально и по метаданным; правила обновления — в `docs/images/README.md`.
+ModernUI's own code and documentation are MIT-licensed (`LICENSE`). The same full text is in
+`<license><inline>` in `packaging/manifest.xml.tpl` and appears in Module Manager. Keep the two files
+in sync when changing the license. The packager writes third-party library and font licenses separately
+to `THIRD_PARTY_LICENSES.txt`. `packaging/source-allowlist.txt` includes `LICENSE` and the README gallery
+from `docs/images/`; only the source archive contains these images. Public gallery screenshots come from
+the clean instance with fictitious data and undergo both visual and metadata review. See `docs/images/README.md`.
 
-Почему так (проверено пробным модулем на dev-стенде, Vtiger 8.4 + PHP-FPM под systemd):
+These decisions were tested with a trial module on the development instance, Vtiger 8.4 with PHP-FPM under systemd:
 
-- **Симлинки не годятся.** `checkFileAccessForInclusion()` (`vtlib/Vtiger/Utils.php`,
-  `includes/Loader.php`, `includes/runtime/LanguageHandler.php`) сравнивает `realpath()`
-  подключаемого файла с корнем CRM и завершает запрос «Attempt to access restricted file».
-  У bind mount `realpath()` остаётся внутри корня.
-- **PHP-FPM живёт в своём mount namespace** (systemd `ProtectSystem=full`). Новый bind mount приходит
-  туда доступным для записи, поэтому скрипт перемонтирует его read-only в namespace каждого запущенного
-  `php*-fpm`. Итог: PHP читает правки сразу, но не может записать в исходники темы
-  (`file_put_contents` → «Read-only file system»).
-- **Одиночный файл не монтируется.** Bind mount файла «залипает» на старом inode, когда редактор
-  сохраняет через rename. Поэтому для языковых файлов в CRM пишется заглушка `require '<путь в src>'`
-  с меткой «ModernUI dev link»; штатный `Vtiger_Language_Handler` проходит проверку пути по заглушке
-  и получает `$languageStrings` реального файла.
-- Пути карты исключены из git CRM блоком в её `.git/info/exclude` (локально, не коммитится).
-- Файлы, которые мешают подключению (копия, установленная из ZIP), без `--force` не трогаются;
-  с `--force` переносятся в `.local/crm-replaced/<время>/`, не удаляются.
-- При изменении подключения очищается `test/templates_c/v7` (скомпилированные шаблоны Smarty).
-- Состояние — `.local/crm-link.state`. Повторный `crm:link`/`crm:unlink` безопасен.
-- Нужен `sudo` без пароля (mount, umount, nsenter); `crm:link` отказывается работать с Vtiger не 8.4.
+- **Symlinks do not work.** `checkFileAccessForInclusion()` (`vtlib/Vtiger/Utils.php`, `includes/Loader.php`,
+  `includes/runtime/LanguageHandler.php`) compares an included file's `realpath()` with the CRM root and ends
+  the request with “Attempt to access restricted file”. A bind mount keeps `realpath()` under the root.
+- **PHP-FPM has its own mount namespace** (systemd `ProtectSystem=full`). A new bind mount appears writable
+  there, so the script remounts it read-only in the namespace of each running `php*-fpm`. PHP can read source
+  edits immediately but cannot write them (`file_put_contents` → “Read-only file system”).
+- **Individual files are not mounted.** A file bind mount keeps the old inode when an editor saves by rename.
+  CRM language files therefore use a `require '<path in src>'` stub marked “ModernUI dev link”. The native
+  `Vtiger_Language_Handler` checks the stub's path and reads `$languageStrings` from the real file.
+- A local, uncommitted block in CRM `.git/info/exclude` excludes the mapped paths.
+- Existing files that block linking (e.g. a copy installed from a ZIP) are left alone without `--force`.
+  With `--force` they move to `.local/crm-replaced/<timestamp>/`.
+- Changing the link clears compiled Smarty templates in `test/templates_c/v7`.
+- State lives in `.local/crm-link.state`. Repeating `crm:link`/`crm:unlink` is safe.
+- This requires passwordless `sudo` (mount, umount, nsenter). `crm:link` rejects Vtiger versions other than 8.4.
 
-## Команды
+## Commands
 
-| Команда | Что делает |
+| Command | What it does |
 |---|---|
-| `task crm:link` | подключить `src/` к стенду; `task crm:link -- --force` — убрать мешающую ZIP-копию в `.local/` |
-| `task crm:unlink` | отключить (размонтировать, удалить заглушки); база стенда и регистрация модуля остаются |
-| `task crm:status` | версия и git HEAD стенда, состояние каждого пути (ro в каждом namespace PHP-FPM), регистрация модуля в БД |
-| `task crm:smoke` | smoke-тест самого стенда, если у CRM есть `task smoke` |
-| `task fe:install` | `npm ci --ignore-scripts` в `frontend/` (по lockfile) |
-| `task build` | production-сборка Vue/CSS в `src/layouts/v7/modules/ModernUI/resources/dist/` (не в git) |
-| `task dev` | то же в режиме watch: пересборка при каждой правке `frontend/`, manifest меняется последним |
-| `task package` | `lint` → `build` → ZIP `dist/ModernUI-<VERSION>.zip` + `.zip.sha256` + `.files.txt`; версия — файл `VERSION` или `MU_VERSION=X.Y.Z` |
-| `task release` | два независимых чистых каталога по `packaging/source-allowlist.txt`, `npm ci --ignore-scripts`, production build; установочный и исходный ZIP, SHA-256 и отчёты файлов; побайтная проверка воспроизводимости, время из `packaging/release.json`; [инструкция](release.md) |
-| `task crm:install` | первая регистрация модуля в базе стенда штатным импортом (ниже) |
-| `task crm:update` | обновление регистрации штатным `Vtiger_Package::update()` (миграции схемы настроек) |
-| `task crm:uninstall` | `Vtiger_Module::delete()`: ссылки и пункт настроек удаляются, таблицы настроек остаются; `-- --purge` удаляет и их |
-| `task crm:enable` / `task crm:disable` | включить/выключить модуль, как менеджер модулей (`vtlib_toggleModuleAccess`) |
-| `task lint` | `php -l` под PHP 8.5, 8.4 и 8.1 (Docker-образ с закреплённым digest); `vue-tsc`, ESLint без предупреждений, ES5-синтаксис `loader.js` |
-| `task test` | сборка; PHP-тесты под 8.5/8.4/8.1; миграции на временной MySQL 8.4 в Docker (не база стенда); vitest; тесты пакета |
-| `task test:e2e` | Playwright на dev-стенде: настройки, включение для себя, загрузчик, меню, языки, безопасный режим, сбои, стандартный вид, сеть (`modernui`); редактор настроек и предпочтений — оформление, меню, конфликты, логотип, импорт/экспорт, язык (`settings`, этап 05); прототип новой компоновки (`layout`, этап 09, см. `task test:layout`); оболочка и списки (`navigation`, этапы 06 и 11): мега-меню против меню приложений v7, история и новые вкладки, полоса избранного без сдвига макета, шапка облака — одна строка и полоса инструментов (геометрия, название, порядок действий, глобальный поиск с тем же запросом, что у v7, быстрое создание, меню пользователя, значок и кнопка расширения, вставленные после старта), нет полосы модулей на списках, записи и форме, виды календаря в контекстной навигации, меню «Настроек» на месте, фильтр/сортировка/выбор/массовое действие/поиск/popup списков с теми же запросами и обработчиками, что у v7, RU/EN/DE, узкие экраны; карточки и формы (`records`, этап 07): каждый экран сравнивается с той же страницей в безопасном режиме — кнопки заголовка, вкладки, блоки, значения и inline-правка, формы создания/правки/быстрого создания (поля, порядок, значения, обязательность, скрытые и read-only), динамические поля по смене picklist, товарные строки (popup, скидки, налог, удаление и перестановка строк), сохранение организации, контакта и заказа с тем же телом запроса и теми же сохранёнными значениями, один запрос на Save, валидация, отказ сервера и истёкшая сессия inline-правки, отмена, RU/EN/DE, узкие экраны, PDF PDFMaker, если он активен; создаёт и удаляет синтетические записи `MU07-…` (на dev-стенде заказ — только с услугами); `MU_E2E_FORM_MODULES=A,B` — модули, формы которых меняют расширения экземпляра (для dev-стенда — из `PRIVATE.md`); особые экраны и адаптеры (`special`, этап 08): на страницу попадают только адаптеры активных расширений, выключенный администратором адаптер исчезает (и таблица адаптеров редактора), страницы входа, установщика, веб-форм, мобильного и портального API, веб-сервисов не получают тему, печать без элементов оболочки, тот же запрос и файл экспорта, CKEditor без стилей темы, ручки панелей, перетаскиваемые события календаря (на чистом стенде синтетическое событие `MU08-…` перетаскивается с темой и без и сравнивается), PDF ядра; изменения настроек в конце возвращаются |
-| `task test:e2e:clean` | то же и сценарии чистого стенда (пилот, пользователи U/G/A2, модуль Gadgets, языки, менеджер модулей; `access.spec.ts` — меню по правам, профили ролей, личные ключи, смена роли через `dev/clean/tools/set-role.php`, отказ U в действиях администратора, навигация U; `extensions.spec.ts` (этап 08) — неизвестный модуль `Gizmos` из `tests/fixtures/gizmos`, установленный после ModernUI: меню по правам, в том числе после смены профиля U, выключение и включение, удаление `dev/clean/tools/remove-module.php`) на обоих экземплярах; сценарии списков там же отмечают и снимают звёздочку у синтетических записей; `records` там же — скрытые и read-only поля U, чужая запись, загрузка файла документа и комментарий |
-| `task test:release` | Этап 21: CRUD на RU/EN/DE в ON/OFF с проверкой сохранённых значений в той же CRM без темы; MU21 удаляются, личные предпочтения восстанавливаются. |
-| `task test:lifecycle` | Этап 20 на обоих чистых экземплярах: настоящий ZIP 0.6.0 → кандидат, все области настроек, disable/enable, прерванный update, отказ блокировки миграции, восстановление, отсутствующий asset, uninstall/reinstall; поля, формы, права и снимки default/обновлённого профиля/нового пользователя. Исходные настройки восстанавливаются; [отчёт и runbook](regression-lifecycle.md). |
-| `task test:foundation` | визуальная основа (этап 10, `design.md` §13.4): токены сервера = предпросмотр редактора (значения по умолчанию и изменённые настройки), сброс шрифта к облачному по умолчанию, Poppins 400/600 и закреплённая кириллица (системный Arial или Arimo из пакета) для RU/EN/DE, шрифты только с адреса CRM; состояния normal/hover/active/focus/disabled/error/loading/empty кнопок, полей, Select2, флажков, строк, меню, вкладок, диалогов и уведомлений v7 и редактора ModernUI против замеров облака (`frontend/e2e/foundation-reference.ts`); плотности и 200 %; только чтение CRM; отчёт `.local/e2e-reports/<стенд>/foundation.json`; входит в `task test:e2e` и `task test:e2e:clean` |
-| `task test:cloud-records` | Этап 13: поля/действия против v7, inline и комментарии, quick create/выбор/unlink связей, пагинация и строки, языки/ширины/права/сбои; синтетические MU13 удаляются, настройки восстанавливаются; `MU_E2E_TARGET=dev|c81|c85`, `MU_RECORD_MODULES=A,B`, при совпадающих native timestamps — `MU_RECORD_ORDER_BY='A=number_field&B=number_field'`; входит в полные e2e |
-| `task test:cloud-forms` | Этап 14: создание/правка/Quick Create, валидация, pending/retry/cancel, duplicate, штатные redirect, custom CRUD, права/языки/ширины; синтетические MU14 и восстановление настроек; `MU_E2E_TARGET=dev|c81|c85`, матрица dev — `MU_E2E_FORM_MODULES=A,B` |
-| `task test:cloud-settings` | Этап 15: каталог настроек = штатное меню v7 (пункты, адреса, сводка), поиск с теми же совпадениями и собственным пустым результатом, клавиатура, «Назад в CRM», навигация и путь, семь внутренних страниц (те же действия, drag/drop, переключатели), диалоги без сохранения, RU/EN/DE, 1024/768/412 и 200 %, сбой shell/без JS/стандартный вид; на чистом стенде — ограниченный пользователь и реальные изменения (роль, пользователь, поле, значение списка, обработчик MU15 создаются, меняются и удаляются штатными экранами); `MU_E2E_TARGET=dev|c81|c85` |
-| `task test:settings-page` | Этап 16: страница ModernUI в настройках и личные предпочтения — один заголовок, разделы в порядке работы, область действия до изменения, наследуемые и свои значения, предпросмотр/отмена/сброс с явной областью, смена области с черновиком, конфликт с переносом изменений, черновик вкладки после перезагрузки, редактор меню (поиск, каталог, перетаскивание на группу, клавиши, пустые и неизвестные модули) и результат в настоящем мега-меню, предпочтения администратора и (чистый стенд) ограниченного пользователя, RU/EN/DE, 1440/1024/768/412 и 200 %, клавиатура, без JavaScript; пишет только таблицы ModernUI и всё возвращает; `MU_E2E_TARGET=dev\|c81\|c85`; входит в полные e2e |
-| `task test:layout` | прототип новой компоновки (этап 09, `architecture.md` A15): списки без постоянной полосы модулей (с этапа 11 — все модули), запись и форма правки поверх списка, история, Escape/фокус, двойное открытие, AJAX-перезагрузка, прямая ссылка, валидация/отмена/одно сохранение тем же набором полей, отказы; включает и возвращает `layout.modules`, создаёт и удаляет синтетические организации `MU09-…` (`MU_LAYOUT_CLEANUP=<id,…>` — удалить оставшиеся после прерванного прогона); `MU_E2E_TARGET`; входит в `task test:e2e` и `task test:e2e:clean` |
-| `task visual:pairs` | снимки 1440×1000 и замеры элементов ModernUI по состояниям `dev/visual/states.json` в `MU_VISUAL_DIR` (на dev-стенде — только приватный каталог; только чтение, `layout.modules` включается на прогон) |
-| `task visual:compare` | пары «облако \| ModernUI» и таблица геометрии (`geometry.md`) против закреплённого эталона: `MU_VISUAL_REFERENCE` — приватный каталог эталона, `MU_VISUAL_DIR` — результат `visual:pairs`; допуски и пороги — `visual-parity.md` §5.1; `python3 dev/visual/compare.py --noise a.png b.png` — шум повторных снимков; облако в CI не используется |
-| `task visual:capture` | кандидаты контрольных областей только на чистом PACKAGE (`MU_E2E_TARGET=c81` / `c85`, по умолчанию c81; `MU_REGRESSION_DIR` — каталог результата) |
-| `task visual:regression` | снимки + сравнение с принятыми синтетическими `tests/visual/accepted`; baseline не перезаписывается |
-| `task test:visual-tools` | негативные проверки обоих инструментов сравнения |
-| `task test:screens` | все экраны экземпляра (этап 08, только чтение): особые экраны ядра, каждый пункт меню «Настройки», список и первая запись каждого модуля, диалоги и popup — с темой и в безопасном режиме: пропавшие или перекрытые действия, новые ошибки, прокрутка страницы, уровень темы (`full` — skin и острова, `skin` — только стили, `standard` — без темы); отчёт `.local/e2e-reports/<стенд>/screens-<метка>.json`; `MU_E2E_TARGET`, `MU_SCREENS=префиксы`, `MU_SCREENS_EXTRA=<JSON с дополнительными экранами>` (частные экраны dev-стенда — файл в `.local/`), `MU_SCREENS_SHOTS_DIR` (на dev-стенде — только приватный каталог) |
-| `task test:devcycle` | доказательство цикла «правка → результат» на dev-стенде: временные правки PHP, Smarty, словаря, CSS и Vue (свой watcher), ошибка компиляции; всё откатывается |
-| `task test:devrecord -- create` / `-- delete:<id>` | синтетическая запись через штатную форму с включённой темой и её удаление (перед этим проверить интеграции стенда) |
-| `task baseline` | исходное поведение экранов CRM (метрики, без содержимого) в `.local/e2e-reports/<стенд>/`; `MU_E2E_TARGET`: `dev`, `c81` или `c85` |
-| `task shots` | снимки основных экранов на 1440/1024/768/412 px с темой и без (`MU_SHOTS_DIR` для dev-стенда обязателен — приватный каталог, на снимках данные клиентов; чистый стенд — `.local/shots/<стенд>/`; `MU_SHOTS_ZOOM=2` — масштаб 200 %; `MU_SHOTS_LOCAL_BUILD=1` — браузер сценария получает ресурсы модуля из локальной сборки, стенд не меняется и это не доказательство PACKAGE; то же для сценариев — `MU_E2E_LOCAL_BUILD=1`) |
-| `task measure` | стоимость темы относительно безопасного режима: FCP, DCL, load, готовность shell, CLS, запросы и байты, размер ресурсов темы, время `Bootstrap` и 304 — в `.local/e2e-reports/<стенд>/measure-<метка>.json`; задержки переходов (запись из списка и назад, другой список, настройки CRM) с темой и без — `transitions-<метка>.json`; бюджеты этапа 19 проверяются (раздел «Качество и бюджеты (19)») |
-| `task test:quality` | этап 19: POST + CSRF + Referer каждого изменяющего действия модуля, ошибки без путей/SQL/трассировок, проверки видов, параметры страницы входа, загрузки логотипа (чистый стенд), импорт, изоляция двух пользователей (чистый стенд), строгая CSP без `unsafe-eval`, сбои и восстановление, axe-core против той же CRM без темы, клавиатура окна записи и меню, reduced motion, немецкий текст; `MU_E2E_TARGET`; входит в `task test:e2e` и `task test:e2e:clean` |
-| `task test:stability` | этап 19: 40 циклов «список → окно записи → правка → отмена → связанная вкладка → закрытие → Back/Forward → мега-меню» в одном документе с замерами CDP (куча, узлы, слушатели, обработчики jQuery, запросы); AJAX-перезагрузки списка — против v7 без темы; `MU_STABILITY_CYCLES` |
-| `task test:browsers` | этап 19: основные сценарии темы в Chromium, Firefox и WebKit закреплённого Playwright (один раз `npx playwright install firefox webkit`); чистый стенд, отчёт с версиями — `browsers-<браузер>.json` |
-| `task crm:import-zip` | PACKAGE на dev-стенде: `crm:unlink` и тот же ZIP через «Настройки → Менеджер модулей → Импорт» (Playwright) |
-| `task clean:up` / `clean:install` / `clean:seed` | чистый стенд 8.4.0: запуск и распаковка архива релиза, штатный установщик, синтетические данные (`environments.md` §2) |
-| `task clean:import-zip` / `clean:uninstall` | ZIP через менеджер модулей чистых экземпляров / удаление консолью vtlib и файлов модуля |
-| `task clean:verify` | новый чистый стенд (данные стенда удаляются) и полная PACKAGE-проверка ZIP с отчётом |
-| `task clean:status` / `clean:logs` / `clean:hash` / `clean:meta` / `clean:down` / `clean:reset` | состояние, журнал PHP, хэши файлов CRM, метаданные БД, остановка, удаление томов |
-| `task privacy` | частная информация (шаблоны из `PRIVATE.md`) в публикуемых файлах |
+| `task crm:link` | Link `src/` to the instance; `task crm:link -- --force` moves an obstructing installed ZIP copy into `.local/`. |
+| `task crm:unlink` | Unmount and remove stubs. The instance database and module registration remain. |
+| `task crm:status` | Report instance version and Git HEAD, state of each path (read-only in each PHP-FPM namespace) and module database registration. |
+| `task crm:smoke` | Run the instance's own smoke test if its CRM has `task smoke`. |
+| `task fe:install` | Run `npm ci --ignore-scripts` in `frontend/` against the lockfile. |
+| `task build` | Production Vue/CSS build into `src/layouts/v7/modules/ModernUI/resources/dist/` (outside Git). |
+| `task dev` | Build in watch mode on each edit to `frontend/`. The manifest changes last. |
+| `task package` | `lint` → `build` → `dist/ModernUI-<VERSION>.zip` + `.zip.sha256` + `.files.txt`; version from `VERSION` or `MU_VERSION=X.Y.Z`. |
+| `task release` | Build in two independent clean directories using `packaging/source-allowlist.txt` and `npm ci --ignore-scripts`. Produce installable and source ZIPs, SHA-256 and file reports. Check byte-for-byte reproducibility using time from `packaging/release.json`. See the [instructions](release.md). |
+| `task crm:install` | First database registration via native import (below). |
+| `task crm:update` | Update registration through native `Vtiger_Package::update()` (settings schema migrations). |
+| `task crm:uninstall` | `Vtiger_Module::delete()` removes links and the settings entry. Settings tables survive unless `-- --purge` is passed. |
+| `task crm:enable` / `task crm:disable` | Enable/disable the module the same way Module Manager does (`vtlib_toggleModuleAccess`). |
+| `task lint` | `php -l` under PHP 8.5, 8.4 and 8.1 (digest-pinned Docker image), `vue-tsc`, ESLint with zero warnings and ES5 syntax for `loader.js`. |
+| `task test` | Build, PHP tests on 8.5/8.4/8.1, migrations on temporary Docker MySQL 8.4 (separate from the instance database), Vitest and package tests. |
+| `task test:e2e` | Playwright on the development instance. `modernui` covers settings, self-enablement, loader, menus, languages, safe mode, failure paths, standard view and network. `settings` (05) tests appearance, menu, conflicts, logo, import/export and language. `layout` (09) exercises the new layout prototype (see `task test:layout`). `navigation` (06, 11) covers the mega menu versus the v7 app menu, history/new tabs, favorites without layout shift, single-row cloud header and toolbar (geometry, title, action order, global search with the same request as v7, Quick Create, user menu, extension icon and button inserted after startup). It checks that lists, records and forms have no module strip, calendar views appear in contextual navigation and the Settings menu remains in place. List filters, sorting, selection, bulk actions, search and popups keep v7's requests and handlers. Covers RU/EN/DE and narrow screens. `records` (07) compares each screen to the same page in safe mode: header buttons, tabs, blocks, values, inline editing, create/edit/quick-create forms (fields, order, values, required/hidden/read-only state), dynamic fields after picklist changes and inventory lines (popup, discount, tax, delete/reorder). Saves an organization, contact and order with the same request body and saved values, one request per Save. Covers validation, server rejection, expired inline-edit session, cancellation, RU/EN/DE, narrow screens and PDFMaker PDF if enabled. Creates and deletes synthetic `MU07-…` records (services-only orders on the development instance). `MU_E2E_FORM_MODULES=A,B` selects modules whose forms are changed by extensions (development list in `PRIVATE.md`). `special` (08) covers adapters only for active extensions, removal of an admin-disabled adapter from the page and editor table, theme exclusion from login/installer/web forms/mobile and portal APIs/web services, print without shell elements, matching export request and file, untouched CKEditor styles, dashboard handles, calendar drag and drop (compares a synthetic `MU08-…` event on the clean instance with the theme on/off) and core PDFs. Restores changed settings. |
+| `task test:e2e:clean` | Includes the same checks plus clean-instance scenarios on both instances: pilot, users U/G/A2, Gadgets module, languages and Module Manager. `access.spec.ts` covers permission-filtered menus, role profiles, personal keys, changing role through `dev/clean/tools/set-role.php`, refusal of admin actions to U and U's navigation. `extensions.spec.ts` (08) installs an unfamiliar `Gizmos` module from `tests/fixtures/gizmos` after ModernUI, checks menu permissions including after a change to U's profile, disables/enables it and removes it with `dev/clean/tools/remove-module.php`. List scenarios star/unstar synthetic records. `records` checks U's hidden and read-only fields, another user's record, a document file upload and a comment. |
+| `task test:release` | Stage 21 checks native CRUD in every theme locale with the theme OFF and ON. Verify stored values in the same CRM without the theme. Removes MU21 records and restores personal preferences. |
+| `task test:lifecycle` | Stage 20 on both clean instances: real 0.6.0 ZIP → candidate, all settings scopes, disable/enable, interrupted update, migration lock failure, recovery, missing asset and uninstall/reinstall. Fields, forms, permissions and screenshots for default/upgraded profiles and a new user. Restores original settings. See the [report and runbook](regression-lifecycle.md). |
+| `task test:foundation` | Visual foundation (10, `design.md` §13.4): server tokens versus editor preview for default/changed settings, reset to the cloud font, Poppins 400/600 and pinned Cyrillic (system Arial or bundled Arimo) in RU/EN/DE, fonts loaded only from the CRM origin. Compares normal/hover/active/focus/disabled/error/loading/empty states of v7 and ModernUI editor buttons, fields, Select2, checkboxes, rows, menus, tabs, dialogs and notifications to cloud measurements (`frontend/e2e/foundation-reference.ts`). Includes densities and 200%. CRM read-only. Report: `.local/e2e-reports/<target>/foundation.json`. Included in `task test:e2e` and `task test:e2e:clean`. |
+| `task test:cloud-records` | Stage 13: fields/actions versus v7, inline edits and comments, Quick Create/selection/unlink of related records, pagination and rows, languages/widths/permissions/failures. Removes synthetic MU13 records and restores settings. `MU_E2E_TARGET=dev\|c81\|c85`, `MU_RECORD_MODULES=A,B`. For identical native timestamps: `MU_RECORD_ORDER_BY='A=number_field&B=number_field'`. Included in full e2e. |
+| `task test:cloud-forms` | Stage 14: create/edit/Quick Create, validation, pending/retry/cancel, duplicate, native redirects, custom CRUD, permissions/languages/widths. Uses synthetic MU14 and restores settings. `MU_E2E_TARGET=dev\|c81\|c85`, development matrix `MU_E2E_FORM_MODULES=A,B`. |
+| `task test:cloud-settings` | Stage 15: settings directory versus native v7 menu (entries, URLs, summary), matching search results and a custom empty state, keyboard, “Back to CRM”, navigation and breadcrumb, seven internal pages (same actions, drag/drop, switches), dialogs without saving, RU/EN/DE, 1024/768/412 and 200%, failed shell/no JS/standard view. On the clean instance also tests a restricted user and real changes: create, edit and remove a role, user, field, picklist value and MU15 handler through native screens. `MU_E2E_TARGET=dev\|c81\|c85`. |
+| `task test:settings-page` | Stage 16: ModernUI settings and personal preferences. Checks one header, sections in workflow order, scope before editing, inherited/custom values, preview/cancel/reset with explicit scope, switching scope with a draft, reconciling edits after a conflict and restoring a tab draft on reload. Tests the menu editor (search, catalog, dropping on groups, keyboard, empty/unknown modules), the result in the real mega menu, and preferences for the admin and, on the clean instance, a restricted user. RU/EN/DE, 1440/1024/768/412, 200%, keyboard and no JavaScript. Writes only ModernUI tables and restores everything. `MU_E2E_TARGET=dev\|c81\|c85`; included in full e2e. |
+| `task test:layout` | New layout prototype (09, `architecture.md` A15): lists with no permanent module strip (all modules since 11), record and edit form above list, history, Escape/focus, double opening, AJAX reload, direct link, validation/cancel/one save with the same fields, failure paths. Enables/restores `layout.modules` and creates/deletes synthetic organizations `MU09-…` (`MU_LAYOUT_CLEANUP=<id,…>` removes leftovers after an interruption). `MU_E2E_TARGET`; included in `task test:e2e` and `task test:e2e:clean`. |
+| `task visual:pairs` | Capture 1440×1000 screenshots and ModernUI element measurements for states in `dev/visual/states.json` to `MU_VISUAL_DIR` (private directory only on development; read-only, with `layout.modules` enabled during the run). |
+| `task visual:compare` | “Cloud \| ModernUI” pairs and geometry table (`geometry.md`) against the frozen reference. `MU_VISUAL_REFERENCE` is the private reference directory, `MU_VISUAL_DIR` the output of `visual:pairs`. Tolerances/thresholds: `visual-parity.md` §5.1. `python3 dev/visual/compare.py --noise a.png b.png` measures repeat-capture noise. CI does not access the cloud. |
+| `task visual:capture` | Capture candidate reference regions only on clean PACKAGE (`MU_E2E_TARGET=c81` / `c85`, default c81; `MU_REGRESSION_DIR` sets the output directory). |
+| `task visual:regression` | Capture and compare against accepted synthetic references in `tests/visual/accepted`. The baseline is never overwritten. |
+| `task test:visual-tools` | Negative tests for both comparison tools. |
+| `task test:screens` | All instance screens (08, read-only): special core screens, all Settings entries, every module's list and first record, dialogs and popups, both themed and in safe mode. Reports missing/obscured actions, new errors, page scroll and theme level (`full`: skin and islands, `skin`: styles only, `standard`: no theme) in `.local/e2e-reports/<target>/screens-<label>.json`. `MU_E2E_TARGET`, `MU_SCREENS=prefixes`, `MU_SCREENS_EXTRA=<JSON with additional screens>` (private development screens in a file under `.local/`), `MU_SCREENS_SHOTS_DIR` (private directory only on development). |
+| `task test:devcycle` | Demonstrates edit-to-result on development via temporary PHP, Smarty, dictionary, CSS and Vue changes (dedicated watcher) and a compilation error. Reverts everything. |
+| `task test:devrecord -- create` / `-- delete:<id>` | Creates a synthetic record through the native themed form and removes it. Check instance integrations first. |
+| `task baseline` | Baseline CRM screen behavior (metrics only) in `.local/e2e-reports/<target>/`; `MU_E2E_TARGET`: `dev`, `c81` or `c85`. |
+| `task shots` | Screenshots of primary screens at 1440/1024/768/412 px with/without the theme. On development `MU_SHOTS_DIR` must be private because screenshots contain customer data; on clean instances use `.local/shots/<target>/`. `MU_SHOTS_ZOOM=2`: 200%. With `MU_SHOTS_LOCAL_BUILD=1` the browser loads local module assets and the instance stays untouched; this cannot establish a PACKAGE result. For scenarios use `MU_E2E_LOCAL_BUILD=1`. |
+| `task measure` | Theme cost versus safe mode: FCP, DCL, load, shell readiness, CLS, requests/bytes, theme resource size, `Bootstrap` time and 304 in `.local/e2e-reports/<target>/measure-<label>.json`. Timings for transitions (list to record and back, another list, CRM settings), with/without theme, in `transitions-<label>.json`. Checks stage 19 budgets (see “Quality and budgets (19)”). |
+| `task test:quality` | Stage 19: POST + CSRF + Referer for all mutating actions, errors without paths/SQL/traces, view checks, login-page parameters, logo uploads (clean instance), import, isolation of two users (clean instance), strict CSP without `unsafe-eval`, failures/recovery, axe-core against the same unthemed CRM, keyboard support for record overlay and menu, reduced motion and German text. `MU_E2E_TARGET`; included in `task test:e2e` and `task test:e2e:clean`. |
+| `task test:stability` | Stage 19: 40 “list → record overlay → edit → cancel → related tab → close → Back/Forward → mega menu” cycles in one document. CDP measures heap, nodes, listeners, jQuery handlers and requests. AJAX list reloads compared to unthemed v7. `MU_STABILITY_CYCLES`. |
+| `task test:browsers` | Stage 19: primary theme scenarios in the Chromium, Firefox and WebKit versions pinned by Playwright (one-time `npx playwright install firefox webkit`). Clean instance. Report with versions: `browsers-<browser>.json`. |
+| `task crm:import-zip` | PACKAGE on development: `crm:unlink` and import the same ZIP through Settings → Module Manager → Import (Playwright). |
+| `task clean:up` / `clean:install` / `clean:seed` | Clean 8.4.0: start, unpack release archive, use native installer and create synthetic data (`environments.md` §2). |
+| `task clean:import-zip` / `clean:uninstall` | Import ZIP via each clean instance's Module Manager / remove via vtlib CLI and remove module files. |
+| `task clean:verify` | Recreate the clean instance (deletes its data) and run full PACKAGE verification with a report. |
+| `task clean:status` / `clean:logs` / `clean:hash` / `clean:meta` / `clean:down` / `clean:reset` | Report state, PHP log, CRM file hashes or database metadata; stop the environment or delete volumes, respectively. |
+| `task privacy` | Check files intended for publication for private information (patterns from `PRIVATE.md`). |
 
-Браузерные сценарии одного стенда не запускайте одновременно: проекты используют одну сессию администратора (файл
-состояния входа), а `task shots`, `task measure` и сценарии сравнения с v7 переключают в ней безопасный режим
-(`modernui=off/on`) — параллельный прогон увидит страницы без темы (найдено на этапе 06). Разные стенды (dev-стенд и `c81`/`c85`)
-можно гонять параллельно.
+Run browser scenarios sequentially on a given instance. Projects share an admin session (saved login state).
+`task shots`, `task measure` and v7 comparisons toggle safe mode in that session (`modernui=off/on`).
+Concurrent runs may see unthemed pages (found in stage 06). Different instances (development and `c81`/`c85`)
+can run in parallel.
 
-`task test:package` распаковывает ZIP кодом импортёра официального тега `8.4.0` — укажите в `.env`
-`VTIGER_SRC_REPO` (git-клон официального репозитория Vtiger); без него проверка считается пропущенной
-и тест падает. `dev/crm-links-for.php <CRM_ROOT> <id пользователя>` (только чтение) показывает, какие
-ссылки ModernUI ядро выведет этому пользователю — так проверяется «другой пользователь не затронут» без
-входа под ним. `dev/crm-menu-for.php <CRM_ROOT> <id пользователя> [locale]` (этап 05, только чтение) — роль и источник
-ролевых настроек, оформление и меню ModernUI этого пользователя тем же кодом, что `Bootstrap`, со сверкой каждого
-модуля меню с правами Vtiger пользователя (код выхода 1, если в меню есть модуль без прав); выводит только имена
-модулей, без персональных данных. Чистый стенд 8.4.0 — `environments.md` §2. Браузерные сценарии выбирают стенд переменной
-`MU_E2E_TARGET` (`dev` по умолчанию, `c81`, `c85`; `environments.md` §5).
-Новые команды описываются здесь, в `README.md` и `AGENTS.md`.
+`task test:package` unpacks the ZIP using importer code from official tag `8.4.0`. Set `VTIGER_SRC_REPO` in
+`.env` to a Git clone of the official Vtiger repository. Without it, the check is skipped and the test fails.
+Read-only `dev/crm-links-for.php <CRM_ROOT> <user ID>` shows which ModernUI links core will display to that
+user. It checks whether another user is affected without logging in as them. Read-only
+`dev/crm-menu-for.php <CRM_ROOT> <user ID> [locale]` (stage 05) reports role and role-settings source,
+appearance and menu using the same code as `Bootstrap`. It verifies every menu module against the user's
+Vtiger permissions (exit 1 if the menu contains an inaccessible module) and prints only module names,
+without personal data. For clean 8.4.0, see `environments.md` §2. Browser scenarios use `MU_E2E_TARGET`
+(`dev` by default, `c81`, `c85`; see `environments.md` §5). Document new commands here and in `README.md` and `AGENTS.md`.
 
-Стенд выбирается в `.env` (`.env.example`): `CRM_ROOT`, `CRM_URL`, `CRM_PHP`, `CRM_FPM_LOG`,
-учётная запись для браузерных тестов `CRM_ADMIN_USER` и `CRM_ADMIN_PASS` или `CRM_ADMIN_PASS_FILE`.
-Одновременно подключение работает только к одному стенду; для смены — `task crm:unlink`, правка
-`.env`, `task crm:link`.
+Select the instance in `.env` (see `.env.example`): `CRM_ROOT`, `CRM_URL`, `CRM_PHP`, `CRM_FPM_LOG` and
+browser credentials `CRM_ADMIN_USER` with `CRM_ADMIN_PASS` or `CRM_ADMIN_PASS_FILE`. Only one instance can
+be linked at a time. To switch, use `task crm:unlink`, edit `.env` and use `task crm:link`.
 
-## Правка → результат на dev-стенде
+## Edit-to-result on the development instance
 
-| Что правите | Когда видно |
+| What you edit | When it becomes visible |
 |---|---|
-| PHP модуля и настроек | после перезагрузки страницы; OPcache проверяет mtime с периодом `opcache.revalidate_freq` (обычно 2 с) |
-| Smarty `.tpl` | после перезагрузки (Smarty перекомпилирует по mtime) |
-| PHP-словари `languages/*` | после перезагрузки (заглушка подключает файл заново) |
-| Vue, CSS, словари frontend | после пересборки watcher'ом (этап 02) и перезагрузки |
-| `manifest.xml`, ссылки, таблицы, версия схемы настроек | не через подключение: `task crm:update` (штатный lifecycle) |
-| Новый путь карты (например, новый язык) | повторный `task crm:link` |
+| Module and settings PHP | On page reload. OPcache checks mtime every `opcache.revalidate_freq` (typically 2 s). |
+| Smarty `.tpl` | On reload (Smarty recompiles on mtime change). |
+| PHP dictionaries in `languages/*` | On reload (the stub includes the file again). |
+| Vue, CSS, frontend dictionaries | After the watcher rebuilds (stage 02) and the page reloads. |
+| `manifest.xml`, links, tables, settings schema version | Through `task crm:update` (native lifecycle), independently of linking. |
+| A new path in the mount map (e.g. a new language) | After repeating `task crm:link`. |
 
-Замер этапа 03 (`task test:devcycle`, dev-стенд, PHP-FPM 8.5, OPcache revalidate 2 с): PHP — 1,2 с, Smarty —
-0,26 с, словарь PHP — 1,1 с, CSS skin — 0,9 с (пересборка 0,3 с), Vue — 0,8 с (пересборка 0,2 с), восстановление
-после ошибки компиляции — 0,5 с; время — от записи файла до изменения на перезагруженной странице.
+Stage 03 measurements (`task test:devcycle`, development instance, PHP-FPM 8.5, OPcache revalidation 2 s):
+PHP 1.2 s, Smarty 0.26 s, PHP dictionary 1.1 s, skin CSS 0.9 s (0.3 s rebuild), Vue 0.8 s (0.2 s rebuild),
+recovery after a compilation error 0.5 s. These times run from writing the file to seeing the edit on the reloaded page.
 
-Smarty и OPcache сравнивают время изменения файла с точностью до секунды: вторая запись того же файла в ту же
-секунду, в которую страница скомпилировала первую, остаётся незамеченной (скомпилированный шаблон устаревает до
-следующей записи). При обычной правке это почти не встречается; если изменение не видно — сохраните файл ещё раз
-(или `touch`). Скрипты, которые пишут один файл несколько раз подряд, выдерживают паузу ≥ 1 с.
+Smarty and OPcache compare file modification times at one-second resolution. If a page compiles the first edit
+and the same file is written a second time within that second, the second edit can escape detection until the
+next write. This is rare in ordinary editing. Save the file again (or use `touch`) if an edit is invisible.
+Scripts writing the same file repeatedly wait ≥ 1 s between writes.
 
-Сборка frontend (реализовано на этапе 02): результат пишется внутрь подключённого каталога
-(`src/layouts/v7/modules/ModernUI/resources/dist/`, исключён из git; устройство — `architecture.md` §5), без
-ссылок на dev server. Пересборка атомарна: Vite пишет manifest под временным именем, плагин
-`frontend/build/atomic-manifest.ts` после записи всех файлов переименовывает его в `manifest.json`;
-файлы, на которые не ссылаются два последних manifest и которые старше 10 минут, удаляются — открытые
-страницы не теряют chunks. Ошибка компиляции ничего не пишет, прежний manifest остаётся. HMR не
-используется: `task dev` — это `vite build --watch`; проверено, что правка словаря даёт новый manifest
-с новым id сборки, а откат — прежний id (сборка детерминирована). Режим разработки определяется
-командой сборки, а не URL-параметром пользователя.
+The frontend build (stage 02) writes inside the linked directory (`src/layouts/v7/modules/ModernUI/resources/dist/`,
+excluded from Git; see `architecture.md` §5) with no development-server URLs. Rebuilding is atomic: Vite writes
+the manifest under a temporary name, then `frontend/build/atomic-manifest.ts` renames it to `manifest.json`
+after all files have been written. Files older than ten minutes and unused by the two newest manifests are
+removed. Open pages retain their chunks. A compilation error writes nothing and leaves the previous manifest
+intact. No HMR is used: `task dev` runs `vite build --watch`. A dictionary edit was verified to produce a new
+manifest and build ID; reverting it restored the original ID (deterministic build). The build command determines
+development mode, independently of user URL parameters.
 
-## Регистрация модуля в базе стенда
+## Registering the module in the instance database
 
-Подключение даёт только файлы. Чтобы Vtiger знал модуль (`vtiger_tab`, ссылки HEADERSCRIPT/HEADERCSS,
-пункт настроек, собственные таблицы), нужен штатный lifecycle (реализовано на этапе 02):
+The link supplies files only. For Vtiger to recognize the module (`vtiger_tab`, HEADERSCRIPT/HEADERCSS links,
+settings entry and its own tables), use the native lifecycle implemented in stage 02:
 
-- `task crm:install`: `task package` → `crm:unlink` → `dev/crm-vtlib.php import` (тот же
-  `Vtiger_Package::import()`, что вызывает менеджер модулей; CLI работает от имени активного
-  администратора) → `crm:link --force`: распакованные импортом файлы ModernUI уходят в
-  `.local/crm-replaced/<время>/`, на их место снова подключается `src/`. Если модуль уже
-  зарегистрирован — отказ с подсказкой `task crm:update`.
-- `task crm:update`: то же через `Vtiger_Package::update()`; миграции собственных настроек выполняет
-  lifecycle-обработчик модуля в `module.postupdate`. `MU_VERSION=X.Y.Z task crm:update` — обновление
-  на другую версию пакета.
-- `task crm:uninstall` (`Vtiger_Module::delete()`, политика `settings.md` §10: таблицы остаются;
-  `task crm:uninstall -- --purge` — удалить и их), `task crm:enable` / `task crm:disable`.
-  Файлы подключения эти команды не трогают.
-- Если импорт или обновление упали, `crm:link --force` всё равно выполняется (Taskfile `defer`).
+- `task crm:install`: `task package` → `crm:unlink` → `dev/crm-vtlib.php import` (the same `Vtiger_Package::import()`
+  that Module Manager calls; the CLI acts as an active administrator) → `crm:link --force`. Files extracted by the
+  import move to `.local/crm-replaced/<timestamp>/` and `src/` is linked again. An already registered module is
+  rejected with a suggestion to use `task crm:update`.
+- `task crm:update` follows the same process using `Vtiger_Package::update()`. The module lifecycle handler runs
+  its settings migrations in `module.postupdate`. `MU_VERSION=X.Y.Z task crm:update` selects a different package version.
+- `task crm:uninstall` uses `Vtiger_Module::delete()`. Under the policy in `settings.md` §10, settings tables
+  remain. `task crm:uninstall -- --purge` removes them too. `task crm:enable` / `task crm:disable` control access.
+  These commands do not alter the linked files.
+- `crm:link --force` runs even if import or update fails (Taskfile `defer`).
 
-Ручной SQL вместо lifecycle запрещён. `task crm:status` показывает регистрацию: tabid, включён ли
-модуль, версию, ссылки, пункты настроек, собственные таблицы. Перед первой регистрацией зафиксируй
-исходное состояние `task crm:status` (частные подробности — в `PRIVATE.md`).
+Manual SQL is prohibited as a lifecycle substitute. `task crm:status` reports tabid, enablement, version, links,
+settings entries and the module's own tables. Before the first registration, capture `task crm:status` baseline
+(private details in `PRIVATE.md`).
 
-Типовые ситуации:
+Common cases:
 
-- после перезагрузки компьютера bind mounts пропадают → `task crm:link`;
-- после пересоздания базы стенда регистрация пропадает → `task crm:install`;
-- `crm:unlink` при включённом модуле предупреждает: модуль зарегистрирован, а файлов нет. Перед
-  чужими работами на стенде отключите модуль в менеджере модулей или верните подключение.
-- Первые секунды после `crm:unlink` рабочие процессы PHP-FPM ещё видят файлы ModernUI в OPcache (`file_exists()` через
-  `opcache.enable_file_override`), а `require_once` обработчика ссылки ядром уже падает — страница в этом окне отвечает
-  ошибкой (проверено на этапе 05, до перепроверки OPcache, `revalidate_freq` 2 с). `task crm:import-zip` поэтому ждёт 5 с
-  перед открытием менеджера модулей, а сценарий импорта повторяет страницу ещё до 45 с (на этапе 08 окно длилось дольше 5 с); при ручном PACKAGE-прогоне подождите столько же. Настоящая установка не
-  затронута: файлы модуля там не исчезают из-под зарегистрированного модуля.
+- Bind mounts disappear after the computer restarts → `task crm:link`.
+- Registration disappears after the instance database is recreated → `task crm:install`.
+- `crm:unlink` warns if the module is enabled: Vtiger knows the module but its files are absent. Before anyone
+  else works on the instance, disable the module in Module Manager or restore the link.
+- For the first few seconds after `crm:unlink`, PHP-FPM workers still see the ModernUI files in OPcache
+  (`file_exists()` through `opcache.enable_file_override`), yet the core link handler's `require_once` fails.
+  A page can return an error in that window (stage 05, before the 2 s `revalidate_freq` elapsed).
+  `task crm:import-zip` waits 5 s before opening Module Manager and the import scenario retries the page for
+  up to another 45 s (the stage 08 window exceeded 5 s). Allow the same time during manual PACKAGE testing.
+  In a normal installation, files do not disappear beneath a registered module.
 
-## PACKAGE: проверка установочного ZIP
+## PACKAGE: testing the installable ZIP
 
-**Чистый стенд** (`dev/clean/`, этап 03, `environments.md` §2): Docker-проект с закреплёнными образами,
-официальный архив релиза 8.4.0 с проверкой SHA-256, новая пустая база, штатный установщик, два экземпляра —
-PHP 8.1 в корне сайта и PHP 8.5 в подкаталоге `/vtigercrm/`, почтовая ловушка, без выхода в интернет. Без
-подключения `src/`, без watcher и Vite. `task clean:up` → `task clean:install` → `task clean:seed` →
-`task clean:import-zip` → `task test:e2e:clean`; всё сразу на новом стенде — `task clean:verify`. Архив 8.4.0
-содержит только `en_us`: немецкий и русский интерфейс ядра там не появится, тексты самой темы — обязаны.
+**Clean instance** (`dev/clean/`, stage 03, `environments.md` §2): Docker project with pinned images,
+the official SHA-256-verified 8.4.0 release archive, a fresh database and native installer. Two instances:
+PHP 8.1 at the web root and PHP 8.5 in `/vtigercrm/`, with a mail trap and no internet access. No `src/` link,
+watcher or Vite. `task clean:up` → `task clean:install` → `task clean:seed` → `task clean:import-zip` →
+`task test:e2e:clean`. `task clean:verify` runs the whole sequence on a new instance. The 8.4.0 archive ships
+only `en_us`. The theme must supply its own Russian and German text even though core will not gain those translations.
 
-**dev-стенд без подключения:**
+**Development instance with source unlinked:**
 
-1. `task crm:unlink` (импорт поверх read-only подключения провалится на полпути — не делайте так);
-2. «Настройки → Менеджер модулей → Импорт» под администратором, тот же ZIP (шаги 1–2 вместе —
-   `task crm:import-zip`);
-3. проверки сценариев;
-4. возврат в DEV: `task crm:link -- --force` (установленная копия уйдёт в `.local/crm-replaced/`),
-   при новой версии схемы — `task crm:update`.
+1. `task crm:unlink` (importing over the read-only link will fail halfway).
+2. As an administrator, import the same ZIP through Settings → Module Manager → Import. `task crm:import-zip` combines steps 1–2.
+3. Run the scenario checks.
+4. Restore DEV with `task crm:link -- --force` (the installed copy moves to `.local/crm-replaced/`).
+   Use `task crm:update` for a new schema version.
 
-Фраза «установи ZIP на оба стенда» в этапах означает эти два PACKAGE-прогона. После PACKAGE тема
-не должна «работать» за счёт файлов из репозитория: проверяй отсутствие заглушек и подключений
-(`task crm:status`), отсутствие dev URL в сетевых запросах.
+“Install the ZIP on both instances” in the stages refers to these two PACKAGE runs. Verify that the installed
+theme works independently of repository files. Check for stubs and links with `task crm:status` and for development
+URLs in network requests.
 
-## Данные dev-стенда
+## Data on the development instance
 
-- База может быть копией рабочей CRM с персональными данными. Перед сценариями записи убедись,
-  что исходящие интеграции отключены и почта уходит в ловушку (как именно — `PRIVATE.md`).
-  Подстановка SMTP сама по себе не отключает телефонию, учётные системы, мессенджеры и webhooks.
-- Только синтетические записи; удаляй только свои. Скриншоты и выгрузки с данными клиентов —
-  в приватный каталог из `PRIVATE.md`, не в git.
-- dev-стенд может использоваться и для других работ: команды CRM, пересоздающие базу, останавливающие
-  службы или запускающие её миграции, а также правка её кода, `.env` и конфигов — только по просьбе
-  пользователя.
+- The database can be a copy of a production CRM with personal data. Before scenarios that write, confirm that
+  outgoing integrations are disabled and mail goes to a trap (details in `PRIVATE.md`). Redirecting SMTP alone
+  leaves telephony, accounting systems, messengers and webhooks active.
+- Use synthetic records and remove only your own. Screenshots and exports containing customer data belong in
+  the private directory specified in `PRIVATE.md`, outside Git.
+- Other work may use this instance. CRM commands that recreate its database, stop services or run its migrations,
+  and edits to its code, `.env` or configuration, require a user request.
 
-## Доказательство невмешательства
+## Evidence of non-interference
 
-- До и после подключения, правок, сценария записи и отключения: `git -C "$CRM_ROOT" status --porcelain`
-  не меняется из-за темы (чужие параллельные изменения фиксируй и не откатывай).
-- `task crm:status`: все подключённые каталоги `ro` в каждом namespace PHP-FPM.
-- В базе стенда после удаления модуля не остаётся ссылок, пунктов настроек и таблиц ModernUI (по
-  политике удаления); бизнес-данные и права CRM не изменены.
-- Сборка и watcher пишут только в каталог темы.
+- Before and after linking, editing, the write scenario and unlinking, the theme must leave
+  `git -C "$CRM_ROOT" status --porcelain` unchanged. Record, and preserve, concurrent changes made by others.
+- `task crm:status`: all linked directories are `ro` in each PHP-FPM namespace.
+- After module removal, no ModernUI links, settings entries or tables remain as specified by the removal policy
+  (see the retention/purge distinction above). CRM business data and permissions stay untouched.
+- The build and watcher write only to the theme directory.
 
-Первичные источники: [Vite backend integration](https://vite.dev/guide/backend-integration.html),
+Primary sources: [Vite backend integration](https://vite.dev/guide/backend-integration.html),
 [Vite build](https://vite.dev/guide/build.html), [mount(8) bind mounts](https://man7.org/linux/man-pages/man8/mount.8.html),
 [systemd ProtectSystem](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#ProtectSystem=).
 
-## Проверка списков (этап 12)
+## Testing lists (stage 12)
 
-`task test:lists` выполняет парные функциональные проверки с v7, геометрию облачного списка,
-раскрытие/поиск/создание/правку фильтра без сохранения, настройку колонок, диалог тегов, выбранные ID,
-пагинацию, RU/EN/DE, клавиатуру и узкие экраны. `MU_E2E_TARGET=dev|c81|c85`; на чистом стенде также
-проверяется ограниченный пользователь. Отчёты — `.local/e2e-reports/<target>/lists-*.json`.
-`MU_LIST_SHOTS_DIR` на dev указывает только в приватный каталог. `MU_LIST_MODULES=A,B` дополняет
-проверку списков `navigation` модулями конкретного стенда; их имена хранятся только приватно.
+`task test:lists` runs functional checks paired with v7, checks cloud-list geometry, expands/searches/creates/edits
+a filter without saving it, and covers column configuration, the tags dialog, selected IDs, pagination,
+RU/EN/DE, keyboard use and narrow screens. `MU_E2E_TARGET=dev|c81|c85`. On clean instances it also tests
+a restricted user. Reports: `.local/e2e-reports/<target>/lists-*.json`. On development, `MU_LIST_SHOTS_DIR` must
+be a private directory. `MU_LIST_MODULES=A,B` adds instance-specific modules to the `navigation` list check;
+their names are kept private.
 
-PDFMaker, если установлен: проект `records`, сценарии `save: organization`, `documents of a record`
-и `PDFMaker list integration`. Создаются и удаляются только синтетические MU07; проверяется реальный
-PDF для двух выбранных заказов (параметры, шаблоны, язык, `pdftotext` совпадают с v7). Перед запуском
-обязательна проверка отключённых интеграций. Без расширения сценарии PDF пропускаются; пустой кнопки нет.
+If PDFMaker is installed, use the `records` project scenarios `save: organization`, `documents of a record`
+and `PDFMaker list integration`. These create and delete only synthetic MU07 records. They verify a real
+PDF for two selected orders (parameters, templates, language and `pdftotext` output match v7). Confirm
+that integrations are disabled before testing. Without the extension these PDF scenarios are skipped
+and there is no empty button.
 
-Для V03–V04: `MU_VISUAL_STATES=dev/visual/lists.json task visual:pairs`, затем
-`task visual:compare -- --states dev/visual/lists.json`; `MU_VISUAL_REFERENCE` и `MU_VISUAL_DIR`
-указывают в приватные каталоги соответствующего облачного снимка и кандидата. Эти состояния не
-включают будущую переработку карточек/форм. Изменения устанавливаются и проверяются также в PACKAGE.
+For V03–V04, use `MU_VISUAL_STATES=dev/visual/lists.json task visual:pairs` followed by
+`task visual:compare -- --states dev/visual/lists.json`. Point `MU_VISUAL_REFERENCE` and `MU_VISUAL_DIR` to the
+private directories for the corresponding cloud capture and candidate. These states exclude later record/form
+work. Changes must also be installed and tested in PACKAGE.
 
-`MU_SCREENS=list: task test:screens` проверяет обнаруженные списки с темой и без. Для попадания указателя
-используются line-boxes с clipping предков и 9 внутренних точек видимой области (для нативного file input также края); частичные перекрытия
-сравниваются отдельно от полных. Открытый popup измеряется как отдельная область. Аудит открывает
-глобальный поиск, поиск по колонкам, фильтры, сплит «Импорт», действия и дополнительные сведения
-карточки, меню связанных вкладок; измеряет действия внутри раскрытой области и закрывает её.
-Прокси вкладок учитываются по исходным ссылкам; повторные измерения одного DOM-узла не увеличивают
-счётчик, но разные узлы с одинаковым ключом сохраняют кратность. После открытия поиска аудитор
-ждёт стабильной геометрии native floatThead. На чистом стенде `MU_SCREENS_NEGATIVE=record-action`
-или `record-tab` удаляет действие: тест обязан завершиться отказом. Дублирующая ссылка текущего фильтра в хлебных крошках учитывается по ссылке
-исходной панели. Ожидания отдельных действий ограничены, ошибка одного экрана попадает в общий отчёт.
+`MU_SCREENS=list: task test:screens` checks discovered lists with/without the theme. Pointer hit testing uses
+line boxes clipped by ancestors and nine interior points of the visible area (also the edges for native file
+inputs). Partial and total obstructions are compared separately. An open popup is measured as its own region.
+The audit opens global search, column search, filters, the Import split button, record actions and additional
+details, and the related-tab menu. It measures actions inside the expanded area and closes it. Tab proxies are
+counted by their original links; measuring the same DOM node again does not increase the count, while distinct
+nodes sharing a key retain their multiplicity. After opening search, the auditor waits for the native floatThead
+geometry to settle. On the clean instance, `MU_SCREENS_NEGATIVE=record-action` or `record-tab` removes an action:
+the test must fail. The duplicate current-filter breadcrumb link is counted by its original panel link.
+Each action has a bounded wait. A failure on one screen goes into the overall report.
 
-Браузерные проверки временно меняют настройки тестового администратора. `modernui` сохраняет личный
-документ до первого сброса и восстанавливает в `afterAll`; проверки плотности и языка `foundation`
-восстанавливают его в `finally` и сверяют полное содержимое. Избранное не должно исчезать после прогона.
+Browser tests temporarily change the test administrator's settings. `modernui` saves the personal settings
+document before the first reset and restores it in `afterAll`. The `foundation` density/language checks restore
+it in `finally` and compare the entire document. Favorites must survive the run.
 
-#### Проверка карточки этапа 13
+#### Testing record views in stage 13
 
-Дополнительные профили регрессии этапа 20 задаются только для установленных расширений:
-`MU_CONDITIONAL_MODULE`, `MU_CONDITIONAL_FIELD`, `MU_CONDITIONAL_TITLE_FIELD` (по умолчанию `name`)
-включают сценарий `conditional layout:` в `cloud-records`: синтетическая запись через штатный API,
-несколько inline-изменений picklist, сравнение полей с прямой карточкой OFF, удаление своей записи.
-`MU_SIGNATURE_FIELDS` — имена полей подписи SalesOrder через запятую; сценарии `signature fields:`
-в `records` рисуют синтетические штрихи, сохраняют обычную/overlay-форму и проверяют PNG после
-повторного открытия. Подготовка заказа использует свои каталожные записи. Все такие проверки
-требуют отключённых исходящих интеграций; конкретные имена модулей и полей — только в `PRIVATE.md`.
+Enable additional stage 20 regression profiles only for installed extensions. `MU_CONDITIONAL_MODULE`,
+`MU_CONDITIONAL_FIELD` and `MU_CONDITIONAL_TITLE_FIELD` (default `name`) enable the `conditional layout:`
+scenario in `cloud-records`. It creates a synthetic record via the native API, makes multiple inline picklist
+edits, compares fields to the direct record view in OFF mode and deletes its own record.
+`MU_SIGNATURE_FIELDS` is the comma-separated list of SalesOrder signature field names. The `signature fields:`
+scenarios in `records` draw synthetic strokes, save the ordinary/overlay form and check the PNG after reopening.
+Order setup uses its own catalog records. All these checks require outgoing integrations to be disabled.
+Installation-specific module and field names belong only in `PRIVATE.md`.
 
+`task test:cloud-records` compares available fields and original actions to the same CRM in safe mode and checks
+inline save, comments, Quick Create, selecting/removing relationships, pagination, sorting and search. Preserve
+real field and permission differences. Test collapsed actions and tabs through their menus. Stage 07 contracts
+account for this change in presentation. `task test:layout` checks history, focus and the transition to a form.
+The PDF scenario in `records` compares downloaded document text across off/on/overlay.
 
-`task test:cloud-records` сравнивает доступные поля и оригинальные действия с той же CRM в
-безопасном режиме, выполняет inline save, комментарий, quick create, выбор и удаление связей,
-пагинацию/сортировку/поиск. Поля и права не нормализуются ради совпадения. Сжатые действия и
-вкладки проверяются через их меню; контракты stage 07 учитывают это изменение представления.
-`task test:layout` проверяет историю, фокус и переход к форме; PDF-сценарий проекта `records`
-сравнивает извлечённый текст скачанного документа в off/on/overlay.
+Previous/next comparisons preserve the original full list URL, including filter and sort. Imported records
+may have identical modification times, in which case native default order can vary even with the theme off.
+An instance profile can supply `MU_RECORD_ORDER_BY='A=number_field'` using a unique sortable field, applied
+identically in OFF/ON. Checking previous/next links remains mandatory. Keep private CRM names out of the repository.
 
-В сравнении previous/next сохраняется весь URL исходного списка, включая фильтр и сортировку.
-Если импортированные записи имеют одинаковое время изменения, native-порядок по умолчанию
-может меняться и без темы. Профиль стенда может задать `MU_RECORD_ORDER_BY='A=number_field'`
-с уникальным сортируемым полем модуля; оно применяется одинаково в OFF/ON. Проверка ссылок
-previous/next при этом остаётся обязательной. Конкретные имена частной CRM в репозиторий не входят.
+For V05–V06, use `MU_VISUAL_STATES=dev/visual/records-states.json` with `task visual:pairs` and the same file
+in `--states` for `task visual:compare`. On development, use a private manifest copy with the synthetic record URL.
+Cloud data/images and the output directory are private. After a production-build change, rebuild the ZIP and
+import the same package on both types of instance. Updating an existing clean instance does not require recreating it.
 
-Для V05–V06 задайте `MU_VISUAL_STATES=dev/visual/records-states.json` при `task visual:pairs`
-и тот же файл через `--states` при `task visual:compare`. На dev используйте приватную копию
-manifest с URL синтетической записи; облачные данные/изображения и выходной каталог — приватные.
-После изменений production-сборки заново соберите ZIP и импортируйте один и тот же пакет на
-оба типа стендов. Обновление существующего чистого стенда не требует его пересоздания.
+#### Testing forms in stage 14
 
-#### Проверка форм этапа 14
+`task test:cloud-forms` creates synthetic MU14 records and exercises real Save/SaveAjax, errors/retry, Cancel/Back,
+Duplicate and special redirects. Development selects its custom module using `MU_E2E_FORM_MODULES` from PRIVATE;
+clean instances use Gadgets. Restricted users are tested on clean instances. All scenario settings, including
+personal settings, are restored.
 
-`task test:cloud-forms` создаёт синтетические MU14, проверяет реальные Save/SaveAjax,
-ошибки и повтор, отмену/Back, Duplicate и специальные redirect. Custom module на dev задаётся
-через `MU_E2E_FORM_MODULES` из PRIVATE; на чистом стенде используется Gadgets. Restricted
-пользователи проверяются на чистом стенде. Все настройки сценария, включая личные, восстанавливаются.
+The `records` project covers inventory and extensions: OFF/ON forms, dynamic fields, widgets, two lines with
+different discounts/taxes, shipping/currency where available, deletion/reordering, Save request and reopening.
+Compare native server recalculations in OFF/ON separately from entered values. Compare saving an order in the
+overlay to saving the direct native form.
 
-Inventory и расширения проверяет проект `records`: OFF/ON формы, динамические поля, виджеты,
-две строки с разными скидками/налогами, доставка/валюта при наличии, удаление/перестановка,
-запрос Save и повторное открытие. Native серверный пересчёт сравнивается OFF/ON отдельно от
-введённых значений. Сохранение overlay заказа сопоставляется с сохранением прямой native формы.
+For paired screenshots use `MU_VISUAL_STATES=dev/visual/forms.json task visual:pairs` followed by
+`task visual:compare -- --states dev/visual/forms.json` with private `MU_VISUAL_DIR` and `MU_VISUAL_REFERENCE`.
+Reinspect cloud and development in the user's Chrome through Playwriter. Automated scenarios use a separate
+context. After the final build, run the same scenarios from the ZIP in PACKAGE on development and both clean
+instances, then restore DEV.
 
-Парные снимки: `MU_VISUAL_STATES=dev/visual/forms.json task visual:pairs`, затем
-`task visual:compare -- --states dev/visual/forms.json` с приватными `MU_VISUAL_DIR` и
-`MU_VISUAL_REFERENCE`. Облако и dev повторно осматриваются в пользовательском Chrome через
-Playwriter; автоматические сценарии работают в отдельном контексте. После итоговой сборки
-те же сценарии выполняются из ZIP в PACKAGE на dev и обоих чистых экземплярах; затем вернуть DEV.
+#### Testing settings in stage 15
 
-#### Проверка настроек этапа 15
-
-`task test:cloud-settings` на dev-стенде только читает CRM (действующие роли, профили, поля, списки и
-обработчики не перестраиваются); на чистом стенде создаёт и удаляет синтетические MU15 штатными экранами
-настроек, после прерванного прогона удаляет их по именам. Все пункты меню настроек с темой и без:
+On development, `task test:cloud-settings` only reads the CRM and leaves existing roles, profiles, fields,
+picklists and handlers intact. On clean instances, it creates and deletes synthetic MU15 objects through the
+native settings screens and removes them by name after an interrupted run. To check every settings entry with
+the theme on/off, run
 `MU_SCREENS='core:settings,core:my-pref,core:calendar-settings,core:layout-editor,core:roles,core:workflow-new,core:picklist,settings,overlay:layout' task test:screens`
-(на dev-стенде с `MU_SCREENS_EXTRA` — экраны расширений из приватного списка). Пары V09:
-`MU_VISUAL_STATES=dev/visual/settings.json task visual:pairs`, затем `task visual:compare -- --states dev/visual/settings.json`
-с приватными `MU_VISUAL_DIR` и `MU_VISUAL_REFERENCE`. Облачный эталон снимается в Chrome пользователя
-через Playwriter по селекторам `cloud` того же файла.
+(on development, set `MU_SCREENS_EXTRA` for extension screens from the private list). V09 pairs:
+`MU_VISUAL_STATES=dev/visual/settings.json task visual:pairs` and `task visual:compare -- --states dev/visual/settings.json`
+using private `MU_VISUAL_DIR` and `MU_VISUAL_REFERENCE`. Capture the cloud reference in the user's Chrome via
+Playwriter using the `cloud` selectors in the same file.
 
-Штатный поиск настроек (instaFilta) реагирует на отпускание клавиши; символы вне раскладки (кириллица)
-Playwright вставляет без событий клавиш, поэтому сценарии после ввода нажимают `End`.
+Native settings search (instaFilta) listens for keyup. Playwright inserts characters outside the active
+keyboard layout (e.g. Cyrillic) without key events, so the scenarios press `End` after typing.
 
-#### Проверка страницы ModernUI этапа 16
+#### Testing the ModernUI settings page in stage 16
 
-`task test:settings-page` меняет только собственные таблицы ModernUI (общий документ, профиль роли, созданный сценарием,
-личные настройки) и в конце восстанавливает исходные значения, включая избранное администратора; на чистом стенде
-дополнительно входит ограниченный пользователь. Серверные переключатели страницы (включить/выключить для себя, для всех,
-восстановление) с работающим редактором находятся в разделе «Обслуживание»; сценарии, которым нужны сами формы, открывают
-страницу без редактора (`&editor=off`). Пары V10: `MU_VISUAL_STATES=dev/visual/modernui.json task visual:pairs`, затем
-`task visual:compare -- --states dev/visual/modernui.json` с приватными `MU_VISUAL_DIR` и `MU_VISUAL_REFERENCE` (облачный эталон
-компонентов снимается в Chrome пользователя через Playwriter по селекторам `cloud` того же файла).
+`task test:settings-page` changes only ModernUI's own tables (global document, a role profile created for
+the scenario and personal settings). It restores the original values, including the administrator's favorites.
+On clean instances it also signs in as a restricted user. With the editor active, the server-side controls
+(enable/disable for yourself or everyone, recovery) are in Maintenance. Scenarios that need the original forms
+open the page without the editor (`&editor=off`). V10 pairs: `MU_VISUAL_STATES=dev/visual/modernui.json task visual:pairs`,
+then `task visual:compare -- --states dev/visual/modernui.json` with private `MU_VISUAL_DIR` and `MU_VISUAL_REFERENCE`.
+Capture the cloud component reference in the user's Chrome via Playwriter using that file's `cloud` selectors.
 
-#### Проверка остальных экранов этапа 17
+#### Testing the remaining screens in stage 17
 
-`task test:special-screens` сравнивает календарь (календари, их цвета и флажки, полоса, виды, кнопка панели с тем же запросом
-`toggleLeftPanel`, общий календарь, выбор даты, быстрое создание), главную (вкладки, «Ещё», «Добавить виджет»), отчёты (папки,
-меню «Добавить», запрос смены папки вместе с запросами расширений, действия результата и тот же запрос экспорта CSV — он
-прерывается до скачивания), мастер отчёта (проверка обязательного поля, шаг 2 без сохранения), импорт (поля и шаги, загрузка
-синтетического CSV до шага дубликатов, отмена), корзину, дубликаты, шаблоны писем и менеджер почты с той же CRM в безопасном режиме;
-1024/768/412 px и 200 % — без горизонтальной прокрутки и перекрытых действий; RU/EN/DE; страница без JavaScript. Пишет только
-личный язык темы и предпочтение панели календаря — оба возвращаются. Запросы после щелчка без перехода собираются, пока сеть
-не затихнет (смена папки отчётов вызывает PJAX и следом запрос расширения раскраски строк).
+`task test:special-screens` compares the following against the same CRM in safe mode: calendar (calendars,
+colors/checkboxes, toolbar, views, panel button with the same `toggleLeftPanel` request, shared calendar, date
+selection and Quick Create), Home (tabs, More, Add Widget), reports (folders, Add menu, folder-change request
+and extension requests, result actions and the same CSV export request, aborted before download), report wizard
+(required field and step 2 without saving), import (fields and steps, upload a synthetic CSV up to duplicate
+handling and cancel), recycle bin, duplicates, email templates and Mail Manager. Checks 1024/768/412 px and 200%
+for horizontal scroll and obscured actions, RU/EN/DE and a page without JavaScript. Writes only the personal
+theme language and calendar-panel preference, and restores both. After a click without navigation, it collects
+requests until the network is quiet. Changing the reports folder triggers PJAX followed by the row-coloring
+extension's request.
 
-Пары V11: `MU_VISUAL_STATES=dev/visual/special.json task visual:pairs`, затем `task visual:compare -- --states dev/visual/special.json`
-с приватными `MU_VISUAL_DIR` и `MU_VISUAL_REFERENCE`. Новые шаги `pairs.spec.ts`: `fc-view:<вид>`, `open-import`, `import-csv`,
-`open-first-report`, `report-conditions`, `calendar-add-event`, `dashboard-add-widget`, `open-mass-select`, `export`, `select-two`,
-`mass-edit`, `task-management`. Облачный эталон снимается в Chrome пользователя через Playwriter по селекторам `cloud` и шагам
-`cloudSteps` того же файла (фоновая вкладка — `Page.captureScreenshot` с эмуляцией фокуса и повтором). Особые экраны с темой и без:
-`MU_SCREENS=core: task test:screens` (на dev-стенде — с `MU_SCREENS_EXTRA`).
+V11 pairs: `MU_VISUAL_STATES=dev/visual/special.json task visual:pairs`, then
+`task visual:compare -- --states dev/visual/special.json` using private `MU_VISUAL_DIR` and `MU_VISUAL_REFERENCE`.
+New `pairs.spec.ts` steps: `fc-view:<view>`, `open-import`, `import-csv`, `open-first-report`, `report-conditions`,
+`calendar-add-event`, `dashboard-add-widget`, `open-mass-select`, `export`, `select-two`, `mass-edit`, `task-management`.
+Capture the cloud reference in the user's Chrome through Playwriter using that file's `cloud` selectors and
+`cloudSteps` (background tab: `Page.captureScreenshot` with focus emulation and retry). Special screens with
+the theme on/off: `MU_SCREENS=core: task test:screens` (add `MU_SCREENS_EXTRA` on development).
 
-## Визуальная приёмка и контроль регрессий (18)
+## Visual acceptance and regression control (18)
 
-Источники, ограничения и калибровка — `visual-acceptance.md`. Наборы 09, 12–17 сохраняют свои
-облачные reference ID; новые измерения профиля, открытого поиска и пустого меню —
-`MU_VISUAL_STATES=dev/visual/acceptance.json`. Пары и overlay/diff создаются без масштабирования.
-Отсутствующий снимок, эталон или стиль блокирует сравнение. `cx`/`cy` проверяют центр элемента.
+Sources, limitations and calibration are in `visual-acceptance.md`. Sets 09 and 12–17 keep their cloud
+reference IDs. For new measurements of the profile, open search and the empty menu, use
+`MU_VISUAL_STATES=dev/visual/acceptance.json`. Create pairs and overlays/diffs at native size. A missing screenshot,
+reference or style blocks comparison. `cx`/`cy` measure the element center.
 
-`visual:pairs` и `visual:capture` сохраняют общие и личные значения, включая избранное, в приватный
-`.local/visual-settings-<target>.json`, восстанавливают их и проверяют равенство. При аварийном
-прерывании следующий запуск останавливается: используйте `MU_VISUAL_RECOVER=1` на том же стенде
-для восстановления до нового прогона. Файл восстановления нельзя удалять вместо восстановления.
-На одном экземпляре нельзя одновременно выполнять сценарии, меняющие настройки. Даже два
-аудита OFF/ON нельзя запускать с общим сохранённым login state: они разделяют серверную PHP-сессию
-и её безопасный режим.
+`visual:pairs` and `visual:capture` save global and personal settings, including favorites, in private
+`.local/visual-settings-<target>.json`, restore them and verify equality. After an interruption, the next
+run stops. Use `MU_VISUAL_RECOVER=1` on the same instance to restore settings before a new run. Keep the
+recovery file until recovery is complete. Run settings-changing scenarios sequentially per instance. Even two
+OFF/ON audits must use separate saved login states if run concurrently: a shared state shares the server's
+PHP session and its safe mode.
 
-Публичный набор `dev/visual/regression.json` задаёт состояния, язык, viewport и области реального
-интерфейса. `task visual:regression` доступен только для чистых экземпляров. Для обновления baseline
-сначала нужна независимая приёмка облака, затем ручной просмотр синтетических кандидатов и повтор
-калибровки. Автоматической команды принятия или перезаписи нет. Проверки выполняются локально:
-штатный установщик, `clean:seed`, импорт ZIP и `task visual:regression` на обеих платформах.
-GitHub CI отключён по прямому указанию мейнтейнера; триггеры push/PR удалены, workflow выключен
-в GitHub. Включение или запуск допустимы только по новому прямому запросу.
+The public `dev/visual/regression.json` specifies states, language, viewport and regions of the real
+interface. `task visual:regression` runs only on clean instances. Updating a baseline requires independent
+cloud acceptance, manual review of synthetic candidates and repeat calibration. There is no automatic
+accept/overwrite command. Checks run locally: native installer, `clean:seed`, ZIP import and
+`task visual:regression` on both platforms. The maintainer explicitly disabled GitHub CI: push/PR triggers
+were removed and the workflow disabled on GitHub. Enabling or running it requires a new explicit request.
 
-Принятый runtime и порог — `tests/visual/accepted/manifest.json`: Ubuntu 24.04, версия Chromium
-из lockfile Playwright, DPR 1, `--disable-lcd-text`; два одинаковых последовательных кадра.
-Порог 0.1 % (RGB > 16), геометрия проверяется отдельно; иной браузер требует пересмотра.
-Системные Arial regular/bold и Noto Sans regular/bold закреплены хэшами в том же manifest.
-Локальному окружению нужны `ttf-mscorefonts-installer`, `fonts-noto-core` и `fonts-dejavu-core`; перед съёмкой
-`dev/visual/check-fonts.py` проверяет выбранные Fontconfig семейства и файлы.
-Отсутствие Arial переключает продукт на Arimo из пакета, поэтому такие снимки нельзя сравнивать
-с этим эталоном как с одинаковым окружением. Системные шрифты в ZIP и Git не включаются.
-Для браузера capture отдельно подключается `dev/visual/fontconfig.conf`: после Arial/Noto Sans
-для отсутствующих символов выбран Noto Sans Math из `fonts-noto-core`. Проверяется его SHA и
-результат выбора U+2197; системная конфигурация машины и CSS продукта не меняются.
-Доступный этому процессу набор системных шрифтов ограничен семью принятыми начертаниями;
-preflight проверяет каждый доступный файл по SHA. Courier New bold нужен стрелкам FullCalendar,
-DejaVu Sans Mono (`fonts-dejavu-core`) — значениям цветов. CDP проверяет фактические
-шрифты стрелок в карточке и календаре: успешный `fc-match` сам по себе не доказывает выбор Chromium.
-Запрос Chromium с одной локалью и без семейства закреплён до загрузки системных alias;
-он проверяется отдельно для EN/RU/DE и не заменяет запросы конкретных семейств.
-Новый набор и повтор перед принятием должны проходить на обеих PHP-платформах.
+Accepted runtime and threshold are in `tests/visual/accepted/manifest.json`: Ubuntu 24.04, the Chromium
+version pinned by the Playwright lockfile, DPR 1, `--disable-lcd-text`, and two identical consecutive frames.
+Threshold: 0.1% (RGB > 16). Check geometry separately. A browser change requires review. The same manifest
+pins system Arial regular/bold and Noto Sans regular/bold by hash. The local environment needs
+`ttf-mscorefonts-installer`, `fonts-noto-core` and `fonts-dejavu-core`. Before capture,
+`dev/visual/check-fonts.py` checks Fontconfig's selected families and files. Without Arial the product uses
+bundled Arimo, so captures cannot be compared to this baseline as the same environment. System fonts are
+excluded from the ZIP and Git.
 
-## Качество и бюджеты (19)
+The capture browser loads `dev/visual/fontconfig.conf` separately: after Arial/Noto Sans, missing characters
+use Noto Sans Math from `fonts-noto-core`. Its SHA and font selection for U+2197 are checked without changing
+system configuration or product CSS. The process can access only seven accepted faces; preflight checks each
+available file by SHA. FullCalendar arrows require Courier New bold, and color values require DejaVu Sans Mono
+(`fonts-dejavu-core`). CDP checks the actual fonts rendering arrows in record views and the calendar: a
+successful `fc-match` alone cannot establish Chromium's selection. A Chromium request with one locale and
+no family is pinned before system aliases load. It is checked separately for EN/RU/DE, alongside requests
+for specific families. A new set and the confirmation run before acceptance must pass on both PHP platforms.
 
-- **Бюджеты** проверяются автоматически. Тест пакета: JavaScript каждой страницы CRM (загрузчик, вход shell и
-  статически импортируемые chunks) ≤ 125 КБ gzip, таблицы стилей страницы (skin и CSS островов) ≤ 50 КБ gzip, skin
-  ≤ 520 КБ без сжатия, редакторский chunk в shell не входит. `task measure`: относительно той же CRM без темы — FCP
-  не позже +80 мс, shell готов не позже 250 мс после `load`, CLS списков ≤ 0,20 (остальных страниц ≤ 0,1),
-  ≤ 13 запросов темы на холодной странице и ≤ 5 КБ на тёплой; переходы — запись из списка не медленнее
-  полной страницы v7 + 250 мс, закрытие + 100 мс, другой список
-  + 250 мс, настройки CRM + 300 мс. Замеры — только PACKAGE, не сборка watcher.
-  Пределы CLS списков, числа запросов и добавки при открытии карточки согласованы пользователем
-  2026-11-13; полный путь «карточка → обратно» по-прежнему не должен быть медленнее v7.
-  Проверка размера берёт самый большой из вариантов skin, а не только файл обычного экрана.
-  JSON-отчёты сохраняют все отдельные замеры и медианы; в переходах первый замер каждого
-  режима обозначен как прогрев и, как прежде, не входит в медиану пяти повторов.
-- **Память и подписки:** окно записи — штатный вид в одном документе, поэтому при уходе вида тема снимает его
-  обработчики на постоянных элементах, подписки пагинации связанных списков на шине `app.event` и уничтожает виджеты
-  v7 их собственным API (mCustomScrollbar, Select2, автодополнение jQuery UI). Рост, который даёт сам v7 или
-  расширение установки (AJAX-перезагрузка списка переподписывает floatThead/pjax; расширение может подписываться на
-  каждый AJAX-запрос), `test:stability` измеряет без темы и не приписывает теме.
-  Скрытый BootstrapSwitch сохраняет локальный интервал даже после `destroy`. Уходящие обёртки
-  ненадолго помещаются в невидимую область измерения: штатный `_init` завершает ожидание видимости,
-  затем освобождаются плагин и узлы. Значения и обработчики переключателей открытой карточки не меняются.
-- **CSP:** ни ядро 8.4, ни стенды CSP не отправляют. Сценарий подставляет политику без `'unsafe-eval'` и внешних
-  хостов; тема работает и не добавляет нарушений. Самому v7 нужен `'unsafe-eval'` (jQuery исполняет скрипты AJAX-видов,
-  CKEditor 4) и `'unsafe-inline'`. Документы с подставленной политикой Chromium считает публичными, поэтому для этого
-  теста в тестовом браузере выключены проверки Local Network Access — политика CSP при этом не меняется.
-- **Сбой оболочки** после первой отрисовки: загрузчик посылает `resize`, чтобы floatThead и полосы прокрутки v7 заново
-  измерили страницу без резерва темы (иначе плавающая шапка списка закрывала первую запись).
-- **Referer** проверяет ядро (`Vtiger_Request::validateReferer`); некоторые сборки 8.4 выключают проверку настройкой
-  (SalesPlatform: `$sp_check_site_url`) — тогда защита держится на токене CSRF, тест это определяет безопасным чтением.
-- **Браузеры:** Chromium 1243 (принятые снимки), Firefox 155.0 и WebKit 26.6 из Playwright 1.63; обновление Playwright
-  меняет браузер принятых снимков и требует пересмотра (`visual-acceptance.md`).
+## Quality and budgets (19)
+
+- **Budgets** are checked automatically. Per CRM page the package test allows ≤ 125 KB gzipped JavaScript
+  (loader, shell entry and statically imported chunks), ≤ 50 KB gzipped CSS (skin and islands) and ≤ 520 KB
+  uncompressed skin. The shell must not include the editor chunk. `task measure` compares with the same CRM
+  without the theme: FCP at most +80 ms, shell ready within 250 ms of `load`, list CLS ≤ 0.20 (other pages
+  ≤ 0.1), ≤ 13 theme requests on a cold page and ≤ 5 KB on a warm page. Transition allowances above v7:
+  opening a record from a list ≤ full-page v7 + 250 ms, closing +100 ms, another list +250 ms, CRM settings
+  +300 ms. Measure PACKAGE only, independent of the watcher build. The user agreed on 2026-11-13 to the
+  limits for list CLS, request count and record-opening overhead. The full “record → back” route must still
+  be at least as fast as v7. Size checks use the largest skin variant. JSON reports record individual
+  measurements and medians. For transitions the first measurement of each mode is labeled warm-up and
+  excluded from the median of five repeats, as before.
+- **Memory and subscriptions:** the record overlay runs the native view in one document. When the view
+  leaves, the theme removes its handlers from persistent elements, unsubscribes related-list pagination
+  from `app.event` and destroys v7 widgets through their own APIs (mCustomScrollbar, Select2, jQuery UI
+  autocomplete). `test:stability` measures unthemed v7/extension growth separately: an AJAX list reload
+  re-subscribes floatThead/pjax, for example, and an extension may subscribe on every AJAX request.
+  A hidden BootstrapSwitch keeps a local interval even after `destroy`. Departing wrappers briefly move
+  into an invisible measurement area so native `_init` finishes waiting for visibility, then the plugin
+  and nodes are released. The values and handlers of switches in the open record remain intact.
+- **CSP:** neither stock 8.4 nor the test instances send CSP. The scenario injects a policy without
+  `'unsafe-eval'` or external hosts; the theme works and adds no violations. Native v7 needs `'unsafe-eval'`
+  (jQuery executes AJAX-view scripts, CKEditor 4) and `'unsafe-inline'`. Chromium treats documents with a
+  substituted policy as public. Its test-browser Local Network Access checks are disabled for this scenario,
+  leaving the CSP itself unchanged.
+- **Shell failure** after first paint: the loader sends `resize` so floatThead and v7 scrollbars remeasure
+  without the theme's reserved space. Otherwise the floating list header covered the first record.
+- **Referer** is checked by core (`Vtiger_Request::validateReferer`). Some 8.4 builds disable this in their
+  configuration (SalesPlatform: `$sp_check_site_url`). Protection then depends on the CSRF token. The test
+  detects the setting with a read-only check.
+- **Browsers:** Chromium 1243 (accepted captures), Firefox 155.0 and WebKit 26.6 from Playwright 1.63.
+  Updating Playwright changes the accepted screenshot browser and requires a review (`visual-acceptance.md`).
+
+## Optional contributor workflow with pnpm
+
+The release machinery in this revision uses `frontend/package-lock.json` and npm. Contributors can build
+and test the frontend with pnpm. The following procedure was verified on the 1.1.1 source with the three
+development dependency updates documented in [dependencies.md](dependencies.md), using Node 24.21.0 and
+pnpm 12.3.4. Run the commands in `frontend/`, which contains the package manifest.
+
+For a local pnpm checkout, create `pnpm-workspace.yaml` next to `package.json` with these settings:
+
+```yaml
+nodeLinker: hoisted
+overrides:
+  minimatch: "11.0.10"
+```
+
+Import the updated npm lockfile once, then install using the generated `pnpm-lock.yaml`:
+
+```sh
+pnpm import
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run typecheck
+pnpm run lint
+pnpm test
+pnpm run build
+pnpm audit
+```
+
+On subsequent installations with the same validated lockfile, begin with `pnpm install --frozen-lockfile --ignore-scripts`.
+Re-import and compare the result after upstream changes its npm lockfile. Keep the native pnpm override aligned
+with the manifest override: importing the npm lockfile alone selected `minimatch` 10.2.6 in this check. The hoisted
+layout is required by this revision because type checking the ESLint configuration needs a portable inferred type
+and the build's license collector looks up transitive package manifests under the frontend's top-level
+`node_modules`. The default isolated layout failed those two checks.
+
+The two pnpm-specific files are `frontend/pnpm-workspace.yaml` and `frontend/pnpm-lock.yaml`. A local checkout also
+generates `node_modules/` and build output. Package releases continue to use the upstream release process and its
+canonical npm lockfile. A shared pnpm lockfile would require maintaining both resolutions in sync. The contributor
+check verified 102 unit tests and 37 byte-identical frontend assets against the official 1.1.1 ZIP. PHP, ZIP
+installation, browser scenarios and hosted CI are separate checks.
+
+### Running the 1.2.0 contribution checks with pnpm
+
+In `frontend/`, use the hoisted workspace and frozen lock described in the [optional contributor workflow](#optional-contributor-workflow-with-pnpm). On the verified Node 24 and pnpm 12 toolchain, the following commands run the same frontend scripts used by the project. The run option makes dependency installation an explicit, separate step.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --config.verify-deps-before-run=false run typecheck
+pnpm --config.verify-deps-before-run=false run lint
+pnpm --config.verify-deps-before-run=false run test
+pnpm --config.verify-deps-before-run=false run build
+```
+
+After preparing a disposable CRM with the project's fixtures, run the `lists` and `standard-header` Playwright projects with `pnpm exec playwright test --config e2e/playwright.config.ts` and the appropriate `--project` arguments. Use the settings, clean, modernui and public-auth projects for the related language and lifecycle scenarios. Install locally with Module Manager as described in [the test matrix](verification.md#list-locale-header-acceptance). The PHP tests and the Python packager have no JavaScript package-manager dependency.
+
+## Language of release screenshots
+
+For new public screenshots in `docs/images/`, use a synthetic account with the Vtiger CRM language set to English and the ModernUI language set to English. Check the visible native labels, module labels and sample records in the final crop. Capture other languages separately when verifying translations. Existing release images remain historical evidence.

@@ -1,51 +1,55 @@
-# ModernUI 17 — Остальные экраны и расширения в новом интерфейсе
+# ModernUI 17 — Remaining screens and extensions in the new interface
 
-Рабочий каталог — корень репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`,
-`docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`,
-architecture.md, design.md, compatibility.md и отчёты этапа 08.
-Предусловие: этап 16 завершён. Если этап начат — продолжай по журналу.
+Work from the repository root. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`,
+`docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`, architecture.md,
+design.md, compatibility.md and the stage 08 reports. Stage 16 must be complete.
+Resume an existing stage from its log.
 
-## Задача
+## Objective
 
-Закрой V11–V12: перенеси новый каркас на оставшиеся семейства экранов, чтобы после красивого
-списка/карточки пользователь не возвращался в старую оболочку. Повторно проверь адаптеры 08.
+Complete V11–V12. Apply the new shell to the remaining screen families so users retain a consistent
+interface after leaving a list or record. Verify the stage 08 adapters again.
 
-## Выполни
+## Tasks
 
-1. Обнови реальный каталог маршрутов/экранов и матрицу: Home/dashboard, Calendar (день,
-   неделя, месяц, список, редактор события), Reports (список, результат, мастер), Documents,
-   Import/Export, Mail и остальные доступные семейства. Сверь облачные аналоги; отсутствие
-   точного аналога обозначь и используй согласованные оболочку/компоненты.
-2. Календарь: переключение видов и доступные календари переносятся в новую навигацию;
-   удаление прежней полосы не теряет эти функции. Цвет события/владельца имеет смысл —
-   не заменяй его акцентом темы. Изменение/перенос событий — только синтетические записи.
-3. Панели/отчёты: заголовки, toolbar, фильтры, tabs, таблицы, мастера и поверхности по
-   референсам. Сохрани построение отчёта, экспорт, графики, drag/drop виджетов; не заменяй
-   результаты заглушками. Внутренности стороннего графика не переписывай ради косметики;
-   точную допустимую границу сравнения запиши в матрице.
-4. Documents/Import/Export/Mail: формы, выбор файла/записи, шаги мастера, ошибки, подтверждение,
-   пустые/загруженные состояния. Никакой отправки сообщений внешним людям. Отдельные print/
-   PDF/export/login/API/installer страницы остаются вне темы согласно карте маршрутов.
-5. Публичные адаптеры этапа 08, custom module и обязательная частная матрица: семантические
-   цвета строк, генераторы полей, PDF/редакторы и сторонние действия работают в новой
-   оболочке, overlay и формах. Не возвращай весь модуль в v7 из-за одного виджета; изолируй
-   конкретный несовместимый компонент, докажи причину и запиши границу V/F.
-6. Неизвестные расширения: безопасное наследование токенов без предположений о структуре,
-   отсутствие runtime-ошибок, доступный fallback/настройка исключения. Не объявляй их
-   визуально проверенными без фактической проверки.
-7. Сверь все семейства на широком и узком экране, RU/EN/DE, zoom, keyboard; проверь повторные
-   переходы/PJAX и вложенные окна. Повтори релевантные functional screen checks, но значение
-   `full`/`islands` не используй как доказательство визуальной готовности.
-8. V11–V12 и F, PACKAGE обоих стендов, возврат DEV. Обнови поэкранную матрицу уровня поддержки,
-   исключений и доказательств, architecture/design/compatibility/verification, журнал и privacy.
+1. Update the actual route/screen catalog and matrix for Home/dashboard, Calendar (day, week, month,
+   list, event editor), Reports (list, result, wizard), Documents, Import/Export, Mail and the other
+   available screen families. Compare their cloud equivalents. Where an exact equivalent is missing,
+   say so and use the agreed shell and components.
+2. Move calendar view switching and accessible calendars into the new navigation. Preserve these
+   functions when removing the old rail. Event/owner colors carry meaning and must keep it.
+   Make changes to events, including rescheduling, only on synthetic records.
+3. For dashboards and reports, compare headings, toolbars, filters, tabs, tables, wizards and
+   surfaces against the references. Preserve report generation, export, charts and widget drag and
+   drop. Display real results. Leave the internals of third-party charts intact and document the
+   precise scope of the visual comparison in the matrix.
+4. For Documents/Import/Export/Mail, cover forms, file/record selection, wizard steps, errors,
+   confirmation, and empty/loaded states. Never send messages to people outside the test.
+   Standalone print/PDF/export/login/API/installer pages stay outside the theme as defined in the
+   route map.
+5. Verify the public stage 08 adapters, the custom module and the required private matrix. Semantic
+   row colors, field generators, PDF tools/editors and third-party actions must work in the new shell,
+   overlays and forms. Isolate an incompatible widget, show its root cause and record the V/F
+   boundary while keeping the rest of its module in the new view.
+6. For unknown extensions, inherit tokens safely without assuming a particular structure. Verify
+   runtime behavior and provide an accessible fallback or exclusion setting. Claim visual coverage
+   only for extensions actually inspected.
+7. Compare all families on wide and narrow screens, in RU/EN/DE, with zoom and keyboard navigation.
+   Check repeated navigation/PJAX and nested windows. Repeat the relevant functional screen checks.
+   Verify visual readiness independently of the `full`/`islands` runtime state.
+8. Verify V11–V12 and F, check PACKAGE on both environment types and return to DEV. Update the
+   per-screen matrix of support, exceptions and evidence, along with architecture, design,
+   compatibility, verification and the log. Run the privacy check.
 
-## Готовность
+## Completion criteria
 
-- Нет необъяснённых переходов в старый каркас на поддерживаемых экранах. Все семейства
-  матрицы просмотрены, доступные облачные аналоги сопоставлены, ограничения конкретны.
-- Расширения/мастера/экспорт/календарь проверены функционально; неизвестный модуль не сломан.
-- V11–V12/F закрыты без P0/P1; label `full` и число снимков не подменяют сравнение.
+- All transitions to the old shell on supported screens have an explanation. Inspect every screen
+  family in the matrix, compare the available cloud equivalents and state each limitation precisely.
+- Verify extensions, wizards, export and calendar functionality and check that an unfamiliar module
+  still works.
+- Close V11–V12/F with no open P0/P1 issues. Provide comparisons independent of the `full` label
+  and screenshot count.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап.
-Последняя строка: «ModernUI 17: ЗАВЕРШЁН» либо
-«ModernUI 17: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 17: COMPLETE” or
+“ModernUI 17: INCOMPLETE — run this prompt again”.

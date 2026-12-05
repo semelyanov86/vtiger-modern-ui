@@ -8,7 +8,7 @@ test('settings: defaults of schema 1 switch the theme off and allow the document
 	assert_same(false, $defaults['theme.allowSelfEnable']);
 	assert_same(array('locale', 'appearance.density', 'appearance.fontScale', 'navigation.compact', 'navigation.favorites'),
 		$defaults['policy.userOverrides']);
-	assert_same(array('locale', 'appearance.density', 'appearance.fontScale', 'navigation.compact', 'navigation.favorites', 'user.standardView'),
+	assert_same(array('appearance.colorMode', 'locale', 'appearance.density', 'appearance.fontScale', 'navigation.compact', 'navigation.favorites', 'user.standardView'),
 		ModernUI_Settings_Model::allowedUserKeys($defaults));
 });
 
@@ -55,7 +55,7 @@ test('settings: a user can write only the keys the administrator allows', functi
 	$allowed = ModernUI_Settings_Model::allowedUserKeys(array_merge(ModernUI_Settings_Model::defaults(), array(
 		'policy.userOverrides' => array('locale'), 'theme.allowOptOut' => false, 'theme.allowSelfEnable' => true,
 	)));
-	assert_same(array('locale', 'user.selfEnabled'), $allowed);
+	assert_same(array('appearance.colorMode', 'locale', 'user.selfEnabled'), $allowed);
 	$result = ModernUI_Settings_Model::validate('user', array('locale' => 'de-DE', 'user.standardView' => true, 'appearance.density' => 'compact'), $allowed);
 	assert_same(array('locale' => 'de-DE'), $result['values']);
 	assert_same(2, count($result['errors']));
@@ -215,4 +215,17 @@ test('settings: layout.listSearch (1.1.0) — bool, common and role settings, no
 	$flat = ModernUI_Settings_Model::flatten(ModernUI_Settings_Model::nest(array('layout.modules' => array('Accounts'), 'layout.listSearch' => true)));
 	ksort($flat);
 	assert_same(array('layout.listSearch' => true, 'layout.modules' => array('Accounts')), $flat, 'nests beside layout.modules');
+});
+
+test('dark palette limits and the personal mode are independent of older override policies', function () {
+	$defaults = ModernUI_Settings_Model::defaults();
+	assert_same('light', $defaults['appearance.colorMode']);
+	assert_true(in_array('appearance.colorMode', ModernUI_Settings_Model::allowedUserKeys(array('policy.userOverrides' => array())), true), 'a stored empty policy still allows choosing the display mode');
+	foreach (array('appearance.darkBackground', 'appearance.darkSurface', 'appearance.darkPrimaryColor') as $key) {
+		foreach (array('#000000', '#ffffff') as $invalid) {
+			assert_true((bool) ModernUI_Settings_Model::validate('global', array($key => $invalid))['errors'], 'reject ' . $invalid . ' for ' . $key);
+		}
+		assert_true((bool) ModernUI_Settings_Model::validate('user', array($key => $defaults[$key]))['errors'], 'personal scope cannot write ' . $key);
+	}
+	assert_same(array('appearance.colorMode' => 'dark'), ModernUI_Settings_Model::validate('user', array('appearance.colorMode' => 'dark'))['values']);
 });

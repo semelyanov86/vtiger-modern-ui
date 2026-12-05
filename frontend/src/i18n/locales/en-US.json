@@ -1,4 +1,14 @@
 {
+  "displayMode": {
+    "title": "Display mode",
+    "light": "Light",
+    "dark": "Dark",
+    "switchLabel": "Dark mode",
+    "palette": "Palette to edit",
+    "tooLight": "Choose a darker shade for this part of the dark palette.",
+    "tooDark": "Choose a lighter shade for this part of the dark palette.",
+    "buttonContrast": "Buttons use {color} with dark text (contrast {ratio}:1)."
+  },
   "system": {
     "button": "New interface menu",
     "title": "New interface",
@@ -7,7 +17,11 @@
     "safeMode": "Standard view for this session",
     "moduleSettings": "ModernUI settings",
     "crmSettings": "CRM settings",
-    "users": "Users"
+    "users": "Users",
+    "returnToModernUI": "Return to ModernUI",
+    "returnForSession": "Return to ModernUI for this session",
+    "endTemporaryView": "Exit temporary mode",
+    "standardPreferenceRemains": "The standard view is still selected in your preferences."
   },
   "notify": {
     "standardViewOn": "The standard view is on. To switch the new interface back on, open your ModernUI preferences.",
@@ -61,7 +75,9 @@
   "languages": {
     "ru-RU": "Русский",
     "en-US": "English",
-    "de-DE": "Deutsch"
+    "de-DE": "Deutsch",
+    "es-MX": "Español (México)",
+    "es-ES": "Español (España)"
   },
   "menu": {
     "apps": {

@@ -4,7 +4,8 @@
  * for every full page: HEADERCSS (skin), HEADERCSS (design tokens of the user) and HEADERSCRIPT (loader of the
  * Vue islands).
  *
- * Returns false (the link is not printed) unless the theme is active for the user and the screen. When it is,
+ * A voluntary v7 view receives only the standalone menu script. Recovery and exclusions receive no links.
+ * When the full theme is active,
  * the URL of the link is pointed at the current build: the hashed skin file, the tokens stylesheet of the user's
  * settings revision, or the loader with the build id. The registered URLs of the stylesheets name files that do
  * not exist, so if a core version ever passed a copy of the link to the handler, Vtiger's file_exists() check
@@ -40,6 +41,17 @@ class ModernUI_LinkHandler_Model {
 				self::$decision = ModernUI_Activation_Model::evaluate();
 			}
 			if (!self::$decision['active']) {
+				if ($link->linktype === 'HEADERSCRIPT' && $link->linklabel === self::LABEL_SHELL
+					&& ModernUI_Activation_Model::isVoluntaryView(self::$decision['reason'])) {
+					// The standalone script can change without changing Vite's manifest.
+					$script = ModernUI_Assets_Model::CLASSIC_MENU;
+					$digest = @hash_file('sha256', ModernUI_Assets_Model::crmRoot() . '/' . $script);
+					if ($digest === false) {
+						return false;
+					}
+					$link->linkurl = $script . '?b=' . substr($digest, 0, 12) . '&z=';
+					return true;
+				}
 				return false;
 			}
 			$build = ModernUI_Assets_Model::buildId();
@@ -48,7 +60,10 @@ class ModernUI_LinkHandler_Model {
 				return true;
 			}
 			if ($link->linktype === 'HEADERCSS' && $link->linklabel === self::LABEL_TOKENS) {
-				$link->linkurl = self::TOKENS_URL . '&r=' . self::$decision['context']['cacheKey'] . '&z=';
+				$context = self::$decision['context'];
+				// The skin can select the saved scheme before the shell starts. The Tokens action resolves its own user.
+				$dark = ($context['settings']['values']['appearance.colorMode'] ?? 'light') === 'dark';
+				$link->linkurl = self::TOKENS_URL . '&r=' . $context['cacheKey'] . ($dark ? '&palette=dark' : '') . '&z=';
 				return true;
 			}
 			if ($link->linktype === 'HEADERSCRIPT' && $link->linklabel === self::LABEL_SHELL) {

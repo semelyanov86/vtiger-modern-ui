@@ -1,102 +1,108 @@
-# ModernUI 20 — Исправления качества и закрытие этапа
+# ModernUI 20 — Quality fixes and stage closure
 
-Рабочий каталог — корень репозитория ModernUI. Сначала прочитай `PRIVATE.md`, затем `AGENTS.md`,
-`docs/COMMON.md`, `docs/PLAN.md` и последние записи частного журнала. Прочитай
+Work from the ModernUI repository root. First read `PRIVATE.md`, then `AGENTS.md`,
+`docs/COMMON.md`, `docs/PLAN.md` and the latest entries in the private log. Read
 `docs/regression-lifecycle.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/ui-audit.md`,
-`docs/visual-parity.md`, `docs/verification.md`, `docs/compatibility.md`, `docs/environments.md`,
-а также исходные задания `docs/prompts/19-quality-and-dependencies.md` и
+`docs/visual-parity.md`, `docs/verification.md`, `docs/compatibility.md`, `docs/environments.md`
+and the original assignments `docs/prompts/19-quality-and-dependencies.md` and
 `docs/prompts/20-regression-and-lifecycle.md`.
 
-В shared-memory используй Project ID **`vtiger-modern-ui`**, корневую сущность
-`Project:vtiger-modern-ui`. Найди существующие сведения о скорости/CLS и утечках окна записи,
-сверь их с кодом. Не начинай выполненные работы заново; продолжай по журналу и артефактам.
+In shared-memory, use Project ID **`vtiger-modern-ui`** and root entity `Project:vtiger-modern-ui`.
+Look up existing findings on performance/CLS and record-window memory leaks and check them against
+the code. Resume from the log and artifacts to avoid repeating completed work.
 
-**Контрольная точка 2026-11-14:** этапы 19/20 завершены, исправления опубликованы в
-`7f8a12ac71e9f53db304a13ead07f35886517a15`. Принятый ZIP, инвентаризация исходников и результаты —
-в [итоговом отчёте](../regression-lifecycle.md), там же учитываются последующие исправления.
-Этот файл добавлен 2026-11-13 для продолжения уже начатого этапа 20; это не отдельный следующий этап.
-Задание выполнено, повторный запуск не требуется. Кандидат и дефекты ниже описывают его исходное
-состояние, а не текущие открытые проблемы.
+**Checkpoint, 2026-11-14.** Stages 19 and 20 are complete. The fixes were published in
+`7f8a12ac71e9f53db304a13ead07f35886517a15`. The [final report](../regression-lifecycle.md)
+records the accepted ZIP, source inventory, results and subsequent fixes. This file was added on
+2026-11-13 to continue stage 20. Both assignments belong to the same stage. The assignment is
+complete and does not need to be rerun. The candidate and defects below describe its starting
+point, not currently open issues.
 
-## Цель и границы
+## Objective and scope
 
-Исправь оставшиеся дефекты качества и доведи этап 20 до выполнения критериев. В эту задачу
-входит закрытие перечисленных ниже условий этапа 19: его незавершённый статус не является
-основанием остановиться на проверке предусловий. Выполни изменения и реальные проверки,
-а не только диагностику или новый отчёт. **Этап 21 не запускай.**
+Fix the remaining quality defects and meet the stage 20 criteria. This assignment also covers the
+outstanding stage 19 conditions listed below. Its incomplete status is not a reason to stop at the
+prerequisite check. Make the changes and carry out real verification as well as diagnosis and
+reporting. **Do not start stage 21.**
 
-Исходный кандидат: ModernUI 0.18.0, ZIP SHA-256
+Initial candidate: ModernUI 0.18.0, ZIP SHA-256
 `aa9cdc35554bd7bdb88d7784b7aa81da203e6344eeabb1b0d3c9c3b3de6a25bd`.
-Проверенные функции, lifecycle, backup/restore, перенос, подписи, conditional layout и визуальные
-результаты перечислены в `docs/regression-lifecycle.md`. Сырые артефакты — `.local/stage20/`;
-точные стенды, роли и параметры расширений — в `PRIVATE.md`. В начале сверяй фактическое состояние:
-dev оставлен в DEV с read-only подключениями исходников, пользовательские настройки восстановлены.
+`docs/regression-lifecycle.md` lists the verified features, lifecycle, backup/restore,
+configuration transfer, signatures, conditional layout and visual results. Raw artifacts are in
+`.local/stage20/`. `PRIVATE.md` identifies the actual instances, roles and extension parameters.
+Check the current state at the outset. The development instance was left in DEV mode with
+read-only source mounts and the user's settings restored.
 
-## Согласованные пользователем бюджеты
+## Budgets agreed with the user
 
-Решение от 2026-11-13 имеет приоритет над прежними значениями в старых записях журналов:
+The decision of 2026-11-13 supersedes older values in past log entries.
 
-- открытие карточки из списка — не медленнее той же CRM OFF + **250 мс**;
-- CLS списков — **≤0,20**; остальные страницы и отдельные компоненты сохраняют свои пределы;
-- холодные запросы темы — **≤13**. Отдельно сокращать 13 запросов до 12 не требуется.
+- Opening a record from a list may take at most **250 ms** longer than the same CRM with the theme OFF.
+- List CLS must be **≤0.20**. Other pages and individual components retain their own limits.
+- Cold theme requests must be **≤13**. A further reduction from 13 requests to 12 is optional.
 
-Остальные действующие бюджеты из `docs/DEVELOPMENT.md` и `frontend/e2e/measure.spec.ts` сохраняются:
-FCP +80 мс, готовность shell не позже 250 мс после load, тёплый перенос ≤5 КБ, закрытие карточки
-+100 мс, другой список +250 мс, настройки +300 мс; полный путь «список → карточка → список»
-не медленнее OFF. Не меняй эти пределы, число циклов и обязательную матрицу ради зелёного результата.
+Keep the other budgets from `docs/DEVELOPMENT.md` and `frontend/e2e/measure.spec.ts`: FCP +80 ms,
+shell ready within 250 ms of load, warm transfer ≤5 KB, close record +100 ms, switch list +250 ms
+and settings +300 ms. The complete list → record → list journey must be at least as fast as OFF.
+Do not relax these limits, reduce cycle counts or narrow the required test matrix to obtain a pass.
 
-## Что исправить
+## Defects to fix
 
-1. **Скорость и CLS списков на dev.** Последний PACKAGE: CLS Accounts/Contacts 0.890/0.869;
-   переходы OFF → ON: карточка 938 → 1309 мс, назад 255 → 854 мс, другой список 460 → 1310 мс,
-   полный путь 1193 → 2163 мс. Артефакты: `.local/stage20/performance-summary-v2.json` и
-   `.local/e2e-reports/<target>/measure-stage20-v2.json`, `transitions-stage20-v2.json`.
-   Перепроверь причины на текущем коде и исправь отрисовку/инициализацию ModernUI, сохранив
-   облачную геометрию, загрузку штатных расширений, поля, права и обработчики CRM.
-2. **Удержание закрытых карточек через BootstrapSwitch.** В 40 циклах dev между циклами 10 и 40
-   слушатели выросли 768 → 937, DOM-узлы 17468 → 32015. Heap: таймер `_init` каждые 50 мс ждёт
-   видимости переключателя, окно уже удалено; штатный `destroy` не отменяет этот локальный таймер.
-   Утечка подтверждена и без нового Conditional Layouts адаптера. Артефакты:
-   `.local/stage20/stability-diagnosis.json`, `heap-retainers.log` и приватный heap из журнала.
-   Изучи `frontend/src/adapters/v7/record.ts`, `frontend/src/record/overlay.ts` и взаимодействие
-   с установленным виджетом. Исправь безопасное время инициализации/очистку со стороны ModernUI;
-   не скрывай рост исключением узлов, отключением модуля или сокращением циклов.
+1. **List speed and CLS on the development instance.** The last PACKAGE run measured CLS at
+   0.890/0.869 for Accounts/Contacts. OFF → ON navigation times were 938 → 1309 ms to open a record,
+   255 → 854 ms to return, 460 → 1310 ms to switch lists and 1193 → 2163 ms for the complete
+   round trip. See `.local/stage20/performance-summary-v2.json`,
+   `.local/e2e-reports/<target>/measure-stage20-v2.json` and `transitions-stage20-v2.json`.
+   Verify the causes in the current code and correct ModernUI rendering/initialization. Preserve
+   the cloud geometry, native extension loading, fields, permissions and CRM handlers.
+2. **Closed record windows retained by BootstrapSwitch.** During 40 development-instance cycles,
+   listeners grew from 768 to 937 and DOM nodes from 17468 to 32015 between cycles 10 and 40. The
+   heap showed an `_init` timer waiting every 50 ms for a switch to become visible after the window
+   had been removed. Native `destroy` does not cancel that local timer. The leak was also confirmed
+   without the new Conditional Layouts adapter. See `.local/stage20/stability-diagnosis.json`,
+   `heap-retainers.log` and the private heap snapshot in the log. Inspect
+   `frontend/src/adapters/v7/record.ts`, `frontend/src/record/overlay.ts` and their interaction with
+   the installed widget. Correct initialization timing and cleanup in ModernUI. Do not conceal
+   growth by excluding nodes, disabling the module or reducing the number of cycles.
 
-Не патчь ядро CRM и сторонние библиотеки, не заменяй глобальные jQuery/Bootstrap/Select2.
-Не отключай Conditional Layouts/PDF-адаптеры ради бюджета. Не ослабляй CSP и проверки прав.
+Do not patch CRM core or third-party libraries, or replace global jQuery/Bootstrap/Select2. Keep
+Conditional Layouts and PDF adapters enabled when measuring budgets. Preserve CSP and permission checks.
 
-## Выполнение и доказательства
+## Implementation and evidence
 
-1. Сохрани текущие настройки всех областей, включая личные значения и избранное; зафиксируй
-   состояние Git и хэши отслеживаемых файлов CRM. Перед записями проверь отключение интеграций.
-   Используй только собственные синтетические записи и штатные lifecycle/API. Не пересоздавай
-   базу dev и не трогай его ядро, конфиги или чужую работу.
-2. Исправь оба дефекта в исходниках ModernUI. Подбери проверки, воспроизводящие причины,
-   и повторяй затронутые сценарии после изменений. Обычное открытие, редактирование, отмена,
-   связанные вкладки, Back/Forward и значения переключателей должны сохранять native-поведение.
-3. Собери новый ZIP, зафиксируй версию, SHA-256 архива и ревизию/инвентаризацию исходников.
-   Установи его штатно в PACKAGE на dev и чистые PHP 8.1/8.5 (корень и подкаталог), сверь файлы.
-   Никогда не импортируй архив поверх DEV mounts. Замеры скорости выполняй на установленном ZIP.
-4. На одном конечном hash выполни `task measure` и `task test:stability` для dev/c81/c85,
-   с обычными циклами/повторами и без конкурирующих нагрузочных прогонов. Покажи исходные числа
-   OFF/ON и отсутствие роста после прогрева; оставь необработанные результаты в артефактах.
-5. Повтори затронутые проверки безопасности/доступности, навигации, карточек, форм, расширений,
-   ширин и RU/EN/DE; три браузера на чистом стенде. Включи реальный inline conditional layout,
-   поля подписи и негативные контроли аудитора, если изменения затронули их жизненный цикл.
-   Выполни frontend/PHP/package проверки и подтверждение lifecycle/профилей конечного ZIP
-   согласно исходному заданию 20. Старые результаты другого hash не объявляй новым PASS.
-6. Внешний вид проверь по авторизованному облачному образцу в Chrome через Playwriter,
-   функции — по той же CRM OFF. Повтори V01–V12, облачные пары и свежую синтетическую регрессию
-   конечного ZIP, сохрани отдельные V/F и профили admin/restricted/после обновления/нового пользователя.
-   Не подменяй сравнение облака собственной baseline и не обновляй PNG автоматически.
-7. Восстанови настройки/избранное и DEV-подключение, удали только свои записи и временные стенды.
-   Проверь read-only mounts, неизменность файлов/Git CRM и `task privacy`.
-8. Обнови единый отчёт, `docs/PLAN.md`, частный журнал и `USAGE.md`. Устойчивые выводы сохрани
-   в существующих сущностях shared-memory и проверь чтением. Закрой оставшиеся условия 19 и
-   отметь 19/20 завершёнными только при выполнении всех их критериев с текущими бюджетами.
+1. Save current settings at all scopes, including personal values and favorites. Record Git state
+   and the hashes of tracked CRM files. Check that integrations are disabled before writing data.
+   Use only your own synthetic records and native lifecycle/APIs. Keep the development database,
+   core, configuration and others' work intact.
+2. Fix both defects in ModernUI sources. Select checks that reproduce their causes and repeat
+   affected scenarios after changes. Preserve native behavior for opening, editing, cancelling,
+   related tabs, Back/Forward and switch values.
+3. Build a new ZIP and record the version, archive SHA-256 and source revision/inventory. Install
+   it using the standard PACKAGE procedure on the development instance and clean PHP 8.1/8.5
+   instances (root and subdirectory) and compare files. Never import an archive over DEV mounts.
+   Measure performance on the installed ZIP.
+4. Run `task measure` and `task test:stability` for dev/c81/c85 on the same final hash, with the
+   normal cycle/repetition counts and without competing load tests. Show raw OFF/ON numbers and
+   absence of growth after warm-up. Retain the unprocessed results in the artifacts.
+5. Repeat affected security/accessibility, navigation, record, form, extension, width and RU/EN/DE
+   checks. Test three browsers on the clean instance. Include the real inline conditional layout,
+   signature fields and the auditor's negative controls if the changes touch their lifecycle.
+   Run the frontend/PHP/package checks and confirm the lifecycle and profiles of the final ZIP
+   against the original stage 20 assignment. Results from another hash are historical evidence.
+6. Verify the appearance against the authorized cloud reference in Chrome using Playwriter.
+   Verify functionality against the same CRM with the theme OFF. Repeat V01–V12, cloud pairs and
+   a fresh synthetic regression on the final ZIP. Record V and F separately and cover administrator,
+   restricted, upgraded and new-user profiles. Keep comparisons with the cloud independent of the
+   project's baseline and do not update PNGs automatically.
+7. Restore settings/favorites and the DEV link. Remove only your own records and temporary instances.
+   Check read-only mounts, CRM files and Git state, and run `task privacy`.
+8. Update the consolidated report, `docs/PLAN.md`, the private log and `USAGE.md`. Add lasting
+   findings to the existing shared-memory entities and verify them by reading them back.
+   Close the outstanding stage 19 conditions. Mark 19/20 complete only after all criteria
+   pass under the current budgets.
 
-Hosted GitHub Actions остаются выключенными по решению пользователя: не включай и не запускай их.
-Указывай локальную границу проверки; не выдавай старый hosted run за проверку нового ZIP.
-Не коммить и не пушь новые исправления без отдельной команды. Итог по `docs/COMMON.md`:
-«ModernUI 20: ЗАВЕРШЁН» либо конкретные оставшиеся причины и
-«ModernUI 20: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+The user's decision keeps hosted GitHub Actions disabled. Do not enable or run them. State the
+scope of local verification. A previous hosted run cannot certify the new ZIP. Commit and push
+new fixes only on a separate user request. Follow `docs/COMMON.md` for the outcome:
+“ModernUI 20: COMPLETE” or the specific remaining blockers and
+“ModernUI 20: INCOMPLETE — run this prompt again”.

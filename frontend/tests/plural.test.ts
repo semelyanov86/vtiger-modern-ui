@@ -26,6 +26,17 @@ describe('plural forms', () => {
     expect(en.t('diagnostics.systemItems', 2)).toBe('2 items in your menu')
   })
 
+  it.each(['es-MX', 'es-ES'] as const)('selects zero, singular and plural in %s', (locale) => {
+    const ui = createThemeI18n(locale).global
+    expect([0, 1, 2].map((n) => ui.t('diagnostics.systemItems', n))).toEqual([
+      'Tu menú está vacío', '1 elemento en tu menú', '2 elementos en tu menú',
+    ])
+    ui.missingWarn = false
+    ui.fallbackWarn = false
+    ui.mergeLocaleMessage('en-US', { fallbackProbe: 'English fallback' })
+    expect(ui.t('fallbackProbe')).toBe('English fallback')
+  })
+
   it('falls back to English for a missing text', () => {
     const i18n = createThemeI18n('de-DE')
     i18n.global.mergeLocaleMessage('de-DE', { system: { title: '' } })

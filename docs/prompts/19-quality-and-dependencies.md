@@ -1,65 +1,69 @@
-# ModernUI 19 — Зависимости, безопасность и качество интерфейса
+# ModernUI 19 — Dependencies, security and interface quality
 
-Рабочий каталог: корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`,
-dependencies.md, settings.md, verification.md и `docs/visual-parity.md`.
-Предусловие: этап 18 завершён. Если этап уже начат, продолжи по журналу.
+Work from the repository root. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`,
+`docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, dependencies.md, settings.md, verification.md
+and `docs/visual-parity.md`. Stage 18 must be complete. Resume an existing stage from its log.
 
-## Задача
+## Objective
 
-Проверь и доведи модуль до выпуска по зависимостям, безопасности, доступности и скорости.
-Не превращай установку темы в глобальное обновление библиотек CRM.
+Prepare the module for release by checking its dependencies, security, accessibility and performance.
+Keep the CRM's global libraries outside the theme installation process.
 
-## Выполни
+## Tasks
 
-1. Актуальность, лицензии и известные проблемы собственных Vue/Vite/UI/icon/font зависимостей по
-   официальным источникам. Обнови совместимые версии, зафиксируй lockfile, повтори сборку и
-   затронутые проверки, сохрани notices. Без слепого принудительного major upgrade ради npm audit.
-2. Карта глобальных библиотек хоста: jQuery, Bootstrap, Select2, jQuery UI и расширения. Опиши
-   возможную будущую миграцию и блокирующие API. Не включай её в lifecycle ModernUI; новые компоненты
-   не требуют второго глобального экземпляра этих библиотек.
-3. Все PHP actions/views: авторизация, администраторские права, принадлежность личных настроек,
-   CSRF на изменениях, валидация, ошибки без утечки секретов, параметры SQL, экранирование подписей,
-   отсутствие произвольного выполнения. Защиту загрузки логотипа/импорта и обхода путей проверь
-   отдельными запросами.
-4. Кеш конфигурации/меню при смене пользователя/роли/языка и обновлении прав. Пользователь A не
-   получает меню, данные или предпочтения B. Скрытые поля/модули не появляются через DOM, API
-   конфигурации, preview или импорт.
-5. Работа с текущим CSP хоста без ослабления защиты, без eval и CDN. Измерь bundle, число запросов,
-   время появления рабочего интерфейса и задержки переходов относительно вида без темы; установи
-   обоснованные бюджеты и исправь существенные регрессии. Замеры — в PACKAGE, не на watcher-сборке.
-6. 30–50 переходов между списками/карточками/настройками, открытие/закрытие модальных окон,
-   повторные AJAX-обновления: нет нарастающих подписок, запросов, узлов и заметного роста памяти.
-7. Клавиатура: порядок фокуса, Escape, dropdown, альтернативы drag/drop, сохранение и отмена.
-   Contrast, aria/labels, reduced motion, 200% zoom, RU/EN/DE, ширины 1440/1024/768/412, отсутствие
-   недоступных кнопок.
-8. Нескачанный JS chunk/CSS, 403/500 конфигурации, повреждённые настройки, отсутствие необязательного
-   адаптера, истёкшая сессия: стандартный интерфейс, восстановление и администраторские настройки
-   остаются достижимыми.
-9. Словари RU/EN/DE: ключи, параметры, plural forms, locale UI-библиотеки, отсутствие непереведённых
-   собственных строк, английский fallback, кеш между пользователями, полный немецкий текст и выход
-   за границы кнопок.
-10. Окружение разработки: подключённые каталоги read-only в каждом namespace PHP-FPM (`task crm:status`),
-    dev server (если есть) не выставлен наружу, сборка и watcher не пишут вне репозитория темы,
-    dev-настройки не попали в ZIP, `crm:link`/`crm:unlink` повторяемы, `git status` CRM не меняется.
-11. Пересобери ZIP и выполни затронутые сценарии в PACKAGE на обоих стендах. Запиши реальные
-    показатели и ограничения, отделяя проблемы ModernUI от дефектов хоста.
-12. После исправлений повтори визуальные проверки этапа 18. Контраст, обновление UI-библиотеки
-    или уменьшение bundle не разрешают молча заменить шрифт/палитру/геометрию. Нужные изменения
-    доступности локализуй и зафиксируй согласно `visual-parity.md`. При проверке памяти включи
-    новый цикл список → overlay → edit → related → закрытие → Back/Forward.
-13. Проверяй минимум Chromium, Firefox и WebKit на чистом стенде; запиши реальные версии,
-    поддерживаемый диапазон и различия. Недоступный обязательный браузер — непройденная
-    проверка, а не «совместим». Принятые снимки не обновляй автоматически после dependency update.
+1. Check official sources for current versions, licenses and known issues in the module's Vue, Vite,
+   UI, icon and font dependencies. Update compatible versions, pin the lockfile, rebuild, rerun
+   affected checks and retain license notices. Do not force a major upgrade solely to clear npm audit.
+2. Map the host's global libraries, including jQuery, Bootstrap, Select2, jQuery UI and their
+   extensions. Describe a possible future migration and the APIs that block it. Keep that migration
+   outside the ModernUI lifecycle. New components must work without second global instances.
+3. Review all PHP actions/views for authorization, administrator privileges, ownership of personal
+   settings, CSRF protection on changes, validation, errors that preserve confidentiality,
+   parameterized SQL, label escaping and protection against arbitrary code execution. Use separate
+   requests to verify logo upload, import and path traversal protections.
+4. Check configuration/menu caching across users, roles and languages and after permissions change.
+   User A must receive only their own menu, data and preferences. Keep hidden fields/modules out
+   of the DOM, configuration API, preview and import.
+5. Work within the host's current CSP, without weakening it, using eval or relying on a CDN.
+   Measure bundle size, request count, time until the interface is usable and navigation delays
+   relative to the view without the theme. Set justified budgets and address material regressions.
+   Take these measurements in PACKAGE mode, outside watcher builds.
+6. Run 30–50 transitions between lists, records and settings, opening/closing modals and repeating
+   AJAX refreshes. Check for accumulating subscriptions, requests, DOM nodes and noticeable memory
+   growth.
+7. Verify keyboard focus order, Escape, dropdowns, alternatives to drag and drop, save and cancel.
+   Check contrast, ARIA/labels, reduced motion, 200% zoom, RU/EN/DE, widths of 1440/1024/768/412,
+   and reachability of every button.
+8. Check recovery when a JS chunk or CSS fails to load, configuration returns 403/500, settings are
+   corrupt, an optional adapter is absent or the session expires. The standard interface, recovery
+   and administrative settings must still be reachable.
+9. Verify RU/EN/DE dictionary keys, parameters, plural forms, the UI library's locale, translation
+   coverage of module strings, the English fallback and caching between users. Check full German
+   strings for overflow in buttons.
+10. Verify read-only mounts in each PHP-FPM namespace (`task crm:status`). A development server,
+    if used, must not be exposed externally. The build and watcher write only inside the theme
+    repository, development settings stay outside the ZIP, `crm:link`/`crm:unlink` can be repeated,
+    and the CRM's `git status` stays clean of theme changes.
+11. Rebuild the ZIP and run the affected PACKAGE scenarios on both environment types. Record actual
+    measurements and limitations, distinguishing ModernUI issues from host defects.
+12. After the fixes, repeat the stage 18 visual checks. A contrast fix, UI library update or bundle
+    reduction does not authorize a silent change of font, palette or geometry. Scope necessary
+    accessibility changes locally and record them under `visual-parity.md`. Include the new memory
+    test cycle: list → overlay → edit → related data → close → Back/Forward.
+13. Test at least Chromium, Firefox and WebKit on the clean instance. Record actual versions, the
+    supported range and differences. Record a required but unavailable browser as an outstanding
+    check. Do not automatically refresh accepted screenshots after a dependency update.
 
-## Готовность
+## Completion criteria
 
-- Нет известных неисправленных проблем модуля, позволяющих обойти права/CSRF или выполнить код через
-  настройки, импорт и загрузки.
-- Нет требования заменить глобальные зависимости CRM или ослабить её защиту.
-- Ресурсы, доступность, повторные переходы и восстановление реально проверены.
-- dependencies.md и verification.md отражают фактическую сборку.
-- Три языка проверены по `I18N.md`; невмешательство DEV и чистота PACKAGE подтверждены.
-- Принятый на этапе 18 внешний вид сохранён; новые отклонения имеют доказательства и решение.
+- No known, unresolved module issue allows a permissions or CSRF bypass or code execution through
+  settings, imports or uploads.
+- The module works with the CRM's global dependencies and security protections in place.
+- Actual checks cover resources, accessibility, repeated transitions and recovery.
+- dependencies.md and verification.md describe the build actually tested.
+- Verify all three languages against `I18N.md`, confirm DEV isolation and check PACKAGE contents.
+- Preserve the appearance accepted in stage 18. Any new deviation has evidence and a recorded decision.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап. Последняя строка:
-«ModernUI 19: ЗАВЕРШЁН» либо «ModernUI 19: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 19: COMPLETE” or
+“ModernUI 19: INCOMPLETE — run this prompt again”.

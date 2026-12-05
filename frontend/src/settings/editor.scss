@@ -1206,7 +1206,7 @@ body:has(#modernui-preferences-page) .module-action-content h4.module-title {
     margin-right: 4px;
     padding: 0 6px;
     border-radius: tok(radius-sm);
-    color: #ffffff;
+    color: tok(on-accent);
     font-weight: 600;
   }
 
@@ -1439,7 +1439,7 @@ body:has(#modernui-preferences-page) .module-action-content h4.module-title {
     height: 16px;
     border-radius: 3px;
     background: tok(primary-check);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   .mu-preview__check--off {
@@ -1806,7 +1806,7 @@ body:has(#modernui-preferences-page) .module-action-content h4.module-title {
   // The "Add modules to …" panel of "Personalize": 1 px #dee2e6, radius 4, a soft shadow.
   .mu-picker {
     overflow: hidden;
-    border: 1px solid #dee2e6;
+    border: 1px solid light-dark(#dee2e6, tok(border));
     border-radius: tok(radius-sm);
     background: tok(surface);
     box-shadow: 0 0 10px #eeeeee;
@@ -2368,4 +2368,20 @@ body:has(#modernui-preferences-page) .module-action-content h4.module-title {
 // The page in the frame of the settings: below the fixed bar (100 px) and the header of the page (44 px).
 #mu-overlay-root {
   --mu-font-cloud: #{$font-cloud};
+}
+
+.mu-editor, .mu-preview__frame {
+  @include scheme-colors;
+}
+
+
+.mu-preview__frame[data-mu-preview-palette] { color: tok(text); }
+.mu-preview__frame[data-mu-preview-palette='light'] {
+  color-scheme: light;
+  --mu-check-mark: initial;
+  --mu-check-dash: initial;
+}
+.mu-preview__frame[data-mu-preview-palette='dark'] {
+  color-scheme: dark;
+  @include dark-check-glyphs;
 }

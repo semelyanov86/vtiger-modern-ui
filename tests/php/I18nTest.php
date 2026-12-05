@@ -1,7 +1,7 @@
 <?php
 /*
- * Dictionaries of the PHP side (docs/I18N.md): same keys and placeholders in en_us, ru_ru and de_de, no empty
- * texts, German and Russian really translated, every key used by the templates and views exists, texts shared
+ * Dictionaries of the PHP side (docs/I18N.md): same keys and placeholders in all five languages, no empty
+ * texts, translations checked in every language, every key used by the templates and views exists, texts shared
  * with the Vue dictionaries are identical.
  */
 
@@ -20,10 +20,10 @@ function mu_placeholders($text) {
 
 $GLOBALS['mu_i18n_modules'] = array('ModernUI', 'Settings/ModernUI');
 
-test('i18n: en_us, ru_ru and de_de have the same keys and placeholders, no empty texts', function () {
+test('i18n: all supported languages have the same keys and placeholders, no empty texts', function () {
 	foreach ($GLOBALS['mu_i18n_modules'] as $module) {
 		$english = mu_dictionary('en_us', $module);
-		foreach (array('ru_ru', 'de_de') as $language) {
+		foreach (array_diff(ModernUI_Locale_Model::$supported, array('en_us')) as $language) {
 			$other = mu_dictionary($language, $module);
 			assert_same(array(), array_values(array_diff(array_keys($english), array_keys($other))), "{$language}/{$module}: missing keys");
 			assert_same(array(), array_values(array_diff(array_keys($other), array_keys($english))), "{$language}/{$module}: extra keys");
@@ -35,12 +35,15 @@ test('i18n: en_us, ru_ru and de_de have the same keys and placeholders, no empty
 	}
 });
 
-test('i18n: German and Russian texts differ from English except the declared names', function () {
+test('i18n: translations differ from English except the declared names', function () {
 	$fixture = json_decode(file_get_contents(MU_REPO . '/tests/fixtures/shared-messages.json'), true);
-	$same = $fixture['sameInAllLanguages']['php'];
 	foreach ($GLOBALS['mu_i18n_modules'] as $module) {
 		$english = mu_dictionary('en_us', $module);
-		foreach (array('ru_ru', 'de_de') as $language) {
+		foreach (array_diff(ModernUI_Locale_Model::$supported, array('en_us')) as $language) {
+			$same = $fixture['sameInAllLanguages']['php'];
+			if ($language === 'es_mx' || $language === 'es_es') {
+				$same = array_merge($same, $fixture['sameInSpanish']['php']);
+			}
 			foreach (mu_dictionary($language, $module) as $key => $text) {
 				if (in_array("{$module}.{$key}", $same, true)) {
 					continue;
@@ -93,15 +96,14 @@ test('i18n: keys used by the templates and the views exist in the dictionaries',
 			assert_true(isset($dictionaries[$module]['LBL_RESULT_' . strtoupper($code)]), "{$view}: result {$code}");
 		}
 	}
-	foreach (array('auto', 'ru-RU', 'en-US', 'de-DE') as $locale) {
+	foreach (ModernUI_Locale_Model::choices() as $locale) {
 		assert_true(isset($dictionaries['ModernUI']["LBL_LOCALE_{$locale}"]), "locale {$locale}");
 	}
 });
 
 test('i18n: texts shared with the Vue dictionaries are identical in every language', function () {
 	$fixture = json_decode(file_get_contents(MU_REPO . '/tests/fixtures/shared-messages.json'), true);
-	$languages = array('en_us' => 'en-US', 'ru_ru' => 'ru-RU', 'de_de' => 'de-DE');
-	foreach ($languages as $language => $locale) {
+	foreach (ModernUI_Locale_Model::$supported as $locale => $language) {
 		$vue = json_decode(file_get_contents(MU_REPO . "/frontend/src/i18n/locales/{$locale}.json"), true);
 		foreach ($fixture['pairs'] as $pair) {
 			$node = $vue;

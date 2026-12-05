@@ -1,50 +1,48 @@
-# ModernUI 08 — Остальные экраны и сторонние модули
+# ModernUI 08 — Other screens and third-party modules
 
-Рабочий каталог: корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`,
-`docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, compatibility.md и сценарии.
-Список модулей dev-стенда и обязательная матрица — в `PRIVATE.md`.
-Предусловие: этап 07 завершён. Если этап уже начат, продолжи по журналу.
+Working directory: the root of this repository. Read `PRIVATE.md` (if present), `AGENTS.md`,
+`docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, compatibility.md and the scenarios.
+The development instance's module list and required matrix are in `PRIVATE.md`.
+Prerequisite: stage 07 is complete. If this stage has already started, resume from the journal.
 
-## Задача
+## Task
 
-Закрой интерфейсные пробелы за пределами стандартных списков/форм и проверь расширения. Основной
-пакет остаётся переносимым; адаптация под конкретную CRM не становится его обязательной зависимостью.
+Close interface gaps beyond standard lists and forms, and test extensions. The base package must
+remain portable. An adaptation for a particular CRM must remain optional.
 
-## Выполни
+## Steps
 
-1. Штатные Dashboard/Home, Calendar/Events/Tasks, Reports, Documents, настройки пользователей/ролей/
-   полей/workflow и прочие используемые экраны из матрицы. Безопасное оформление с сохранением
-   сложных виджетов и функций.
-2. Модальные окна, popup выбора, загрузка/экспорт, редакторы, печать, drag/drop календаря, настройки
-   диаграмм. Тема не меняет содержимое PDF/экспорта. Публичные веб-формы, портал, мобильные
-   приложения, установщик и страница входа не получают случайно стили аутентифицированного интерфейса.
-3. Реестр адаптеров с проверкой наличия/версии/DOM-возможностей. Адаптер не загружается без своего
-   модуля. Файлы расширений не переписываются. Отсутствие класса/таблицы/поля даёт штатный экран,
-   а не ошибку.
-4. На dev-стенде проверь включённые сторонние расширения (VTExperts, ITS4You, CRMTiger, SalesPlatform и
-   др.) и собственные критические модули из обязательной матрицы `PRIVATE.md`: заказы, документы и
-   PDF, подпись, связанные блоки и прочее. Выключенные модули не включай.
-5. Собственный код адаптеров к распространённым публичным расширениям может входить в пакет, если не
-   содержит их коммерческих исходников и не требует их установки. Особенности конкретной CRM (её
-   поля, роли, бизнес-таблицы, собственные модули) — только в отдельном опциональном профиле/пакете,
-   который описывается в `PRIVATE.md` и не попадает в базовый ZIP и публичные документы.
-6. Для каждого экрана зафиксируй: полный новый вид, совместимое оформление или стандартный вид с
-   рабочей навигацией. Основные штатные экраны и обязательные сценарии dev-стенда нельзя массово
-   исключить ради зелёного отчёта.
-7. Тестовый неизвестный custom module на чистом стенде: установка/отключение/удаление после ModernUI.
-   Он доступен по правам; меню обновляется.
-8. Итерации — в DEV на dev-стенде. Пересобери ZIP и проверь оба стенда в PACKAGE без необязательных
-   адаптеров и с ними. Обнови compatibility.md конкретными версиями публичных расширений, сценариями
-   и результатами; результаты по собственным модулям конкретной CRM — в `PRIVATE.md`.
-9. Собственные тексты/диалоги адаптеров — на RU/EN/DE. Переводы полей и названий модулей берутся
-   из CRM; языковые файлы в репозиторий CRM не добавляются. `task privacy`.
+1. Cover the native Dashboard/Home, Calendar/Events/Tasks, Reports, Documents, user/role/field/workflow
+   settings and other screens used in the matrix. Preserve complex widgets and their behavior when styling them.
+2. Check modals, selection popups, upload/export, editors, printing, calendar drag and drop and chart settings.
+   The theme must preserve the contents of PDFs and exports. Styles for the authenticated interface must not
+   leak into public web forms, the portal, mobile applications, the installer or the login page.
+3. Provide an adapter registry that checks for module presence, version and DOM capabilities. An adapter
+   loads only when its module is installed. Leave extension files intact. A missing class, table or field
+   must lead to the standard screen without an error.
+4. On the development instance, check enabled third-party extensions (VTExperts, ITS4You, CRMTiger,
+   SalesPlatform, etc.) and critical custom modules from the required matrix in `PRIVATE.md`, including
+   orders, documents and PDFs, signatures and related blocks. Leave disabled modules disabled.
+5. Original adapter code for widely used public extensions may ship in the package if it contains no
+   commercial source code from those extensions and does not require their installation. Keep a particular
+   CRM's fields, roles, business tables and custom modules in a separate optional profile/package,
+   documented in `PRIVATE.md` and excluded from the base ZIP and public documents.
+6. Record the outcome for each screen: full new view, compatible styling, or standard view with working
+   navigation. Keep primary native screens and required development scenarios in the matrix even if they fail.
+7. On the clean instance, install, disable and uninstall an unfamiliar test module after installing
+   ModernUI. Check that it is accessible according to permissions and that the menu updates.
+8. Iterate in DEV on the development instance. Rebuild the ZIP and test both instances in PACKAGE,
+   with and without optional adapters. Update compatibility.md with exact public extension versions,
+   scenarios and results. Keep findings about custom modules specific to a particular CRM in `PRIVATE.md`.
+9. Provide RU/EN/DE for the adapters' own text and dialogs. Obtain field and module names from the CRM.
+   Do not add language files to the CRM repository. Run `task privacy`.
 
-## Готовность
+## Acceptance criteria
 
-- Основные рабочие экраны образуют согласованный интерфейс без потери действий.
-- Обязательная матрица dev-стенда проверена; чужой код и специфичные для конкретной CRM зависимости
-  не попали в универсальный пакет и публичные файлы.
-- Неизвестный модуль и отсутствующий адаптер обрабатываются без ошибок.
-- Все ограничения перечислены точно, без обещания совместимости с любым неизвестным кодом.
+- Primary workflows present a consistent interface and retain their actions.
+- The required development matrix has been checked. Third-party source code and CRM-specific dependencies
+  are absent from the universal package and public files.
+- The unfamiliar module and a missing adapter are handled without errors.
+- State all limitations precisely. Do not promise compatibility with arbitrary unknown code.
 
-Заверши по `docs/COMMON.md`. Последняя строка: ModernUI 08: ЗАВЕРШЁН либо НЕ ЗАВЕРШЁН.
+Finish as described in `docs/COMMON.md`. Final line: ModernUI 08: COMPLETE or INCOMPLETE.

@@ -2,7 +2,7 @@
  * Locales of the theme (docs/I18N.md). The same table exists in PHP (ModernUI_Locale_Model); both are checked
  * against tests/fixtures/locale-map.json.
  */
-export const THEME_LOCALES = ['ru-RU', 'en-US', 'de-DE'] as const
+export const THEME_LOCALES = ['ru-RU', 'en-US', 'de-DE', 'es-MX', 'es-ES'] as const
 export type ThemeLocale = (typeof THEME_LOCALES)[number]
 export const FALLBACK_LOCALE: ThemeLocale = 'en-US'
 
@@ -16,6 +16,8 @@ const ALIASES: ReadonlyMap<string, ThemeLocale> = new Map<string, ThemeLocale>([
   ['en', 'en-US'],
   ['de_de', 'de-DE'],
   ['de', 'de-DE'],
+  ['es_mx', 'es-MX'],
+  ['es_es', 'es-ES'],
 ])
 
 export function isThemeLocale(value: unknown): value is ThemeLocale {

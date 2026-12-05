@@ -1,56 +1,25 @@
-# Страницы авторизации
+# Authentication pages
 
-Дополнение к этапу 16, по запросу пользователя от 2026-11-10. Отдельная кнопка администратора
-«Применить страницы входа» в «Настройки → ModernUI → Обслуживание» устанавливает оформление
-входа, восстановления и смены пароля по ссылке. Действует для всех посетителей, независимо от
-пилота и личных настроек. Это согласованное исключение из запрета изменений ядра; обычный импорт
-или обновление ZIP страницы входа не переключает.
+This addition to stage 16 was requested on 2026-11-10. The administrator action “Apply sign-in pages” under Settings → ModernUI → Service applies the theme to sign-in, password recovery and password changes made through an emailed link. It applies to all visitors, regardless of pilot membership or personal preferences. This is an explicitly agreed exception to the rule against core changes. Ordinary ZIP imports and updates leave the choice of sign-in pages to the administrator.
 
-## Настройки и поведение
+## Settings and behavior
 
-- Логотип: отдельная загрузка ModernUI → логотип организации → стандартный Vtiger, если нет файла.
-  Загрузка уже доступна в «Оформлении»: PNG/JPEG/GIF, до 512 КБ; сервер проверяет, перекодирует
-  и уменьшает до 600×200, достаточно для изображения высотой 40 CSS px. Логотип документов не меняется.
-- «Показывать надпись» и текст RU/EN/DE в «Оформлении» управляют общей надписью над формой и
-  под логотипом шапки. По умолчанию выключена. Текст публичный, HTML запрещён. Известная старая
-  надпись непосредственно в ссылке логотипа скрывается только при работающей оболочке ModernUI.
-- Язык: выбор посетителя (сохраняется в сессии, включая ошибки форм) → общий язык темы → язык CRM → английский. Шрифты и собственный
-  рисованный SVG-фон находятся в ZIP, внешних ресурсов нет. Форма работает без JavaScript.
-- Вход и восстановление используют штатные действия Vtiger: имя пользователя/пароль,
-  имя пользователя/почта, затем штатная ссылка из письма. Подтверждение пароля проверяется в
-  браузере и штатным сервером. Неподключённых способов социального входа и регистрации нет.
-- Размеры: логотип 40 px, вход 300 px, восстановление 510 px, поля и кнопки 38 px; Poppins 16 px,
-  кириллица Arial/Arimo. Дополнительное поле почты обусловлено штатным восстановлением Open Source.
+- Logo precedence is the separate ModernUI upload, the organization logo, then the stock Vtiger logo if neither file exists. Appearance already accepts PNG/JPEG/GIF uploads up to 512 KB. The server verifies, re-encodes and resizes the image to fit 600×200, sufficient for a display height of 40 CSS px. Document branding is independent.
+- “Show the notice beside the logo” and the RU/EN/DE text in Appearance control the shared caption above the form and below the header logo. It defaults to off. The text is public and must be plain text. A known legacy caption inside the logo link is hidden only while the ModernUI shell is running.
+- Language precedence is the visitor’s choice (retained in the session, including after form errors), the global theme language, the CRM language, then English. The ZIP contains the fonts and the module’s own illustrated SVG background. The form works without JavaScript or external assets.
+- Sign-in and recovery use Vtiger’s native actions. Sign in with a username and password. To recover access, enter the username and email address and follow the native link from the message. Both the browser and the native server validate password confirmation. The pages expose only connected sign-in and registration methods.
+- Sizes are 40 px for the logo, 300 px for the sign-in form, 510 px for recovery and 38 px for fields and buttons. Text uses Poppins at 16 px, with Arial/Arimo for Cyrillic. Open Source’s native recovery process requires the extra email field.
 
-## Установка и возврат
+## Applying and reverting the change
 
-`AuthInstaller` меняет только `layouts/v7/modules/Users/Login.tpl` и
-`layouts/v7/modules/Users/ForgotPassword.tpl`. Обёртка загружает собственные шаблоны ModernUI,
-сохраняя исходное содержимое как fallback. При безопасном режиме, выключенном/отсутствующем
-модуле, недоступных настройках или сборке показывается исходная страница.
+`AuthInstaller` modifies only `layouts/v7/modules/Users/Login.tpl` and `layouts/v7/modules/Users/ForgotPassword.tpl`. Its wrapper loads the module’s own templates and keeps the original contents as the fallback. The original page is displayed in safe mode, when the module is disabled or missing, or when its settings or build are unavailable.
 
-Оригиналы, права и SHA-256 записываются до изменения в `test/modernui-auth/state.php`
-(каталог 0700, файл 0600, PHP `exit` перед содержимым). Блокировка сериализует нажатия;
-каждый файл заменяется атомарным rename. Исходники чужой CRM не входят в ZIP.
-Повторное применение ничего не меняет, частичную установку можно завершить или отменить.
+Before changing either file, the installer records the originals, permissions and SHA-256 hashes in `test/modernui-auth/state.php` (directory mode 0700, file mode 0600, with PHP `exit` before the contents). A lock serializes concurrent button presses. Each replacement uses an atomic rename. CRM source files from the target installation are excluded from the ZIP. Reapplying is idempotent. A partial installation can be completed or rolled back.
 
-«Вернуть исходные страницы» восстанавливает файлы побайтно и удаляет резервную копию.
-Удаление модуля также сначала возвращает шаблоны. Отключение модуля использует fallback.
-Если файлы изменены другим расширением/администратором или резервная копия повреждена,
-операция останавливается без перезаписи. Сохранить изменённые шаблоны и копию, согласовать
-расхождения с администратором; не удалять копию ради снятия блокировки. Перед обновлением
-ядра вернуть исходные страницы, после обновления применить оформление заново.
+“Restore original pages” restores the files byte for byte and removes the backup. Uninstalling the module also restores its templates first. Disabling it uses the fallback. If another extension or administrator changed the files, or the backup is damaged, the operation stops without overwriting them. Preserve the changed templates and the backup, then reconcile the differences with the administrator. Do not delete the backup to clear a block. Restore the original pages before upgrading the core and reapply the theme afterward.
 
-Установке нужны права PHP на запись в каталоги этих двух шаблонов и `test/`. Других каталогов
-ядра эта функция не меняет. Кнопки — POST с CSRF, доступны только администратору; пути запроса
-не принимаются. Порядок DEV/PACKAGE прежний: импорт ZIP после unlink, проверка, возврат link.
+PHP needs write access to the directories containing those two templates and to `test/`. This feature modifies no other core directories. The actions require an administrator and use CSRF-protected POST requests. They do not accept paths from the request. The standard DEV/PACKAGE order applies: unlink, import the ZIP, verify, then link again.
 
-## Проверка
+## Verification
 
-`task test:auth-pages` (`MU_E2E_TARGET=dev|c81|c85`) сохраняет и восстанавливает общие настройки
-и состояние шаблонов. Проверяет настоящий вход, неверный пароль, восстановление без JS,
-загрузку/смену логотипа, условную надпись, RU/EN/DE, пять ширин, безопасный режим,
-установку/возврат, CSRF и права. `MU_AUTH_SHOTS_DIR` включает снимки (на dev — приватный каталог).
-`MU_AUTH_MAIL_URL` включает только на чистом стенде полный путь через его почтовую ловушку:
-отправка письма, ссылка, подтверждение пароля и свежий вход; исходный пароль синтетического
-пользователя сохраняется. Письмо этого сценария удаляется из ловушки.
+`task test:auth-pages` (`MU_E2E_TARGET=dev|c81|c85`) saves and restores global settings and template state. It tests actual sign-in, an incorrect password, recovery without JavaScript, uploading and changing the logo, the conditional caption, RU/EN/DE, five viewport widths, safe mode, applying and reverting, CSRF and permissions. `MU_AUTH_SHOTS_DIR` enables screenshots (use a private directory on the development instance). On a clean instance only, `MU_AUTH_MAIL_URL` enables the complete mail-catcher flow: send the message, follow its link, confirm the password and sign in again. Preserve the synthetic user’s original password and remove the scenario’s email from the catcher.

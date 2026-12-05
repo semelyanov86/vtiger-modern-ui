@@ -1,59 +1,59 @@
-# ModernUI 09 — Закреплённый эталон и доказательство новой компоновки
+# ModernUI 09 — Frozen reference and proof of the new layout
 
-Рабочий каталог — корень этого репозитория. Прочитай `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`,
+The working directory is the root of this repository. Read `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`,
 `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/ui-audit.md`, `docs/visual-parity.md`,
-`docs/design.md`, `docs/architecture.md`, `docs/compatibility.md` и `docs/verification.md`.
-Предусловие: реализованы этапы 01–08. Продолжай по журналу; выполняй только этап 09.
+`docs/design.md`, `docs/architecture.md`, `docs/compatibility.md` and `docs/verification.md`.
+Prerequisite: stages 01–08 have been implemented. Resume from the journal and work only on stage 09.
 
-## Результат
+## Deliverable
 
-Зафиксированный текущий облачный образец и небольшой работающий прототип, который доказывает,
-что требуемая компоновка достижима переносимым модулем без потери поведения Vtiger. Аудит
-`ui-audit.md` уже выполнен: дополни отсутствующие замеры и проверь рискованные механизмы,
-не трать этап на повторение общего исследования или переписывание всего frontend.
+A frozen sample of the current cloud interface and a small working prototype that proves a portable module
+can achieve the required layout while retaining Vtiger's behavior. The `ui-audit.md` audit is already complete.
+Fill gaps in the measurements and test the mechanisms that carry risk. Do not spend this stage repeating
+the general research or rewriting the entire frontend.
 
-## Выполни
+## Steps
 
-1. Подтверди `task crm:status`, активную тему/сборку в браузере и Git обоих проектов. Отсутствующие
-   после перезагрузки подключения восстанавливаются `task crm:link`; вид без загруженной темы
-   нельзя записывать как дефект оформления ModernUI. Сохрани исходные настройки.
-2. Прочитай skill Playwriter и осмотри живое облако в Chrome. По `visual-parity.md` §3–5 закрепи
-   набор V01–V12: состояния, снимки, измерения, язык, viewport, маски и приватный манифест с хэшами.
-   Обязательно: list, открытое меню, Summary, Details, edit/create, quick create, inventory,
-   общий каталог настроек и хотя бы одна вложенная настройка. Недоступные возможности явно отметь.
-3. Обнови целевые разделы `design.md`: реальные токены, композицию и состояния. Составь реестр
-   расхождений по ID с этапом исправления. Для каждого измерения укажи облачный элемент и метод.
-   Не переноси Inter, геометрию v7 или старую палитру в новый эталон только потому, что они уже в коде.
-4. Проверь по коду чистой 8.4 и dev-стенда точки интеграции: шапка/меню, фильтр списка, штатный
-   quick view/overlay, Detail/Edit, AJAX, модальные, делегированные события и teardown. Сопоставь
-   CSS reflow, адаптер исходных узлов и штатные механизмы загрузки. Зафиксируй выбранный вариант
-   в новом решении `architecture.md`; ограничения A2/A6 пересмотри по `visual-parity.md` §1.
-5. Реализуй узкий прототип на одном стандартном модуле (Accounts или Contacts): шапка без
-   постоянной глобальной полосы; список → настоящая карточка поверх списка → закрытие с
-   восстановлением фильтра/страницы/прокрутки; прямая ссылка на эту же запись. Затем настоящая
-   форма: штатная валидация, отмена и одно сохранение синтетической записи. Нужны рабочие
-   handlers, а не изображение подложки, iframe, статический HTML или второй CRUD.
-6. Прототип включай только в своей тестовой области/на поддержанном экране, с рабочим возвратом
-   в стандартный вид. Проверь двойное открытие, повторную AJAX-загрузку, Back/Forward, вложенный
-   popup, Escape/focus и аварийный отказ. На dev-стенде проверь сохранность действий расширений.
-   Перед записью соблюдай проверку интеграций из `PRIVATE.md`.
-7. Собери ZIP прототипа; воспроизведи короткий сценарий в PACKAGE на чистой 8.4 (оба PHP/пути)
-   и dev-стенде. Сравни запросы/значения с v7, хэши ядра и отсутствие дублирующихся обработчиков.
-   После PACKAGE верни DEV. Прототип должен стать основой последующих этапов, не отдельным демо.
-8. Введи пригодный для следующих сессий способ собирать пары и таблицу геометрии. Пока допустим
-   небольшой локальный инструмент/манифест, без доступа к облаку из CI. Измерь шум повторных снимков
-   эталона и назначь пороги для сопоставимых областей; проверь, что лишняя боковая панель их нарушает.
+1. Check `task crm:status`, the active theme/build in the browser and Git in both projects. Restore links
+   missing after a restart with `task crm:link`. A view without the theme loaded is not evidence of a ModernUI
+   styling defect. Save the original settings.
+2. Read the Playwriter skill and inspect the live cloud instance in Chrome. Following `visual-parity.md` §3–5,
+   freeze the V01–V12 set: states, screenshots, measurements, language, viewport, masks and a private manifest
+   with hashes. Include a list, an open menu, Summary, Details, edit/create, quick create, inventory, the
+   settings directory and at least one nested settings page. Explicitly mark unavailable features.
+3. Update the target sections in `design.md` with measured tokens, composition and states. Give each discrepancy
+   an ID and a stage responsible for fixing it. Identify the cloud element and method for each measurement.
+   Adopt Inter, v7 geometry or the old palette as the new reference only if the evidence supports it.
+4. Trace integration points in clean 8.4 and the development instance: header/menu, list filter, native
+   quick view/overlay, Detail/Edit, AJAX, modals, delegated events and teardown. Compare CSS reflow,
+   adapting the original nodes, and native loading mechanisms. Record the choice as a new decision in
+   `architecture.md`. Revisit constraints A2/A6 against `visual-parity.md` §1.
+5. Implement a narrow prototype on one standard module (Accounts or Contacts): a header without a permanent
+   global bar, list → real record above the list → close with filter/page/scroll position restored, and a
+   direct link to that same record. Then exercise a real form: native validation, Cancel and one save of a
+   synthetic record. Use working handlers. A background image, iframe, static HTML or second CRUD implementation
+   does not demonstrate this.
+6. Enable the prototype only within its test scope/on supported screens, with a working way back to the
+   standard view. Test opening twice, a second AJAX load, Back/Forward, a nested popup, Escape/focus and
+   safe fallback on failure. Verify that extension actions survive on the development instance. Before writing,
+   follow the integration checks described in `PRIVATE.md`.
+7. Build the prototype ZIP and repeat the short scenario in PACKAGE on clean 8.4 (both PHP versions/paths)
+   and on the development instance. Compare requests and values against v7, check core hashes and look for
+   duplicate handlers. Restore DEV after PACKAGE. Use the prototype as the foundation for the next stages.
+8. Provide a way for later sessions to collect screenshot pairs and a geometry table. A small local tool
+   or manifest is sufficient at this stage. Keep cloud access out of CI. Measure variation across repeated
+   reference screenshots and set thresholds for comparable regions. Verify that an extra sidebar exceeds them.
 
-## Готовность
+## Acceptance criteria
 
-- Образец доступен следующему агенту: файлы существуют, хэши проверены; нет смешения версий облака.
-- Для всех V01–V12 есть цель, свидетельство или честно названный пробел, владелец-этап и метод проверки.
-  Нельзя пропустить ключевые список/карточку/форму/настройки и объявить эталон достаточным.
-- Прототип доказал способ интеграции на обоих типах стендов; runtime и core не подменены.
-- Если обязательная облачная компоновка не достигнута, зафиксированы точный blocker и проверенные
-  альтернативы. Этап остаётся незавершённым; решение «оставим старую карточку» не принимается молча.
-- Архитектура, дизайн, V/F-результаты, приватные материалы и журнал согласованы, `task privacy` чист.
+- The next agent can access the reference: the files exist, hashes match and cloud versions have not been mixed.
+- Every V01–V12 item has a target, evidence or a clearly identified gap, a responsible stage and a verification
+  method. Cover the essential list, record, form and settings screens before calling the reference sufficient.
+- The prototype proves the integration works on both types of instance without replacing runtime or core.
+- If the required cloud layout is out of reach, record the exact blocker and the alternatives tested. Keep the
+  stage open. A decision to keep the old record view requires explicit agreement.
+- Architecture, design, V/F results, private evidence and the journal agree, and `task privacy` passes.
 
-Следующий этап не запускать. Заверши по `docs/COMMON.md`.
-Последняя строка: «ModernUI 09: ЗАВЕРШЁН» либо
-«ModernUI 09: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Do not start the next stage. Finish as described in `docs/COMMON.md`.
+Final line: “ModernUI 09: COMPLETE” or
+“ModernUI 09: INCOMPLETE — run this prompt again”.

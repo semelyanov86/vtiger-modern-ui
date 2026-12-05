@@ -1,0 +1,39 @@
+// Native v7 colours that sit inside a themed list, record, discussion or settings table.
+// Keep the light values of v7 and leave extension-owned row, cell and link colours in place.
+@use '../styles/tokens' as *;
+
+:root:not(.mu-off) {
+  // Scalar and uncoloured picklist values inherit v7's .fieldValue colour, even inside a themed row.
+  .listViewEntries .fieldValue,
+  .fieldValue .radio { color: light-dark(#222, tok(text-body)); }
+
+  // v7 uses !important for record references and inline blue for native discussion/empty-state actions.
+  .fieldValue .value a:not([style*='color']) { color: light-dark(#15c, tok(link)) !important; }
+  .commentContainer :is(.creatorName, a[style*='color: blue'], a[style*='color:blue']),
+  .emptyRecordsContent a { color: light-dark(blue, tok(link)) !important; }
+
+  .lineItemsTable a.fieldValue { color: light-dark(#222, tok(link)); }
+  .lineItemsTable .inventoryLineItemDetails { color: light-dark(#3498db, tok(link)); }
+
+  .commentContainer textarea.commentcontent {
+    background-color: light-dark(white, tok(surface));
+    color: tok(text-body);
+  }
+
+  // A related-list header covers a separate native white panel in both detail layouts.
+  .relatedContainer :is(.relatedContents, .relatedHeader),
+  .ModulemanagerSettings,
+  .summaryWidgetContainer .commentContainer,
+  .detailViewContainer .commentContainer :is(.commentTitle.row, .showcomments) {
+    background-color: light-dark(white, tok(surface));
+  }
+
+  .detailViewContainer .commentContainer .commentTitle.row { border-color: light-dark(#eee, tok(border)); }
+
+  // Native private comments have an inline yellow surface. Preserve their visible distinction in dark mode.
+  .commentContainer :is(.media, .singleComment, .commentDetails)[style*='#fff9ea'] {
+    background-color: light-dark(#fff9ea, tok(warning-soft)) !important;
+  }
+
+  .commentContainer .recordImage .name span { color: light-dark(white, tok(on-accent)); }
+}

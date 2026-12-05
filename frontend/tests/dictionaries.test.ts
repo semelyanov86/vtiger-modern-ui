@@ -5,10 +5,8 @@ import { editorMessages } from '../src/i18n/editor'
 import { THEME_LOCALES, type ThemeLocale } from '../src/i18n/locale'
 
 /** The dictionaries of the shell and of the editors: top-level keys never overlap (checked below). */
-const messages: Record<ThemeLocale, Record<string, unknown>> = {
-  'en-US': { ...baseMessages['en-US'], ...editorMessages['en-US'] },
-  'ru-RU': { ...baseMessages['ru-RU'], ...editorMessages['ru-RU'] },
-  'de-DE': { ...baseMessages['de-DE'], ...editorMessages['de-DE'] },
+function messages(locale: ThemeLocale): Record<string, unknown> {
+  return { ...baseMessages[locale], ...editorMessages[locale] }
 }
 
 function flatten(node: unknown, prefix = ''): Map<string, string> {
@@ -31,12 +29,12 @@ function placeholders(text: string): string[] {
   return [...new Set([...text.matchAll(/\{([a-zA-Z]+)\}/g)].map((match) => match[1] ?? ''))].sort()
 }
 
-const english = flatten(messages['en-US'])
+const english = flatten(messages('en-US'))
 
-describe('Vue dictionaries RU/EN/DE', () => {
+describe('Vue dictionaries for all supported locales', () => {
   it('have the same keys, placeholders and plural shape as en-US, without empty texts', () => {
     for (const locale of THEME_LOCALES) {
-      const dictionary = flatten(messages[locale])
+      const dictionary = flatten(messages(locale))
       expect([...dictionary.keys()].sort(), locale).toEqual([...english.keys()].sort())
       for (const [key, text] of dictionary) {
         const source = english.get(key) ?? ''
@@ -46,6 +44,12 @@ describe('Vue dictionaries RU/EN/DE', () => {
         const englishForms = source.split(' | ').length
         if (englishForms > 1) {
           const allowed = locale === 'ru-RU' ? [3, 4] : [englishForms]
+          if (locale === 'es-MX' || locale === 'es-ES') {
+            const englishBranches = source.split(' | ')
+            text.split(' | ').forEach((branch, index) => {
+              expect(placeholders(branch), `${locale} ${key} branch ${String(index)}`).toEqual(placeholders(englishBranches[index] ?? ''))
+            })
+          }
           expect(allowed, `${locale} ${key}: ${String(forms)} plural forms`).toContain(forms)
         } else {
           expect(forms, `${locale} ${key}`).toBe(1)
@@ -54,16 +58,19 @@ describe('Vue dictionaries RU/EN/DE', () => {
     }
   })
 
-  it('German and Russian are translations, not copies of English', () => {
-    const same = new Set(shared.sameInAllLanguages.vue)
-    for (const locale of ['de-DE', 'ru-RU'] as const) {
-      for (const [key, text] of flatten(messages[locale])) {
+  it('uses translated text or a declared shared name in every locale', () => {
+    for (const locale of THEME_LOCALES.filter((code) => code !== 'en-US')) {
+      const same = new Set(shared.sameInAllLanguages.vue)
+      if (locale === 'es-MX' || locale === 'es-ES') {
+        shared.sameInSpanish.vue.forEach((key) => same.add(key))
+      }
+      for (const [key, text] of flatten(messages(locale))) {
         if (!same.has(key)) {
           expect(text, `${locale} ${key}`).not.toBe(english.get(key))
         }
       }
     }
-    expect([...flatten(messages['de-DE']).values()].join(' ')).toMatch(/[äöüß]/)
+    expect([...flatten(messages('de-DE')).values()].join(' ')).toMatch(/[äöüß]/)
   })
 
   it('the editor dictionaries do not redefine keys of the shell', () => {
@@ -75,7 +82,7 @@ describe('Vue dictionaries RU/EN/DE', () => {
 
   it('contain no HTML (messages are rendered as text)', () => {
     for (const locale of THEME_LOCALES) {
-      for (const [key, text] of flatten(messages[locale])) {
+      for (const [key, text] of flatten(messages(locale))) {
         expect(text, `${locale} ${key}`).not.toMatch(/<[a-z/]/i)
       }
     }

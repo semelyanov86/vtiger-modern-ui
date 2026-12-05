@@ -21,6 +21,10 @@ test('locale: effective() order is personal, CRM language, common default, en-US
 test('locale: translate() uses the theme language, then English, then the key; fills {placeholders}', function () {
 	assert_same('Сохранить', ModernUI_Locale_Model::translate('LBL_SAVE', 'ModernUI', 'ru-RU'));
 	assert_same('Speichern', ModernUI_Locale_Model::translate('LBL_SAVE', 'ModernUI', 'de-DE'));
+	foreach (array('es-MX', 'es-ES') as $locale) {
+		assert_same('Guardar', ModernUI_Locale_Model::translate('LBL_SAVE', 'ModernUI', $locale));
+		assert_same('usuarios: 3, roles: 1', ModernUI_Locale_Model::translate('LBL_PILOT_COUNTS', 'Settings:ModernUI', $locale, array('users' => 3, 'roles' => 1)));
+	}
 	assert_same('Save', ModernUI_Locale_Model::translate('LBL_SAVE', 'ModernUI', 'xx-XX'));
 	assert_same('LBL_DOES_NOT_EXIST', ModernUI_Locale_Model::translate('LBL_DOES_NOT_EXIST', 'ModernUI', 'de-DE'));
 	assert_same('Benutzer: 3, Rollen: 1', ModernUI_Locale_Model::translate('LBL_PILOT_COUNTS', 'Settings:ModernUI', 'de-DE', array('users' => 3, 'roles' => 1)));

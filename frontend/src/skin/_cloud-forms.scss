@@ -12,7 +12,7 @@
   }
   .overlayEdit.mu-form-host form#EditView { flex: 1 1 auto; min-height: 0; }
   .mu-form-host {
-    background: #f6f7f8;
+    background: tok(surface-block);
 
     .editViewHeader,
     .overlayHeader {
@@ -67,7 +67,7 @@
       padding: 0 !important;
       margin: 0 !important;
       overflow: hidden !important;
-      background: #f6f7f8;
+      background: tok(surface-block);
     }
 
     .editViewContents {
@@ -136,7 +136,7 @@
     padding: 16px 24px;
     overflow: auto;
     border-right: 1px solid tok(divider);
-    background: #f6f7f8;
+    background: tok(surface-block);
   }
 
   .mu-form-sections {
@@ -155,7 +155,7 @@
       font: inherit;
       overflow-wrap: anywhere;
       &:hover { background: tok(surface-subtle); }
-      &.active { color: tok(text); background: #e7f1ff; border-left-color: tok(primary); }
+      &.active { color: tok(text); background: tok(primary-soft); border-left-color: tok(primary); }
       &:focus-visible { outline: 2px solid tok(primary-strong); outline-offset: -2px; }
     }
   }
@@ -226,7 +226,7 @@
     .modal-header { height: 68px; min-height: 68px; padding: 16px 24px; border-radius: 12px 12px 0 0; }
     .modal-header h4 { display: flex; align-items: center; gap: 12px; font-size: fs(16.25); line-height: 20px; margin: 0; }
     .mu-form-module-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; height: 36px; border-radius: 50%; background: tok(primary); }
-    .mu-form-module-icon .mu-module-icon { color: #fff; }
+    .mu-form-module-icon .mu-module-icon { color: tok(on-accent); }
     .quickCreateContent { margin-top: 0 !important; }
     .modal-footer .btn { font-size: fs(13); font-weight: 400; line-height: 20px; }
     .modal-footer .btn strong { font-weight: inherit; }
@@ -257,7 +257,7 @@
       padding: 16px 24px;
       border: 0;
       border-radius: 0;
-      background: #f6f7f8;
+      background: tok(surface-block);
       box-shadow: none;
       > .row { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
       .col-sm-4 { flex: 0 1 200px; width: auto; padding: 0; }
@@ -271,14 +271,14 @@
   .mu-cloud-form #lineItemTab {
     min-width: 800px;
     background: tok(surface);
-    th { padding: 16px 12px; background: #fafbfc; font-weight: 500; }
+    th { padding: 16px 12px; background: tok(surface-badge); font-weight: 500; }
     td { padding: 12px; }
   }
   .mu-cloud-form #lineItemResult {
     border: 0;
     td { border: 0; padding: 6px 12px; vertical-align: middle; }
     td:last-child { width: 158px; min-width: 158px; }
-    td:last-child > div:not(.hide) { float: none !important; min-height: 38px; padding: 8px 12px; border: 1px solid tok(divider); border-radius: 4px; background: #fafbfc; text-align: right; }
+    td:last-child > div:not(.hide) { float: none !important; min-height: 38px; padding: 8px 12px; border: 1px solid tok(divider); border-radius: 4px; background: tok(surface-badge); text-align: right; }
     strong { font-weight: 400; }
   }
   .mu-cloud-form .popover {

@@ -1,23 +1,27 @@
 # CLAUDE.md
 
-Правила работы над этим проектом описаны в `AGENTS.md` — он общий для всех ИИ-агентов
-(Claude Code, Codex, Cursor). Правьте только его, чтобы не расходились две копии.
-Частная информация (стенды, доступы, запреты) — в `PRIVATE.md`, он не в git и подключается,
-только если есть локально.
+`AGENTS.md` contains the project rules shared by all AI agents (Claude Code, Codex and Cursor).
+Edit that file to keep a single authoritative copy. `PRIVATE.md` holds private environment details,
+access information and restrictions. It is excluded from Git and included only when present locally.
 
 @AGENTS.md
 @PRIVATE.md
 
 ---
 
-## Кратко, если нет времени читать
+## Quick reference
 
-Это **ModernUI** — публичный репозиторий модуля нового интерфейса для Vtiger 8.4.
+**ModernUI** is the public repository for the new interface module for Vtiger 8.4.
 
-1. **План и журнал — `docs/PLAN.md`**: прочитать в начале сессии, в конце — обезличенная запись в «Журнал»
-   и статус этапа. Общие требования — `docs/COMMON.md`, задание этапа — `docs/prompts/NN-*.md`.
-2. **Проверка правок — dev-стенд из `.env`**: `task crm:link` подключает `src/` read-only,
-   `task crm:status` показывает состояние. Править только здесь, не внутри CRM.
-3. **Платформа модуля** — Vtiger 8.4, PHP 8.1–8.5; без патчей ядра; тексты темы на RU/EN/DE.
-4. **Ничего частного в git**: подробности — в `PRIVATE.md`, перед завершением и коммитом — `task privacy`.
-5. Коммит и пуш — только по просьбе. Общение — по-русски, код и комментарии — по-английски.
+1. **Plan and log.** Read `docs/PLAN.md` at the start of the session. At the end, add an anonymized
+   log entry and update the stage status. Shared requirements are in `docs/COMMON.md`. The stage
+   assignment is in `docs/prompts/NN-*.md`.
+2. **Verify changes on the development instance** configured in `.env`. `task crm:link` mounts
+   `src/` read-only and `task crm:status` reports its state. Edit the files in this repository,
+   outside the CRM installation.
+3. **Module platform.** Target Vtiger 8.4 and PHP 8.1–8.5, preserve core files and provide theme
+   text in RU/EN/DE.
+4. **Keep private details out of Git.** Store them in `PRIVATE.md`. Run `task privacy` before ending
+   a session and before committing.
+5. Commit and push only at the user's request. Project conversations are in Russian. Write code
+   and comments in English.

@@ -1,53 +1,53 @@
-# ModernUI 14 — Создание, редактирование и товарные позиции
+# ModernUI 14 — Create, edit and inventory line items
 
-Рабочий каталог — корень репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`,
-`docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`,
-design.md, architecture.md, compatibility.md и прототип этапа 09.
-Предусловие: этап 13 завершён. Если этап начат — продолжай по журналу.
+Work from the repository root. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`,
+`docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`, design.md,
+architecture.md, compatibility.md and the stage 09 prototype. Stage 13 must be complete.
+Resume an existing stage from its log.
 
-## Задача
+## Objective
 
-Реализуй V07–V08: облачную композицию настоящих форм создания, редактирования и быстрого
-создания, включая inventory. Сохранение и расчёты выполняет существующая CRM.
+Implement V07–V08, the cloud layout for real create, edit and quick-create forms, including
+inventory. The existing CRM performs saves and calculations.
 
-## Выполни
+## Tasks
 
-1. Сверь с облаком Edit/Create/Quick Create, reference picker, ошибки и нижние действия.
-   Повтори большую оболочку формы, заголовок, контекстный список секций, поля/карточки на
-   светлой поверхности, две колонки и закреплённое основное действие справа. Для Quick Create
-   используй именно его референс; не растягивай любую короткую форму до размера полной.
-2. Используй реальную форму CRM с сохранением ID/name, CSRF, uitype, required, disabled,
-   зависимостей и обработчиков. Обёртки/адаптеры только по доказанному в 09 контракту.
-   Не сериализуй форму заново через общий API и не переписывай вычисления/валидацию.
-3. Все типы полей: текст/textarea, дата/время, числа/валюта, checkbox, select/multiselect,
-   владелец, relation picker, загрузка файла, rich text; поля расширений из матрицы. Popup,
-   Select2 и календарь не обрезаются, находятся над нужным окном, корректно закрываются.
-4. Ошибка обязательного/условного поля показывает понятное сообщение и переводит к секции
-   с ошибкой; скрытые поля не становятся видимыми через поиск. Save pending, двойной клик,
-   серверная ошибка, отмена, переход с несохранёнными изменениями и повторная отправка не
-   теряют введённые значения и не создают дубль. Фокус возвращается в карточку/список.
-5. Inventory: товары/услуги, добавление/удаление/перестановка строк, количество, цена,
-   скидки, налоги, доставка, валюта, итоги. Сравни исходные значения, запрос и сохранённый
-   результат с v7; проверь расчёты минимум на двух строках с разными налогами/скидками.
-   Длинную таблицу допускается прокручивать внутри области; footer не закрывает итог/ошибку.
-6. Создание из списка, Edit из карточки, duplicate, quick create и прямая ссылка Edit:
-   успешное сохранение открывает ожидаемый результат, отмена возвращает правильный контекст.
-   Не переопределяй специальный сценарий модуля универсальным редиректом.
-7. Синтетические CRUD-сценарии типового модуля, inventory и custom module с динамическими
-   полями/расширениями; права admin/restricted. Перед записью проверь изоляцию интеграций
-   по PRIVATE. При необходимости облачных данных используй только синтетические записи.
-8. RU/EN/DE, клавиатура, zoom, все ширины, затем парные снимки V07–V08. Тесты проверяют
-   реальное поведение и данные, а не прежние координаты или порядок визуальных обёрток v7.
-   PACKAGE на обоих стендах, возврат DEV, документация, журнал и privacy.
+1. Compare Edit/Create/Quick Create, reference pickers, errors and bottom actions with the cloud
+   reference. Reproduce the large form shell, heading, contextual section list, fields/cards on a
+   light surface, two columns and the pinned primary action on the right. Use the Quick Create
+   reference for short forms and keep their intended dimensions.
+2. Use the real CRM form and preserve ID/name, CSRF, uitype, required and disabled states,
+   dependencies and handlers. Use wrappers/adapters only within the contract proven in stage 09.
+   Do not serialize the form again through a generic API or reimplement calculations or validation.
+3. Cover text/textarea, date/time, number/currency, checkbox, select/multiselect, owner, relation
+   picker, file upload, rich text and extension fields in the matrix. Popups, Select2 controls and
+   the calendar must appear above the correct window, remain unclipped and close correctly.
+4. A required or conditional field error must explain the problem and take the user to the affected
+   section. Keep hidden fields out of search results. Check a pending save, double click, server
+   error, cancellation, navigation with unsaved changes and resubmission. Preserve entered values
+   and prevent duplicates. Return focus to the record or list.
+5. For inventory, check products/services, adding/removing/reordering rows, quantity, price,
+   discounts, taxes, shipping, currency and totals. Compare initial values, the request and the
+   saved result with v7. Verify calculations on at least two rows with different taxes/discounts.
+   Long tables may scroll within their area. The footer must leave totals and errors visible.
+6. Cover creating from a list, Edit from a record, Duplicate, Quick Create and a direct Edit URL.
+   Saving must open the expected result and cancelling must return to the correct context.
+   Preserve each module's specific flow instead of applying a universal redirect.
+7. Run synthetic CRUD scenarios for a standard module, inventory and a custom module with dynamic
+   fields/extensions, using administrator and restricted roles. Before writing data, verify
+   integration isolation as described in PRIVATE. Use only synthetic records if cloud data is needed.
+8. Cover RU/EN/DE, the keyboard, zoom and all widths, then collect V07–V08 screenshot pairs.
+   Test real behavior and data rather than legacy v7 coordinates or wrapper order. Verify PACKAGE
+   on both environment types, return to DEV, update the documentation and log, and check privacy.
 
-## Готовность
+## Completion criteria
 
-- Create/Edit/Quick Create имеют проверенную облачную геометрию; старая форма внутри новой
-  рамки без изменения её композиции не засчитывается.
-- Поля, ошибки, отмена, сохранение, динамические зависимости и inventory не регрессировали;
-  расчёты подтверждены сохранёнными значениями и сопоставлением с v7.
-- V07–V08/F закрыты без P0/P1, на узких экранах все действия достижимы.
+- Create/Edit/Quick Create match the measured cloud geometry. Applying a new frame around the
+  original form layout is insufficient.
+- Fields, errors, cancelling, saving, dynamic dependencies and inventory continue to work.
+  Confirm calculations using the saved values and the comparison with v7.
+- Complete V07–V08/F with no open P0/P1 issues. All actions are reachable on narrow screens.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап.
-Последняя строка: «ModernUI 14: ЗАВЕРШЁН» либо
-«ModernUI 14: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 14: COMPLETE” or
+“ModernUI 14: INCOMPLETE — run this prompt again”.

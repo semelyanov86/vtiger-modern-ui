@@ -26,6 +26,7 @@ export const SECTION_KEYS: Readonly<Record<DraftSection, readonly string[]>> = {
     'theme.allowOptOut',
   ],
   appearance: [
+    'appearance.darkPrimaryColor', 'appearance.darkBackground', 'appearance.darkSurface',
     'appearance.primaryColor', 'appearance.background', 'appearance.surface', 'appearance.density', 'appearance.fontScale',
     'appearance.font', 'branding.logo', 'branding.title', 'branding.noticeEnabled', 'branding.notice', 'locale.default',
     'layout.listSearch',

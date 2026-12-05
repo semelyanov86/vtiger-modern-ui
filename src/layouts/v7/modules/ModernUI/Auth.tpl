@@ -52,7 +52,7 @@
 		</p>
 		{if $MU_AUTH.mode neq 'change'}
 			<nav class="mu-auth__languages" aria-label="{$MU_AUTH.text.language|escape}">
-				{foreach key=AUTH_LOCALE item=AUTH_LABEL from=['ru-RU' => 'Русский', 'en-US' => 'English', 'de-DE' => 'Deutsch']}
+				{foreach key=AUTH_LOCALE item=AUTH_LABEL from=$MU_AUTH.languages}
 					<a href="index.php?module=Users&amp;view=Login&amp;authlang={$AUTH_LOCALE|escape}{if $MU_AUTH.mode eq 'recovery'}&amp;screen=recovery{/if}" lang="{$AUTH_LOCALE|escape}" {if $MU_AUTH.locale eq $AUTH_LOCALE}aria-current="true"{/if}>{$AUTH_LABEL|escape}</a>
 				{/foreach}
 			</nav>

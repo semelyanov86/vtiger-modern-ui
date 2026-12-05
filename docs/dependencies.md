@@ -1,270 +1,278 @@
-# Зависимости ModernUI
+# ModernUI dependencies
 
-Этап 01, 2026-11-01. Выбор и обоснование; версии закрепляются точно (без `^`/`~`) в
-`frontend/package.json` и `frontend/package-lock.json` на этапе 02. Этап 09 пересматривает список,
-лицензии и уязвимости.
+Stage 01, 2026-11-01. Selection and rationale. Stage 02 pins exact versions (without `^`/`~`) in
+`frontend/package.json` and `frontend/package-lock.json`. Stage 09 revisits the list, licenses and vulnerabilities.
 
-## 1. Правила
+## 1. Rules
 
-- В ZIP попадает только production-сборка; npm, Node и Vite нужны разработчику. Никаких CDN и
-  внешних запросов во время работы.
-- Лицензии зависимостей, попавших в сборку, — MIT/ISC/Apache-2.0/OFL-1.1; тексты лицензий собираются в
-  `layouts/v7/modules/ModernUI/resources/dist/THIRD_PARTY_LICENSES.txt` (генерируется при сборке).
-- Коммерческие и «source-available» пакеты запрещены (в том числе облачный `app.css` Vtiger).
-- Глобальные библиотеки хоста (jQuery 2.2.4, Bootstrap 3.4.1 + TODC, Select2 3.4.8, jQuery UI 1.12,
-  bootbox, qtip, CKEditor v7) не заменяются, не обновляются и не дублируются. Свой Vue — внутри
-  бандла, `window.Vue` не создаётся и не используется (на некоторых страницах расширений уже есть
-  глобальный Vue 2).
-- Скрипты установки пакетов не выполняются (`npm ci --ignore-scripts`), кроме явно разрешённых
-  в документе.
+- Ship only the production build in the ZIP. Developers need npm, Node and Vite. The module runs without
+  a CDN or external requests.
+- Bundled dependencies use MIT/ISC/Apache-2.0/OFL-1.1 licenses. The build collects their texts in
+  `layouts/v7/modules/ModernUI/resources/dist/THIRD_PARTY_LICENSES.txt`.
+- Commercial and source-available packages are prohibited, including Vtiger's cloud `app.css`.
+- Leave the host's global libraries in place: jQuery 2.2.4, Bootstrap 3.4.1 + TODC, Select2 3.4.8, jQuery UI 1.12,
+  bootbox, qtip and the v7 layout's CKEditor. Do not upgrade, replace or duplicate them. ModernUI bundles its
+  own Vue and neither creates nor uses `window.Vue`. Some extensions already expose a global Vue 2.
+- Disable package installation scripts (`npm ci --ignore-scripts`), except for any explicitly authorized in this document.
 
-## 2. Библиотека компонентов: Reka UI + собственный набор `Mu*`
+## 2. Component library: Reka UI and the module's own `Mu*` components
 
-Решение: **Reka UI 2.11.0** (headless, MIT) — поведение, клавиатура и ARIA; внешний вид — собственный
-небольшой набор компонентов `Mu*` в px по токенам `design.md`. План Б — Element Plus 2.14.7.
+Decision: **Reka UI 2.11.0** (headless, MIT) supplies behavior, keyboard support and ARIA. A small set of
+custom `Mu*` components uses px and the design tokens from `design.md`. The fallback is Element Plus 2.14.7.
 
-### 2.1. Как проверялось
+### 2.1. Test method
 
-Стенд в отдельном каталоге (вне репозитория): Vite 8.3.5 production-сборки каждого кандидата с одним
-набором компонентов (Button, Input, Select с фильтром, Checkbox, Radio, Switch, Tabs, Dialog,
-DropdownMenu, Tooltip, Popover, InputNumber, Slider, ColorPicker, Toast, Form с валидацией,
-переупорядочиваемый список); страницы «чистая», «с CSS v7» (реальные файлы dev-стенда в порядке
-`Header.tpl` + jQuery 2.2.4, Bootstrap 3.4.1 JS, Select2 3.4.8) и «с CSS v7 и HEADERCSS расширений»;
-headless Chromium 1243 (Playwright 1.63.0); 29 точек замера вычисленных стилей, включая оверлеи в
-`body`; обратный тест — стили элементов хоста (`.btn`, `.form-control`, `label`, `table.table`,
-`.modal`, `.dropdown-menu`, `body`, `h1–h3`, `a`) до и после подключения библиотеки.
+In a separate directory outside the repository, each candidate received a Vite 8.3.5 production build
+with the same components: Button, Input, filterable Select, Checkbox, Radio, Switch, Tabs, Dialog,
+DropdownMenu, Tooltip, Popover, InputNumber, Slider, ColorPicker, Toast, a validated Form and a reorderable
+list. The test pages were a clean page, a page with v7 CSS (actual development-instance files in
+`Header.tpl` order, plus jQuery 2.2.4, Bootstrap 3.4.1 JS and Select2 3.4.8), and one with both v7 CSS
+and extension HEADERCSS. Headless Chromium 1243 (Playwright 1.63.0) measured 29 computed-style checkpoints,
+including overlays in `body`. The reverse test compared host styles (`.btn`, `.form-control`, `label`,
+`table.table`, `.modal`, `.dropdown-menu`, `body`, `h1–h3` and `a`) before and after loading each library.
 
-### 2.2. Сравнение (2026-11-01)
+### 2.2. Comparison (2026-11-01)
 
 | | Reka UI | Element Plus | Naive UI | PrimeVue |
 |---|---|---|---|---|
-| Версия (дата) | 2.11.0 (2026-10-05) | 2.14.7 (2026-09-30) | 2.45.3 (2026-08-27) | 5.0.4 (2026-10-22); v4: 4.5.5 (2026-04-08, последняя) |
-| Лицензия (файл в tarball) | MIT | MIT | MIT | **5.x — PrimeUI License** (коммерческая, ключ, запрет редистрибуции для разработки); 4.5.5 — MIT, ветка заморожена |
-| CSS | нет (свой) | обычный CSS по компонентам, 122 переменные `--el-*` на `:root` | CSS-in-JS в начало `<head>`, глобальное `body{font-size:14px;font-family:…;line-height:1.6}` | CSS-in-JS в конец `<head>`, `*{box-sizing}` |
-| Единицы | px (свои) | px | px | **rem** (428 токенов): при `html{font-size:10px}` Bootstrap 3 всё сжимается на 37,5 % |
-| Влияние CSS v7 на компоненты (29 точек) | **0** | 11, до 23 % (шрифт, `label`); 3 правила → 0 | 5, до 16 %; 3 правила → 0 | 28, до 38 %; после замены rem на px остаётся 17 |
-| Влияние библиотеки на хост | 0 | 0 | 0 при порядке по умолчанию; меняет шрифт **всей** страницы, если её стили окажутся после CSS хоста | 0 |
-| Клавиатура/ARIA | лучшее: Select (`aria-activedescendant`), Dialog (ловушка фокуса, возврат), Menu, Tabs (roving, Home/End), Tooltip по фокусу | хорошо; у Tabs нет Home/End, Tooltip не по фокусу | слабо: у Tabs нет ролей и фокуса, у меню нет ARIA, у диалога нет имени | хорошо; фильтр Select с клавиатуры не сработал |
-| RU/DE | своих строк почти нет — все тексты наши | `ru`/`de` есть, но 41/54 строк aria остались английскими | почти полные | внешний `primelocale` |
-| JS gzip сверх Vue (Vue 24,1 КБ) | **+86,8 КБ** (вместе с DnD 14,4 КБ), CSS 1,8 КБ | +116,6 КБ + CSS 18,2 КБ | +156,0 КБ | +124,1 КБ |
+| Version (date) | 2.11.0 (2026-10-05) | 2.14.7 (2026-09-30) | 2.45.3 (2026-08-27) | 5.0.4 (2026-10-22); v4: 4.5.5 (2026-04-08, last release) |
+| License (file in tarball) | MIT | MIT | MIT | **5.x: PrimeUI License** (commercial, requires a key, prohibits redistribution for development); 4.5.5: MIT, branch frozen |
+| CSS | None (custom styles) | Ordinary component CSS, 122 `--el-*` variables on `:root` | CSS-in-JS at start of `<head>`, global `body{font-size:14px;font-family:…;line-height:1.6}` | CSS-in-JS at end of `<head>`, `*{box-sizing}` |
+| Units | px (custom) | px | px | **rem** (428 tokens): Bootstrap 3's `html{font-size:10px}` shrinks everything by 37.5% |
+| Effect of v7 CSS on components (29 checkpoints) | **0** | 11, up to 23% (font, `label`); 3 rules → 0 | 5, up to 16%; 3 rules → 0 | 28, up to 38%; 17 remain after replacing rem with px |
+| Effect of library on host | 0 | 0 | 0 with default order; changes the font of the **whole** page if its styles follow host CSS | 0 |
+| Keyboard/ARIA | Best: Select (`aria-activedescendant`), Dialog (focus trap and return), Menu, Tabs (roving focus, Home/End), Tooltip on focus | Good; Tabs lacks Home/End, Tooltip does not open on focus | Weak: Tabs lacks roles and focus, menus lack ARIA, dialog lacks a name | Good; keyboard filtering in Select did not work |
+| RU/DE | Almost no built-in strings; we own all text | `ru`/`de` provided, but 41/54 ARIA strings remained English | Nearly complete | External `primelocale` |
+| JS gzip above Vue (Vue 24.1 KB) | **+86.8 KB** (includes 14.4 KB DnD), 1.8 KB CSS | +116.6 KB + 18.2 KB CSS | +156.0 KB | +124.1 KB |
 
-Исключены также: Vuetify 4.3.1 (глобальный reset в `@layer`, все стили в слоях — проигрывают CSS v7;
-rem; нужен `v-app`), Quasar 2.35.2 (глобальные `html,body`, это фреймворк, а не библиотека для чужой
-страницы), Ant Design Vue 4.2.6 (нет релизов около двух лет).
+Also ruled out: Vuetify 4.3.1 (global reset in `@layer`, v7 CSS wins over its layered styles, rem,
+requires `v-app`), Quasar 2.35.2 (global `html,body`, a framework for a whole page), and Ant Design Vue
+4.2.6 (no release for about two years at the time).
 
-### 2.3. Почему Reka UI
+### 2.3. Why Reka UI
 
-1. Изоляция без борьбы со специфичностью: 0 расхождений с CSS v7, 0 влияния на хост, 0 совпадений классов.
-   Полные типы TypeScript (`dist/index.d.ts`) — подходит для строгого режима (§5).
-2. Лучшая доступность среди кандидатов — проверено одинаково на чистой странице и на странице хоста.
-3. Вид облачного Vtiger задаётся нашими токенами, а не перекраской чужой темы.
-4. Все строки интерфейса — в наших словарях RU/EN/DE (`vue-i18n`), без смешения со словарями
-   библиотеки, где остаются английские строки.
-5. Наименьший размер.
+1. Isolation with no specificity workarounds: 0 differences under v7 CSS, 0 effects on the host, 0
+   class-name collisions. Full TypeScript definitions (`dist/index.d.ts`) support strict mode (§5).
+2. Best accessibility among the candidates, tested identically on the clean and host pages.
+3. Our own tokens define the Vtiger Cloud appearance directly.
+4. Our RU/EN/DE dictionaries (`vue-i18n`) own every interface string, avoiding partially translated library dictionaries.
+5. Smallest size.
 
-Источники: <https://reka-ui.com>, <https://github.com/unovue/reka-ui>,
-<https://reka-ui.com/docs/overview/accessibility> (WAI-ARIA Authoring Practices; подписи — за разработчиком).
+Sources: <https://reka-ui.com>, <https://github.com/unovue/reka-ui>,
+<https://reka-ui.com/docs/overview/accessibility> (WAI-ARIA Authoring Practices; the developer supplies labels).
 
-### 2.4. Риски и меры
+### 2.4. Risks and mitigations
 
-| Риск | Мера |
+| Risk | Mitigation |
 |---|---|
-| компоненты нужно оформить самим (≈ 15–20) | набор `Mu*` в `frontend/src/components/`, CSS ≈ 7 КБ по прототипу; визуальные тесты этапа 05 |
-| молодой API `Form`/`Field` (появились в 2.11.0), частые релизы | точная версия; валидация — своя тонкая обёртка, без нативной валидации (её тексты на языке браузера) |
-| порталы в `<body>` вне `.mu-root` | `to="#mu-overlay-root"` у всех `*Portal` (контейнер с классом `mu-root`) |
-| модальные слои Reka ставят `body { pointer-events: none; overflow: hidden }` | для меню и выпадающих в шапке — `:modal="false"`; модальность — только у своих диалогов |
-| Tooltip закрывается при прокрутке страницы | учитывать в e2e-тестах; критичный текст не только в подсказке |
-| Bootstrap-модалка v7 перехватывает фокус у любого оверлея (`enforceFocus`, проверено на всех кандидатах) | адаптер: оверлей, открытый из модалки, телепортируется внутрь её `.modal-content`; если это невозможно — на время открытия снимается `focusin` модалки и восстанавливается при закрытии |
-| skin v7 содержит глобальное `*:focus, *:active { outline: none }` | фокус-кольца темы — `box-shadow` на `:focus-visible`, не `outline` |
-| `@layer` проигрывает CSS v7 полностью (проверено: цвет основной кнопки `#fff → #333`, кольцо фокуса исчезло) | стили темы и компонентов без cascade layers (`architecture.md` §9) |
+| About 15–20 components need custom styling | `Mu*` in `frontend/src/components/`, about 7 KB CSS in the prototype; stage 05 visual tests |
+| New `Form`/`Field` API (introduced in 2.11.0) and frequent releases | Pin the version; use a small custom validation wrapper. Native validation uses the browser's language. |
+| Portals in `<body>` outside `.mu-root` | Set `to="#mu-overlay-root"` on every `*Portal` (container has class `mu-root`). |
+| Reka modal layers set `body { pointer-events: none; overflow: hidden }` | Set `:modal="false"` for menus and header dropdowns. Use modality only for our own dialogs. |
+| Tooltip closes on page scroll | Account for it in e2e tests; present critical text outside the tooltip too. |
+| A v7 Bootstrap modal takes focus from any overlay (`enforceFocus`, checked with all candidates) | The adapter teleports an overlay opened from a modal into that modal's `.modal-content`. If that is impossible, detach its `focusin` handler for the lifetime of the overlay and restore it on close. |
+| v7 skin has global `*:focus, *:active { outline: none }` | Use `box-shadow` on `:focus-visible` for the theme's focus rings, in place of `outline`. |
+| `@layer` loses to v7 CSS throughout (primary-button color `#fff → #333`, focus ring disappeared in the test) | Keep theme and component styles outside cascade layers (`architecture.md` §9). |
 
-### 2.5. План Б: Element Plus 2.14.7
+### 2.5. Fallback: Element Plus 2.14.7
 
-Если собственный набор окажется слишком дорогим на этапе 05: стили по компонентам
-(`element-plus/es/components/*/style/css`), `ElConfigProvider` с `locale` и `z-index`, три правила
-против влияния v7, `default-first-option` у Select, дополнить английские aria-строки ru/de своими.
-Цена: +30 КБ JS, +18 КБ CSS, 122 глобальные переменные `--el-*`, перекраска под облако.
+If maintaining custom components proves too expensive at stage 05, use per-component styles
+(`element-plus/es/components/*/style/css`), `ElConfigProvider` with `locale` and `z-index`, three rules
+to counter v7 styles and `default-first-option` on Select. Supply local RU/DE replacements for the
+remaining English ARIA strings. Cost: +30 KB JS, +18 KB CSS, 122 global `--el-*` variables and custom
+styling to match the cloud.
 
-## 3. Список зависимостей
+## 3. Dependencies
 
-Этап 10 (2026-11-07) добавил `@fontsource/poppins` 5.3.0 и `@fontsource/arimo` 5.3.0 (OFL-1.1, опубликованы 2026-07-19, без
-зависимостей и install-скриптов; `npm install --save-exact --ignore-scripts`); их LICENSE попадают в `THIRD_PARTY_LICENSES.txt`
-(`extraPackages` плагина сборки), тест пакета проверяет обе записи. В ZIP — только 8 woff2 (Poppins 4 × ≈8 КБ, Arimo 4 × 7–20 КБ).
+Stage 10 (2026-11-07) added `@fontsource/poppins` 5.3.0 and `@fontsource/arimo` 5.3.0 (OFL-1.1, published
+2026-07-19, no dependencies or install scripts; `npm install --save-exact --ignore-scripts`). The build plugin's
+`extraPackages` includes their LICENSE files in `THIRD_PARTY_LICENSES.txt`. The package test checks both entries.
+Only eight woff2 files ship in the ZIP (Poppins 4 × ≈8 KB, Arimo 4 × 7–20 KB).
 
-Состояние этапа 02 (2026-11-01): версии ниже закреплены точно в `frontend/package.json`, дерево — в
-`frontend/package-lock.json`; установка — `npm ci --ignore-scripts` (`task fe:install`). Ещё **не
-установлен** (появится с использующим его кодом): `axe-core` (проверки доступности, этап 19). Этап 05 (2026-11-04)
-установил `vue-draggable-plus` 0.6.1 и `sortablejs` 1.15.7 (MIT; в lockfile три пакета вместе с `@types/sortablejs`
-1.15.8 — только типы) — они попадают только в chunk `editor` страниц модуля, shell их не загружает. Добавлены: `@types/node` 24.19.2 (типы конфигурации
-сборки, тестов и e2e). `THIRD_PARTY_LICENSES.txt` генерирует плагин сборки по модулям chunk'ов
-(+ шрифт и пакет `vue`, чей код приходит через `@vue/*`); лицензия вне списка MIT/ISC/Apache-2.0/OFL-1.1/
-BSD-2/3-Clause или пакет без файла лицензии останавливает сборку. В сборку этапа 02 входят: `vue`/`@vue/*`
-3.5.44, `vue-i18n`/`@intlify/*` 11.4.x, `reka-ui` 2.11.0 (+ `@floating-ui/*`, `@vueuse/*`, `aria-hidden`,
-`defu`), `@lucide/vue` 1.66.0, `@fontsource-variable/inter` 5.3.0 (подмножества latin, latin-ext, cyrillic,
-cyrillic-ext). Lint PHP 8.1 — `php:8.1-cli@sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087`
-(PHP 8.1.34). ESLint 10 читает `eslint.config.ts` встроенным в Node 24 удалением типов
-(`--flag unstable_native_nodejs_ts_config`), без `jiti`.
+At stage 02 (2026-11-01), exact versions were pinned in `frontend/package.json` and the tree in
+`frontend/package-lock.json`. Installation used `npm ci --ignore-scripts` (`task fe:install`). At that point
+`axe-core` was **not yet installed**: it would be added with the accessibility checks in stage 19.
+Stage 05 (2026-11-04) installed `vue-draggable-plus` 0.6.1 and `sortablejs` 1.15.7 (MIT; three packages
+in the lockfile including types-only `@types/sortablejs` 1.15.8). Only module pages load these in the
+`editor` chunk. The shell does not load them. `@types/node` 24.19.2 supplies types for build, test
+and e2e configuration. A build plugin generates `THIRD_PARTY_LICENSES.txt` from modules in the chunks,
+plus the font and the `vue` package whose code comes through `@vue/*`. The build stops if a license
+is missing or outside MIT/ISC/Apache-2.0/OFL-1.1/BSD-2/3-Clause. Stage 02 shipped `vue`/`@vue/*` 3.5.44,
+`vue-i18n`/`@intlify/*` 11.4.x, `reka-ui` 2.11.0 (+ `@floating-ui/*`, `@vueuse/*`, `aria-hidden` and
+`defu`), `@lucide/vue` 1.66.0 and `@fontsource-variable/inter` 5.3.0 (latin, latin-ext, cyrillic and
+cyrillic-ext subsets). PHP 8.1 lint used `php:8.1-cli@sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087`
+(PHP 8.1.34). ESLint 10 reads `eslint.config.ts` using Node 24's built-in type stripping
+(`--flag unstable_native_nodejs_ts_config`), without `jiti`.
 
-### 3.1. Попадают в сборку
+### 3.1. Shipped in the build
 
-| Пакет | Версия | Лицензия | Назначение |
+| Package | Version | License | Purpose |
 |---|---|---|---|
-| `vue` | 3.5.45 | MIT | рантайм островов |
-| `reka-ui` | 2.11.0 | MIT | поведение компонентов; транзитивно `@floating-ui/vue` 2.0.1, `@internationalized/date`, `@internationalized/number`, `@vueuse/core` (MIT, через lockfile) |
-| `vue-i18n` | 11.4.18 | MIT | переводы; runtime-only, сообщения прекомпилированы (+16,6 КБ gzip с тремя локалями) |
-| `vue-draggable-plus` + `sortablejs` | 0.6.1 + 1.15.7 | MIT | перетаскивание в редакторе меню (только мышь/касание; клавиатура — кнопками и `Alt+↑/↓`); установлены на этапе 05, chunk `editor` |
-| `@fontsource/poppins` | 5.3.0 | OFL-1.1 | шрифт облачного вида (этап 10, `design.md` §13.4): только начертания облака 400/600, подмножества latin (ä ö ü ß) и latin-ext; официальные файлы Google Fonts / Indian Type Foundry в упаковке Fontsource |
-| `@fontsource/arimo` | 5.3.0 | OFL-1.1 | закреплённая кириллица облачного вида: метрически совместим с Arial (облако рисует кириллицу Arial); подключается только при отсутствии системного Arial (`local()` первым), начертания 400/700, подмножества cyrillic и cyrillic-ext |
-| `@fontsource/open-sans` | 5.3.0 | OFL-1.1 | шрифт системных настроек (этап 15, `design.md` §13.11): облако рисует настройки (layout v8) Open Sans в одном начертании Regular; в пакете — 400 normal, подмножества latin, latin-ext, cyrillic, cyrillic-ext (4 woff2, ~63 КБ), браузер загружает их только на страницах настроек; официальные файлы Google Fonts в упаковке Fontsource, опубликованы 2026-07-19 |
-| `@fontsource-variable/inter` | 5.3.0 | OFL-1.1 | шрифт настройки `appearance.font = inter` (до 0.8.0 — по умолчанию); браузер загружает его только при этом выборе |
-| `@lucide/vue` | 1.69.0 | ISC | значки групп меню и элементов темы (tree-shaking, только разрешённый набор) |
+| `vue` | 3.5.45 | MIT | Runtime for islands |
+| `reka-ui` | 2.11.0 | MIT | Component behavior; transitive dependencies include `@floating-ui/vue` 2.0.1, `@internationalized/date`, `@internationalized/number` and `@vueuse/core` (MIT, via the lockfile) |
+| `vue-i18n` | 11.4.18 | MIT | Runtime-only translations with precompiled messages (+16.6 KB gzip for three locales) |
+| `vue-draggable-plus` + `sortablejs` | 0.6.1 + 1.15.7 | MIT | Dragging in the menu editor for mouse/touch; keyboard users have buttons and `Alt+↑/↓`. Added in stage 05 to the `editor` chunk. |
+| `@fontsource/poppins` | 5.3.0 | OFL-1.1 | Cloud-view font (stage 10, `design.md` §13.4): cloud weights 400/600, latin (ä ö ü ß) and latin-ext. Official Google Fonts / Indian Type Foundry files packaged by Fontsource. |
+| `@fontsource/arimo` | 5.3.0 | OFL-1.1 | Pinned Cyrillic font for the cloud view, metrically compatible with Arial (the cloud renders Cyrillic in Arial). Loaded only when system Arial is unavailable (`local()` first), weights 400/700, cyrillic and cyrillic-ext. |
+| `@fontsource/open-sans` | 5.3.0 | OFL-1.1 | System settings font (stage 15, `design.md` §13.11). Cloud settings (v8 layout) use Open Sans Regular. The package contains 400 normal, latin, latin-ext, cyrillic and cyrillic-ext (4 woff2, ~63 KB). The browser loads it only on settings pages. Official Google Fonts files packaged by Fontsource, published 2026-07-19. |
+| `@fontsource-variable/inter` | 5.3.0 | OFL-1.1 | The `appearance.font = inter` option (default before 0.8.0). The browser loads it only when selected. |
+| `@lucide/vue` | 1.69.0 | ISC | Menu group and theme icons (tree shaking, allowlisted subset only) |
 
-### 3.2. Только для разработки
+### 3.2. Development only
 
-| Пакет | Версия | Лицензия | Назначение |
+| Package | Version | License | Purpose |
 |---|---|---|---|
-| `vite` | 8.3.6 | MIT | сборка (Rolldown); цель CSS — браузеры с `:has()` (§8) |
-| `@vitejs/plugin-vue` | 6.0.10 | MIT | SFC |
-| `@intlify/unplugin-vue-i18n` | 11.2.8 | MIT | прекомпиляция словарей |
-| `typescript` | 6.0.3 | Apache-2.0 | строгая типизация (§5); 7.x (нативный компилятор) не берётся: `typescript-eslint` 8.72.1 требует `typescript >=4.8.4 <6.1.0`, совместимость `vue-tsc` с 7.x не подтверждена |
-| `vue-tsc` | 3.3.14 | MIT | проверка типов SFC (`typescript >=5.0.0`) |
-| `@vue/tsconfig` | 0.9.1 | MIT | базовый `tsconfig` для Vue |
-| `eslint` | 10.14.0 | MIT | линтер |
-| `typescript-eslint` | 8.72.1 | MIT | правила `strictTypeChecked` + `stylisticTypeChecked` |
-| `eslint-plugin-vue` | 10.12.0 | MIT | правила SFC (`flat/recommended`) |
-| `@vue/eslint-config-typescript` | 14.9.0 | MIT | связка Vue + typescript-eslint |
-| `sass-embedded` | 1.107.1 | MIT | SCSS для skin |
-| `postcss` / `postcss-selector-parser` | 8.5.32 / 7.1.7 | MIT | компиляция структурных условий skin с сохранением специфичности; этап 20 закрепляет уже установленные транзитивные версии как прямые dev-зависимости; в JS продукта не входят |
-| `vitest` | 5.1.0 | MIT | unit-тесты (локали, слияние настроек на клиенте, адаптеры) |
-| `happy-dom` | 21.0.4 | MIT | DOM для unit-тестов runtime островов (`// @vitest-environment happy-dom`, этап 04); в сборку не попадает |
-| `@playwright/test` / `playwright` | 1.63.0 | Apache-2.0 | e2e; 1.63.0 использует Chromium build 1243 (1.64.x требует 1248) |
-| `axe-core` | 4.14.0 | MPL-2.0 (только тесты, в ZIP не попадает) | проверки доступности в e2e (`quality`, этап 19) |
-| `minimatch` (override) | 11.0.5 | BlueOak-1.0.0 (только инструменты) | транзитивная зависимость ESLint и typescript-eslint; `overrides` закрывает GHSA-g3hv-75wg-m249 (§7) |
+| `vite` | 8.3.6 | MIT | Build (Rolldown), CSS target: browsers supporting `:has()` (§8) |
+| `@vitejs/plugin-vue` | 6.0.10 | MIT | SFCs |
+| `@intlify/unplugin-vue-i18n` | 11.2.8 | MIT | Dictionary precompilation |
+| `typescript` | 6.0.3 | Apache-2.0 | Strict typing (§5). `typescript-eslint` 8.72.1 requires `typescript >=4.8.4 <6.1.0`, and `vue-tsc` compatibility with the 7.x native compiler was unconfirmed. |
+| `vue-tsc` | 3.3.14 | MIT | SFC type checking (`typescript >=5.0.0`) |
+| `@vue/tsconfig` | 0.9.1 | MIT | Base Vue `tsconfig` |
+| `eslint` | 10.14.0 | MIT | Linter |
+| `typescript-eslint` | 8.72.1 | MIT | `strictTypeChecked` and `stylisticTypeChecked` rules |
+| `eslint-plugin-vue` | 10.12.0 | MIT | SFC rules (`flat/recommended`) |
+| `@vue/eslint-config-typescript` | 14.9.0 | MIT | Vue and typescript-eslint integration |
+| `sass-embedded` | 1.107.1 | MIT | SCSS for the skin |
+| `postcss` / `postcss-selector-parser` | 8.5.32 / 7.1.7 | MIT | Compile structural skin conditions while preserving specificity. Stage 20 pins the installed transitive versions as direct development dependencies. Excluded from product JS. |
+| `vitest` | 5.1.0 | MIT | Unit tests for locales, client-side settings merge and adapters |
+| `happy-dom` | 21.0.4 | MIT | DOM for island runtime tests (`// @vitest-environment happy-dom`, stage 04); excluded from the build |
+| `@playwright/test` / `playwright` | 1.63.0 | Apache-2.0 | e2e: 1.63.0 uses Chromium build 1243 (1.64.x requires 1248) |
+| `axe-core` | 4.14.0 | MPL-2.0 (tests only, excluded from the ZIP) | e2e accessibility checks (`quality`, stage 19) |
+| `minimatch` (override) | 11.0.5 at stage 19; 11.0.10 in the contributor update below | BlueOak-1.0.0 (tooling only) | Transitive dependency of ESLint and typescript-eslint. The stage 19 `overrides` entry addressed GHSA-g3hv-75wg-m249 (§7). |
 
-PHP: собственных composer-зависимостей у пакета нет (используются только классы ядра Vtiger 8.4).
-Lint PHP 8.1 — официальный Docker-образ `php:8.1-cli` с закреплённым digest (см. начало §3).
+PHP: the package has no Composer dependencies of its own and uses Vtiger 8.4 core classes only.
+PHP 8.1 lint uses the official `php:8.1-cli` Docker image pinned by digest (see the start of §3).
 
 ## 4. i18n
 
-- `vue-i18n` в режиме Composition API (`legacy: false`), runtime-only: в бандле сообщения лежат как AST,
-  нет `new Function`/`eval`; проверено под `Content-Security-Policy: script-src 'self'` — 0 нарушений.
-- Русское множественное число: собственная функция `pluralRules['ru-RU']` на `Intl.PluralRules('ru')`
-  (категории one/few/many → индексы 0/1/2); стандартное правило vue-i18n даёт «1 записи, 21 записей».
-  Немецкий — стандартное правило.
-- `fallbackLocale: 'en-US'`; `missingWarn`/`fallbackWarn` выключены в production, включены в тестах
-  (там отсутствие перевода — ошибка).
-- Источник: <https://vue-i18n.intlify.dev/guide/advanced/optimization.html>,
+- `vue-i18n` in Composition API mode (`legacy: false`), runtime-only. Messages ship as an AST, with no
+  `new Function`/`eval`. Tested under `Content-Security-Policy: script-src 'self'` with 0 violations.
+- Russian plurals use a custom `pluralRules['ru-RU']` based on `Intl.PluralRules('ru')` (one/few/many →
+  indices 0/1/2). The default vue-i18n rule produces the incorrect “1 записи, 21 записей”. German uses the default.
+- `fallbackLocale: 'en-US'`. `missingWarn`/`fallbackWarn` are off in production and on in tests,
+  where a missing translation is an error.
+- Sources: <https://vue-i18n.intlify.dev/guide/advanced/optimization.html>,
   <https://vue-i18n.intlify.dev/guide/essentials/pluralization.html>.
 
-## 5. TypeScript и строгая типизация (решение мейнтейнера 2026-11-01)
+## 5. TypeScript and strict typing (maintainer decision, 2026-11-01)
 
-Весь код `frontend/` — TypeScript в строгом режиме; `.js` допускается только для `loader.js` (ES5,
-вне сборки, проверяется `tsc --checkJs` с `// @ts-check` и тем же `strict`).
+All `frontend/` code uses strict TypeScript. `loader.js` is the only allowed `.js` file (ES5,
+outside the build, checked with `tsc --checkJs`, `// @ts-check` and the same `strict` setting).
 
-- `tsconfig`: `strict: true` (включает `noImplicitAny`, `strictNullChecks`,
-  `useUnknownInCatchVariables` и др.), а также `noUncheckedIndexedAccess`,
-  `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`,
-  `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`,
-  `isolatedModules`; `skipLibCheck` только для `node_modules`.
-- SFC — `<script setup lang="ts">`, типизированные `defineProps`/`defineEmits`/`defineModel`,
-  `vue-tsc --noEmit` без ошибок.
-- ESLint (`typescript-eslint` `strictTypeChecked`): запрещены `any` (явный и неявный),
-  небезопасные `as`-приведения к широким типам, `@ts-ignore` (только `@ts-expect-error` с
-  объяснением), неиспользуемые переменные, «плавающие» промисы.
-- Граница с сервером: ответы PHP (`Bootstrap`, настройки, ошибки `MU_*`) описаны типами в
-  `frontend/src/api/types.ts` и проверяются **во время работы** собственными функциями-гардами по
-  схеме `settings.md` §7 — данные из сети имеют тип `unknown` до проверки; никаких `as Bootstrap`.
-  Несовпадение схемы → ошибка `MU_BAD_RESPONSE`, остров не монтируется, v7 остаётся.
-- Глобальные объекты хоста (`window.app`, `jQuery`, `_META`, `_USERMETA`, `csrfMagicToken`) описаны
-  минимальными `declare`-типами в `frontend/src/adapters/v7/host.d.ts` и читаются только через
-  адаптер с проверками существования.
-- Ключи переводов типизированы схемой словаря `en-US` (vue-i18n `DefineLocaleMessage`): опечатка в
-  ключе — ошибка компиляции; словари `ru-RU`/`de-DE` обязаны иметь ту же форму.
-- `task lint` (этап 02) включает `vue-tsc --noEmit` и `eslint` с нулём предупреждений
-  (`--max-warnings 0`); сборка ZIP не выполняется при ошибках типов.
+- `tsconfig`: `strict: true` (includes `noImplicitAny`, `strictNullChecks`, `useUnknownInCatchVariables`
+  and others), plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`,
+  `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`,
+  `verbatimModuleSyntax` and `isolatedModules`. Use `skipLibCheck` only for `node_modules`.
+- SFCs use `<script setup lang="ts">` and typed `defineProps`/`defineEmits`/`defineModel`.
+  `vue-tsc --noEmit` must pass.
+- ESLint (`typescript-eslint` `strictTypeChecked`) forbids explicit and implicit `any`, unsafe `as` casts
+  to broader types, `@ts-ignore` (use only `@ts-expect-error` with an explanation), unused variables and floating promises.
+- Server boundary: PHP responses (`Bootstrap`, settings and `MU_*` errors) have types in
+  `frontend/src/api/types.ts` and are validated **at runtime** by custom type guards against
+  `settings.md` §7. Network data is `unknown` until checked. Do not cast with `as Bootstrap`.
+  A schema mismatch produces `MU_BAD_RESPONSE`, the island stays unmounted and v7 remains available.
+- Host globals (`window.app`, `jQuery`, `_META`, `_USERMETA`, `csrfMagicToken`) have minimal `declare`
+  types in `frontend/src/adapters/v7/host.d.ts`. Read them only through an adapter that checks their presence.
+- The `en-US` dictionary schema types translation keys (vue-i18n `DefineLocaleMessage`): a typo is a
+  compile error and `ru-RU`/`de-DE` dictionaries must have the same shape.
+- `task lint` (stage 02) includes `vue-tsc --noEmit` and `eslint` with zero warnings (`--max-warnings 0`).
+  A type error prevents ZIP packaging.
 
-## 6. Отдельные вопросы глобальных библиотек хоста
+## 6. Host global libraries
 
-| Библиотека хоста | Что важно для темы |
+| Host library | Implications for the theme |
 |---|---|
-| Bootstrap 3 CSS (`html{font-size:10px}`, normalize, `label{font-weight:bold}`) | только px; наследуемые свойства задаются на `.mu-root` |
-| Bootstrap 3 JS modal + переопределение `enforceFocus` в `application.js` | адаптер фокуса (§2.4) |
-| skin v7 `*:focus,*:active{outline:none}` | кольца через `box-shadow` |
-| Select2 3.4.8 (`.select2-drop` z-index 9999), jQuery UI, pnotify (до 10000) | не трогаются; свои оверлеи ниже их, кроме собственных модальных окон, где Select2 не используется |
-| jQuery 2.2.4 + migrate 1.4.1 | свой код не использует jQuery, кроме адаптера v7 (подписки `app.event`, события модалок) |
-| `JSON.parse('')` → `null` (переопределение v7) | клиент API не полагается на исключение |
+| Bootstrap 3 CSS (`html{font-size:10px}`, normalize, `label{font-weight:bold}`) | Use px. Set inherited properties on `.mu-root`. |
+| Bootstrap 3 JS modal and the `enforceFocus` override in `application.js` | Focus adapter (§2.4) |
+| v7 skin `*:focus,*:active{outline:none}` | Focus rings via `box-shadow` |
+| Select2 3.4.8 (`.select2-drop` z-index 9999), jQuery UI, pnotify (up to 10000) | Leave these alone. Our overlays sit below them, except for our own modal dialogs, which do not use Select2. |
+| jQuery 2.2.4 + migrate 1.4.1 | Only the v7 adapter uses jQuery (`app.event` subscriptions and modal events). |
+| `JSON.parse('')` → `null` (v7 override) | The API client does not rely on an exception. |
 
-### 6.1. Карта глобальных библиотек хоста (этап 19, чистая 8.4.0)
+### 6.1. Host global library inventory (stage 19, clean 8.4.0)
 
-Версии прочитаны из файлов официального архива 8.4.0 (`layouts/v7/lib`, `libraries`). ModernUI их не заменяет, не
-обновляет и не подключает повторно; второй экземпляр ни одной из них новым компонентам не нужен (Vue, Reka UI и
-значки — внутри собственного бандла, `window.Vue`/`window.$` не создаются). Возможная миграция — отдельный проект
-CRM, вне lifecycle модуля: установка, обновление и удаление ModernUI ничего из этого не трогают.
+These versions were read from the official 8.4.0 archive (`layouts/v7/lib`, `libraries`). ModernUI does
+not replace, upgrade or load them again. New components require no second copy of any of them. Vue, Reka UI
+and the icons live inside the module's bundle, which defines neither `window.Vue` nor `window.$`. A possible
+migration is a separate CRM project outside the module lifecycle. Installing, upgrading or removing ModernUI
+leaves these libraries alone.
 
-| Библиотека | Версия 8.4.0 | Чем пользуется ModernUI | Что блокирует миграцию CRM |
+| Library | Version in 8.4.0 | How ModernUI uses it | What constrains a CRM migration |
 |---|---|---|---|
-| jQuery + jQuery Migrate | 2.2.4 + 1.4.1 | только через адаптер v7: `app.request` (AJAX с csrf-magic), `app.event` (шина событий), запуск `Vtiger_Detail_Js`/`Vtiger_Edit_Js`/`Vtiger_RelatedList_Js` для окна записи | ядро и расширения опираются на удалённые в 3.x API (`.bind/.delegate`, `.size()`, синхронный `ready`, `jQuery.parseJSON`), Migrate 1.x маскирует их; `$.globalEval` исполняет скрипты AJAX-видов (нужен `'unsafe-eval'` в CSP, §8 verification) |
-| Bootstrap JS/CSS + TODC | 3.4.1 | модальное окно `#overlayPageContent` ядра (окно записи), `.modal`/`.dropdown` не переопределяются; CSS-изоляция темы — §6 | шаблоны v7 построены на сетке и компонентах BS3 (`panel`, `well`, `data-toggle`, `col-xs-*`); BS5 меняет атрибуты (`data-bs-*`), убирает jQuery-плагины и `html{font-size:10px}` |
-| Select2 | 3.4.8 | только оформление (`.select2-*` в skin), поведение и события не трогаются | API 4.x несовместим (`initSelection`, `query`, скрытый `input` вместо `select`), его использует валидатор и все поля ссылок/списков |
-| jQuery UI | 1.12.0 (custom) | не используется | `sortable`/`datepicker` в редакторах ядра и расширений; 1.13 — исправления безопасности без смены API |
-| jQuery Validation + bootstrap-tooltip | 1.13.1 | ошибки полей только оформляются, валидатор остаётся источником | правила и сообщения ядра (`Vtiger_Validator_Js`) |
-| bootbox / pnotify / qtip2 | 2.4.2 / 1.2.0 / 2.2.1 | подтверждения и уведомления ядра только оформляются | глобальные вызовы из сотен мест ядра и расширений |
-| CKEditor | 4.3.1 | не стилизуется (этап 08) | 4.x без поддержки поставщика, 5.x — другой API и лицензия; исполняет строки (`'unsafe-eval'`) |
-| FullCalendar + moment | 3.1.0 + 2.10.2 | внутренности не меняются (этап 17) | API 5/6 несовместим с `Calendar_Calendar_Js` |
-| floatThead, perfect-scrollbar, mCustomScrollbar | 1.2.13, 0.6.5, 3.0.4 | после сбоя оболочки загрузчик посылает `resize`, чтобы они пересчитали геометрию (этап 19) | инициализация из шаблонов списков ядра |
-| gridster, jqPlot, handsontable, webui-popover, timepicker | 0.5.6, 1.0.2, 0.15.1, 1.1.3, 1.8.1 | только оформление контейнеров | виджеты панели, отчётов, импорта |
-| Vue 2 расширений (на части установок) | у расширения | глобальный Vue не создаётся и не используется | — |
+| jQuery + jQuery Migrate | 2.2.4 + 1.4.1 | Through the v7 adapter only: `app.request` (AJAX with csrf-magic), `app.event` (event bus), starting `Vtiger_Detail_Js`/`Vtiger_Edit_Js`/`Vtiger_RelatedList_Js` for the record overlay | Core and extensions rely on APIs removed in 3.x (`.bind/.delegate`, `.size()`, synchronous `ready`, `jQuery.parseJSON`). Migrate 1.x masks their use. `$.globalEval` executes AJAX-view scripts (requires `'unsafe-eval'` in CSP, verification §8). |
+| Bootstrap JS/CSS + TODC | 3.4.1 | Core `#overlayPageContent` modal (record overlay). The module leaves `.modal`/`.dropdown` alone. Theme CSS isolation is covered in §6. | v7 templates rely on the BS3 grid and components (`panel`, `well`, `data-toggle`, `col-xs-*`). BS5 changes attributes (`data-bs-*`) and drops jQuery plugins and `html{font-size:10px}`. |
+| Select2 | 3.4.8 | Styling only (`.select2-*` in the skin), preserving behavior and events | The incompatible 4.x API affects the validator and all reference/picklist fields (`initSelection`, `query` and a hidden `input` instead of `select`). |
+| jQuery UI | 1.12.0 (custom) | Unused | `sortable`/`datepicker` in core and extension editors. 1.13 includes security fixes without an API change. |
+| jQuery Validation + bootstrap-tooltip | 1.13.1 | Only field-error presentation; the validator remains authoritative. | Core rules and messages (`Vtiger_Validator_Js`). |
+| bootbox / pnotify / qtip2 | 2.4.2 / 1.2.0 / 2.2.1 | Only styles core confirmations and notifications. | Global calls from hundreds of sites in core and extensions. |
+| CKEditor | 4.3.1 | Leaves it unstyled (stage 08). | 4.x has no vendor support. 5.x changes API and license. Executes strings (`'unsafe-eval'`). |
+| FullCalendar + moment | 3.1.0 + 2.10.2 | Leaves internals alone (stage 17). | 5/6 APIs are incompatible with `Calendar_Calendar_Js`. |
+| floatThead, perfect-scrollbar, mCustomScrollbar | 1.2.13, 0.6.5, 3.0.4 | After a shell failure, the loader sends `resize` so they recalculate geometry (stage 19). | Initialized by core list templates. |
+| gridster, jqPlot, handsontable, webui-popover, timepicker | 0.5.6, 1.0.2, 0.15.1, 1.1.3, 1.8.1 | Styles containers only. | Dashboard, report and import widgets. |
+| Vue 2 from extensions (some installations) | Extension-dependent | Does not create or use global Vue. | — |
 
-Вывод: новые компоненты ModernUI не требуют замены или второго экземпляра глобальных библиотек. Обновление jQuery,
-Bootstrap или Select2 сломало бы ядро и расширения раньше, чем тему; ModernUI зависит только от перечисленных точек
-адаптера, и их список — граница будущей миграции.
+The new components need neither replacements nor duplicate host libraries. Upgrading jQuery, Bootstrap
+or Select2 would break core and extensions before the theme. ModernUI's dependencies on the host are
+limited to the adapter integration points listed here. They define the boundary of a future migration.
 
-## 7. Аудит зависимостей этапа 19 (2026-11-12)
+## 7. Stage 19 dependency audit (2026-11-12)
 
-Источники: npm registry (`npm view <пакет> time`, `npm outdated`), `npm audit`, GitHub Advisory Database
-(`gh api /advisories?ecosystem=npm&affects=<пакет>`), release notes Vite 8.3.6–8.3.8, файлы lucide до и после.
+Sources: the npm registry (`npm view <package> time`, `npm outdated`), `npm audit`, the GitHub Advisory Database
+(`gh api /advisories?ecosystem=npm&affects=<package>`), Vite 8.3.6–8.3.8 release notes and the before/after lucide files.
 
-- **Правило обновления:** совместимые версии (тот же major) не моложе 7 дней на дату решения; более свежие — только
-  при исправлении безопасности. Major-обновления ради `npm audit` не делаются. Скрипты установки не выполняются.
-- **Обновлено:** `vue` 3.5.44 → 3.5.45, `vue-i18n` 11.4.16 → 11.4.18 (`@intlify/*` 11.4.18), `@lucide/vue` 1.66.0 → 1.69.0,
-  `vite` 8.3.5 → 8.3.6, `vitest` 5.0.5 → 5.1.0, `@types/sortablejs` 1.15.8 → 1.15.9; добавлен `axe-core` 4.14.0 (dev).
-  Геометрия всех значков, которые использует тема, в lucide 1.69 не изменилась (изменены 14 других значков; переименованный
-  `circle-alert` сохранён псевдонимом `CircleAlert` с той же геометрией). skin.css после обновления байт-в-байт тот же.
-- **Не обновлено, с причиной:** `typescript` 7.x (диапазон `typescript-eslint` < 6.1), `@types/node` 26 (среда — Node 24),
-  `@playwright/test` 1.65 (принятые визуальные baseline привязаны к Chromium 1243 из 1.63, смена браузера требует
-  пересмотра, `visual-acceptance.md`); моложе 7 дней — `vite` 8.3.7–8.3.8, `vue-i18n` 11.4.19, `@lucide/vue` 1.70–1.72,
-  `@vitejs/plugin-vue` 6.0.11, `eslint-plugin-vue` 10.12.1, `typescript-eslint` 8.72.2, `sass-embedded` 1.108.x (исправлений
-  безопасности среди них нет; пересмотр — этап 21).
-- **Известные уязвимости:** в зависимостях сборки (`npm audit --omit=dev`) — 0. В используемых версиях уже исправлены
-  GHSA-8rc2-428q-7ww3 и GHSA-83rm-6c8r-g728 vue-i18n (≥ 11.4.14; тема к тому же не выводит переводы как HTML и не использует
-  `escapeParameter`), уязвимости dev-сервера Vite 2026-10 (≥ 8.3.3; dev-сервер в проекте не запускается). В инструментах
-  разработки было 9 moderate по одной причине — `minimatch` 10.2.6 (GHSA-g3hv-75wg-m249, DoS шаблонами glob) через
-  ESLint/typescript-eslint; исправленной 10.x нет. `overrides` → `minimatch` 11.0.5: ESLint проверяет тот же набор из 137 файлов
-  с тем же набором правил, ошибка-проба обнаруживается; `npm audit` — 0.
-- **Лицензии:** в ZIP — только MIT/ISC/OFL-1.1 (`THIRD_PARTY_LICENSES.txt`, проверка сборки и теста пакета); MPL-2.0
-  (`axe-core`) и BlueOak-1.0.0 (`minimatch`) — только инструменты разработки, в ZIP не попадают.
+- **Update policy:** select compatible same-major versions that are at least seven days old on the decision date.
+  A security fix may justify a newer release. Do not make major upgrades solely for `npm audit` or execute install scripts.
+- **Updated:** `vue` 3.5.44 → 3.5.45, `vue-i18n` 11.4.16 → 11.4.18 (`@intlify/*` 11.4.18), `@lucide/vue` 1.66.0 → 1.69.0,
+  `vite` 8.3.5 → 8.3.6, `vitest` 5.0.5 → 5.1.0 and `@types/sortablejs` 1.15.8 → 1.15.9; added `axe-core` 4.14.0 (dev).
+  The geometry of all icons the theme uses stayed the same in lucide 1.69 (14 other icons changed; renamed `circle-alert`
+  remains available as `CircleAlert` with the same geometry). skin.css was byte-identical after the update.
+- **Held back, with reasons:** `typescript` 7.x (`typescript-eslint` requires < 6.1), `@types/node` 26 (runtime uses
+  Node 24), `@playwright/test` 1.65 (accepted visual baselines use Chromium 1243 from 1.63; a different browser
+  requires a new review, see `visual-acceptance.md`). Releases less than seven days old included `vite` 8.3.7–8.3.8,
+  `vue-i18n` 11.4.19, `@lucide/vue` 1.70–1.72, `@vitejs/plugin-vue` 6.0.11, `eslint-plugin-vue` 10.12.1,
+  `typescript-eslint` 8.72.2 and `sass-embedded` 1.108.x. None contained a security fix. Review again at stage 21.
+- **Known vulnerabilities at the time:** 0 in build dependencies (`npm audit --omit=dev`). The selected versions
+  already contained the vue-i18n fixes for GHSA-8rc2-428q-7ww3 and GHSA-83rm-6c8r-g728 (≥ 11.4.14; the theme also
+  renders no translation as HTML and does not use `escapeParameter`) and the October 2026 Vite dev-server fixes
+  (≥ 8.3.3; the project does not run the dev server). Nine moderate development-tool findings had one cause:
+  `minimatch` 10.2.6 (GHSA-g3hv-75wg-m249, denial of service with glob patterns) through ESLint/typescript-eslint;
+  there was no fixed 10.x at the time. With `overrides` → `minimatch` 11.0.5, ESLint inspected the same 137 files
+  with the same rules and detected a deliberately invalid sample. `npm audit` reported 0.
+- **Licenses:** the ZIP contained only MIT/ISC/OFL-1.1 (`THIRD_PARTY_LICENSES.txt`, verified by the build and package
+  test). MPL-2.0 (`axe-core`) and BlueOak-1.0.0 (`minimatch`) apply to development tools excluded from the ZIP.
 
-### 7.1. Повторный аудит релиза 1.0.0 (2026-11-14)
+### 7.1. Release 1.0.0 re-audit (2026-11-14)
 
-Повторены `npm audit --json`, `npm outdated --json` и даты `npm view <пакет> time`.
-Во всём дереве, включая dev-зависимости, **0 уязвимостей**. Lockfile сохранён без изменений:
-выпускается тот же проверенный runtime.
+The audit repeated `npm audit --json`, `npm outdated --json` and `npm view <package> time`.
+The entire tree, including development dependencies, had **0 reported vulnerabilities**. The release
+kept its lockfile and shipped the same verified runtime.
 
-Все доступные совместимые обновления младше семи дней: Vite 8.3.8 и sass-embedded 1.108.2
-(11 ноября), plugin-vue 6.0.11 и postcss-selector-parser 7.2.1 (12 ноября), eslint-plugin-vue
-10.12.1 и typescript-eslint 8.72.2 (9 ноября), ESLint 10.15.0 и PostCSS 8.5.33 (13 ноября),
-lucide 1.73.0 и vue-i18n 11.4.20 (14 ноября). Исправлений известных audit-уязвимостей для
-закреплённого дерева среди них нет. Прежние причины оставить TypeScript 6, Node types 24 и
-Playwright 1.63 сохраняются: совместимость инструментов и принятый браузер визуальных baseline.
-Это решение для 1.0.0; последующие обновления проходят отдельную проверку, автоматического
-разрешения на смену baseline или включение hosted CI нет.
+All available compatible updates were less than seven days old: Vite 8.3.8 and sass-embedded 1.108.2
+(11 November), plugin-vue 6.0.11 and postcss-selector-parser 7.2.1 (12 November), eslint-plugin-vue
+10.12.1 and typescript-eslint 8.72.2 (9 November), ESLint 10.15.0 and PostCSS 8.5.33 (13 November),
+lucide 1.73.0 and vue-i18n 11.4.20 (14 November). None fixed a known audit finding in the pinned tree.
+The earlier reasons for retaining TypeScript 6, Node types 24 and Playwright 1.63 still held: tool
+compatibility and the accepted visual-baseline browser. This was a decision for 1.0.0. Later updates
+require their own checks, and a baseline change or hosted CI needs a separate decision.
 
-## 8. Цель сборки CSS (этап 19)
+### 7.2. Contributor check against 1.1.1 (2026-12-02)
 
-Skin и острова используют `:has()`, поэтому поддерживаемые браузеры начинаются там же: Chrome/Edge 105, Firefox 121,
-Safari 15.4. Прежняя цель `es2020` заставляла Lightning CSS дублировать каждое правило с `:is()` как `:-webkit-any()`
-(специфичность у них разная: Chromium и WebKit применяли обе копии, Firefox — одну). `cssTarget` теперь равен этому
-минимуму: skin 634 → 461 КБ (gzip 42,6 → 38,8 КБ); после переноса двух условий `:has()` в адаптеры (`verification.md` «Этап 19») — 449 КБ. Эквивалентность доказана на чистом PHP 8.1: на 18 состояниях (списки,
-окно записи и формы поверх списка, мега-меню, карточки, формы, inventory, календарь, отчёты, настройки, страница
-ModernUI, предпочтения, 1440/1024/412) старый и новый skin подменялись на одной загруженной странице — вычисленные стили
-всех элементов и `::before/::after` совпали полностью (≈ 23 000 элементов, 0 различий).
+The proposed lockfile update keeps all three development dependencies on their current major versions.
+ESLint accepts `cross-spawn` 7.1.2 (previously 7.0.6) through `^7.0.6` and still calls `.sync()`.
+The existing `minimatch` override moves from 11.0.5 to 11.0.10. Happy DOM accepts `ws` 8.23.1
+(previously 8.22.1) through `^8.21.0`.
+In the contributor check, the baseline had five reported findings and the updated full-tree audit
+had zero. Type checking, lint, 102 unit tests and the frontend build passed with pnpm. All 37
+generated runtime files matched the published 1.1.1 ZIP byte for byte. See the contributor workflow
+in [DEVELOPMENT.md](DEVELOPMENT.md). This check covers the frontend. CRM installation is a separate verification step.
+
+## 8. CSS build target (stage 19)
+
+The skin and islands use `:has()`, so the minimum browsers are Chrome/Edge 105, Firefox 121 and Safari 15.4.
+The previous `es2020` target made Lightning CSS duplicate every `:is()` rule as `:-webkit-any()`. Their
+specificities differ: Chromium and WebKit applied both copies, Firefox one. `cssTarget` now matches those
+browser minimums. Skin size dropped from 634 to 461 KB (gzip 42.6 → 38.8 KB), then to 449 KB after two
+`:has()` conditions moved to adapters (`verification.md`, “Stage 19”). Equivalence was tested on clean PHP
+8.1 across 18 states (lists, record and form overlays, mega menu, record views, forms, inventory, calendar,
+reports, settings, ModernUI page, preferences, 1440/1024/412). The old and new skins were swapped on the
+same loaded page. Computed styles of all elements and `::before/::after` matched (≈23,000 elements, 0 differences).

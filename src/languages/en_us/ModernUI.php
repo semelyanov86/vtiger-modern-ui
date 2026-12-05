@@ -1,10 +1,23 @@
 <?php
 /*
  * ModernUI: texts of the personal preferences page and the reasons why the theme is not active.
- * Placeholders: {name}. Keep the keys of en_us, ru_ru and de_de identical (tests/php/I18nTest.php).
+ * Placeholders: {name}. Keep the keys of all language packs identical (tests/php/I18nTest.php).
  */
 $languageStrings = array(
+	'LBL_FAVORITES_EMPTY' => 'No favorites yet: open a module and add it with the star.',
 	'ModernUI' => 'ModernUI',
+	'LBL_SYSTEM_BUTTON' => 'New interface menu',
+	'LBL_SYSTEM_TITLE' => 'New interface',
+	'LBL_SYSTEM_PREFERENCES' => 'Preferences',
+	'LBL_SYSTEM_MODULE_SETTINGS' => 'ModernUI settings',
+	'LBL_SYSTEM_CRM_SETTINGS' => 'CRM settings',
+	'LBL_SYSTEM_USERS' => 'Users',
+	'LBL_SYSTEM_ACTION_FAILED' => 'The action failed: {reason}',
+	'LBL_SYSTEM_RETURN_TO_MODERN_UI' => 'Return to ModernUI',
+	'LBL_SYSTEM_RETURN_FOR_SESSION' => 'Return to ModernUI for this session',
+	'LBL_SYSTEM_END_TEMPORARY_VIEW' => 'Exit temporary mode',
+	'LBL_SYSTEM_STANDARD_PREFERENCE_REMAINS' => 'The standard view is still selected in your preferences.',
+	'LBL_SYSTEM_LEAVE_EDITOR' => 'Leave this page? Your unsaved changes may be lost.',
 	'LBL_PREFERENCES_TITLE' => 'My interface preferences',
 	'LBL_NOT_READY' => 'The settings of the new interface are not available right now. Ask your administrator to open Settings → ModernUI.',
 	'LBL_STATUS' => 'New interface',
@@ -21,6 +34,7 @@ $languageStrings = array(
 	'LBL_REASON_MU_SAFE_MODE' => 'Safe mode is on for this session.',
 	'LBL_REASON_MU_THEME_OFF' => 'The administrator has not switched it on yet.',
 	'LBL_REASON_MU_NOT_IN_PILOT' => 'It is being tried out by selected users and roles only.',
+	'LBL_REASON_MU_SESSION_VIEW' => 'You chose the standard view for this session.',
 	'LBL_REASON_MU_STANDARD_VIEW' => 'You chose the standard view.',
 	'LBL_REASON_MU_SCREEN_EXCLUDED' => 'This screen always uses the standard view.',
 	'LBL_LANGUAGE' => 'Language of the new interface',
@@ -29,6 +43,11 @@ $languageStrings = array(
 	'LBL_LOCALE_ru-RU' => 'Русский',
 	'LBL_LOCALE_en-US' => 'English',
 	'LBL_LOCALE_de-DE' => 'Deutsch',
+	'LBL_LOCALE_es-MX' => 'Español (México)',
+	'LBL_LOCALE_es-ES' => 'Español (España)',
+	'LBL_COLOR_MODE' => 'Display mode',
+	'LBL_COLOR_LIGHT' => 'Light',
+	'LBL_COLOR_DARK' => 'Dark',
 	'LBL_DENSITY' => 'Density',
 	'LBL_DENSITY_compact' => 'Compact',
 	'LBL_DENSITY_standard' => 'Standard',

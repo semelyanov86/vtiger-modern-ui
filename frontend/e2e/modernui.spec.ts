@@ -152,7 +152,7 @@ test('enable for me: skin, loader and shell on CRM pages, host globals untouched
   })
   expect(globals.sameJQuery).toBe(true)
   expect(globals.vue3Global).toBe(false)
-  expect(globals.locale).toMatch(/^(ru-RU|en-US|de-DE)$/)
+  expect(globals.locale).toMatch(/^(ru-RU|en-US|de-DE|es-MX|es-ES)$/)
   expect(globals.pending).toBe(false)
   expect(globals.tokens).toMatch(/^#[0-9a-f]{6}$/)
   expect(consoleMessages).toEqual([])
@@ -196,10 +196,12 @@ test('system menu: mouse and keyboard, entries of an administrator', async ({ pa
   await expect(page.locator('form.modernui-preferences-form')).toBeHidden()
 })
 
-test('languages: the theme texts follow the personal choice RU/EN/DE, English is the fallback', async ({ page }) => {
+test('languages: the theme texts follow the personal choice in all five languages, English is the fallback', async ({ page }) => {
   const expected: Record<string, { pref: string; menu: string }> = {
     'de-DE': { pref: 'Ihre Einstellungen wurden gespeichert.', menu: 'Neue Oberfläche' },
     'en-US': { pref: 'Your preferences have been saved.', menu: 'New interface' },
+    'es-MX': { pref: 'Se han guardado tus preferencias.', menu: 'Nueva interfaz' },
+    'es-ES': { pref: 'Se han guardado tus preferencias.', menu: 'Nueva interfaz' },
     'ru-RU': { pref: 'Предпочтения сохранены.', menu: 'Новый интерфейс' },
   }
   for (const [locale, texts] of Object.entries(expected)) {

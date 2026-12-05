@@ -4,8 +4,15 @@
 // ones (normal / hover / active / disabled), the keyboard focus ring is the local exception of §13.5.
 @use 'tokens' as *;
 
-$check-mark: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E";
-$check-dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' d='M4 8h8'/%3E%3C/svg%3E";
+// SVG image documents cannot inherit the text colour of an input.
+@function check-icon($path, $ink) {
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23#{$ink}' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='#{$path}'/%3E%3C/svg%3E");
+}
+
+@mixin dark-check-glyphs {
+  --mu-check-mark: #{check-icon('M3.5 8.5l3 3 6-7', '101820')};
+  --mu-check-dash: #{check-icon('M4 8h8', '101820')};
+}
 
 // "Add record" — the main action of a module whatever class v7 gives it (docs/design.md §13.4): the basic action of the
 // module header and of the list (id <Module>_listView_basicAction_LBL_ADD_RECORD; the calendar list …_LBL_ADD_EVENT /
@@ -43,20 +50,20 @@ $add-record-ids: "#Reports_listView_basicAction_Add, [id$='_basicAction_LBL_ADD_
 @mixin button-primary {
   border-color: tok(primary-strong);
   background-color: tok(primary-strong);
-  color: #ffffff;
+  color: tok(on-accent);
 
   &:hover,
   &.focus {
     border-color: tok(primary-hover);
     background-color: tok(primary-hover);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   &:active,
   &.active {
     border-color: tok(primary-strong);
     background-color: tok(primary-strong);
-    color: #ffffff;
+    color: tok(on-accent);
     box-shadow: none;
   }
 
@@ -114,7 +121,7 @@ $add-record-ids: "#Reports_listView_basicAction_Add, [id$='_basicAction_LBL_ADD_
 @mixin button-danger {
   border-color: tok(danger-fill);
   background-color: tok(danger-fill);
-  color: #ffffff;
+  color: tok(on-accent);
 
   &:hover,
   &:focus,
@@ -122,7 +129,7 @@ $add-record-ids: "#Reports_listView_basicAction_Add, [id$='_basicAction_LBL_ADD_
   &.active {
     border-color: tok(danger-fill);
     background-color: tok(danger-fill);
-    color: #ffffff;
+    color: tok(on-accent);
     box-shadow: none;
   }
 
@@ -227,13 +234,13 @@ $add-record-ids: "#Reports_listView_basicAction_Add, [id$='_basicAction_LBL_ADD_
   &:checked {
     border-color: tok(primary-check);
     background-color: tok(primary-check);
-    background-image: url($check-mark);
+    background-image: var(--mu-check-mark, #{check-icon('M3.5 8.5l3 3 6-7', 'fff')});
   }
 
   &:indeterminate {
     border-color: tok(primary-check);
     background-color: tok(primary-check);
-    background-image: url($check-dash);
+    background-image: var(--mu-check-dash, #{check-icon('M4 8h8', 'fff')});
   }
 
   &:focus-visible {
@@ -266,7 +273,7 @@ $add-record-ids: "#Reports_listView_basicAction_Add, [id$='_basicAction_LBL_ADD_
 
   &:checked {
     border-color: tok(primary-check);
-    background: radial-gradient(circle, #ffffff 0 3px, tok(primary-check) 3.5px);
+    background: radial-gradient(circle, tok(on-accent) 0 3px, tok(primary-check) 3.5px);
   }
 
   &:focus-visible {

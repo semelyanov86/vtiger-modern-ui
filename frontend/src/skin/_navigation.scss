@@ -76,7 +76,7 @@
   .nav-pills > li.active > a:hover,
   .nav-pills > li.active > a:focus {
     background-color: tok(primary-strong);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   // Breadcrumbs of the module action bar: the theme's font instead of Oswald, same size and clipping.
@@ -117,7 +117,7 @@
   .pagination > .active > span:hover {
     border-color: tok(primary-strong);
     background-color: tok(primary-strong);
-    color: #ffffff;
+    color: tok(on-accent);
   }
 
   .listViewPagination .btn,

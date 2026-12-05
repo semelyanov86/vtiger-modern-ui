@@ -17,7 +17,8 @@ $list: ':root:not(.mu-off):not([data-mu-failed]):not([data-mu-level="skin"]):is(
 $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
 
 // The disclosure buttons of the toolbar (stage 12), shared with other screens of lists (stage 17: find duplicates).
-@mixin list-controls {
+@media screen and (scripting: enabled) {
+:root:not(.mu-off) {
   .mu-list-controls {
     position: absolute;
     z-index: 1002;
@@ -32,8 +33,7 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
 
   .mu-list-filter,
   .mu-list-search,
-  .mu-list-close,
-  .mu-list-more {
+  .mu-list-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -51,24 +51,45 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     line-height: 20px;
     cursor: pointer;
 
-    &:hover, &[aria-expanded='true'] { background-color: tok(border-input); }
+    &:hover { background-color: tok(menu-hover); }
+    &[aria-expanded='true'] { background-color: tok(primary-soft); border-color: tok(primary); }
     &:focus-visible { @include focus-ring; }
     &[hidden] { display: none; }
+    &:disabled { opacity: 1; cursor: progress; }
   }
   .mu-list-filter {
+    display: inline-flex;
+    justify-content: flex-start;
+    .fa-angle-down { margin-left: auto; }
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: 68px;
     max-width: 260px;
   }
   .mu-list-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-list-search { width: 36px; }
   .mu-list-close { position: absolute; top: 8px; right: 4px; width: 28px; height: 28px; }
 }
+}
+
+// The first HTML can paint before the footer loader adopts the filter. Use the
+// actual native sidebar as the eligibility signal and never intercept a click.
+@media screen and (scripting: enabled) {
+  @keyframes mu-filter-placeholder { to { visibility: hidden; } }
+  :root:not(.mu-off, [data-mu-failed], [data-mu-level='skin']) body:has(#sidebar-essentials):has(#listViewContent.listViewPageDiv)
+    nav.app-fixed-navbar:not(:has(.mu-list-controls))::after {
+    content: '\f0b0  \f107'; word-spacing: 25px; font: normal 13px/34px FontAwesome; color: tok(text); background: tok(surface);
+    position: absolute; top: calc(100% + 8px); left: var(--mu-start-filter-left, 24px); z-index: 1002;
+    width: 68px; height: 36px; padding-inline: 8px; box-sizing: border-box;
+    border: 1px solid transparent; border-radius: tok(radius-sm); pointer-events: none;
+    animation: mu-filter-placeholder 0s 2s forwards;
+  }
+  @media (max-width: 767px) { nav.app-fixed-navbar { --mu-start-filter-left: 12px; } }
+}
 
 @media screen and (scripting: enabled) {
 #{$list} {
   --mu-shell-tools: 52px;
-  --mu-list-tail: 250px;
+  --mu-list-tail: var(--mu-early-tail, calc(260px * var(--mu-font-scale, 1)));
 
   .main-container { display: flow-root; }
 
@@ -110,6 +131,8 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     }
 
     .listview-table { margin-bottom: 0; }
+    // v7's plugin adds an unconditional 1 px margin even to borderless tables.
+    .floatThead-container { margin-left: 0 !important; }
 
     // Keep the native empty-state text and its Create/Import handlers. The table header still exposes column setup
     // and search (unlike the SaaS placeholder). Use the page surface and a neutral icon from the existing icon font.
@@ -143,7 +166,7 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
       padding: 4px 12px;
       border-top: 0;
       border-bottom: 1px solid tok(divider);
-      line-height: 20px;
+      line-height: fs(20);
       vertical-align: middle;
     }
 
@@ -151,6 +174,7 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     // inline editor is outside .value. The table still uses v7 column sizing and scrolls when columns do not fit.
     td.listViewEntryValue .fieldValue > .value {
       display: block;
+      line-height: 1.55;
       max-width: 320px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -171,11 +195,13 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
       input[type='checkbox'] { margin: 0; }
     }
 
+    button[data-trigger='listSearch'] i:is(*, :hover) { color: inherit !important; }
+
     .listViewContentHeader > th {
       height: tok(table-head-height);
       padding: 12px 12px 8px;
       border-top: 0;
-      line-height: 20px;
+      line-height: fs(20);
     }
 
     [data-mu-list-summary] {
@@ -253,14 +279,22 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
 
     .sidebar-container { padding: 0 24px; }
     .sidebar-header { margin: 0; padding-right: 20px; text-transform: none; }
-    .sidebar-header h5 { margin: 0 0 10px; color: #000; font-size: fs(16.25); font-weight: 500; line-height: 1.2; letter-spacing: normal; }
+    .sidebar-header h5 { margin: 0 0 10px; color: light-dark(#000, tok(text)); font-size: fs(16.25); font-weight: 500; line-height: 1.2; letter-spacing: normal; }
     .sidebar-menu { height: auto; padding-top: 0; }
     .sidebar-menu > .module-filters { margin-bottom: 16px; }
     .menu-scroller { height: auto !important; max-height: none !important; overflow: visible !important; }
     .lists-menu { max-height: none !important; overflow: visible !important; }
     .list-menu-content { padding: 0; }
     .list-group { margin-bottom: 16px; }
-    .search-list, .search-folders { width: 100%; height: 36px; margin: 8px 0 16px; }
+    .search-list, .search-folders {
+      width: 100%;
+      height: 36px;
+      margin: 8px 0 16px;
+      background-color: tok(surface);
+      color: tok(text);
+      border-color: tok(border-input);
+      &::placeholder { color: tok(text-label); opacity: 1; }
+    }
     .lists-header { margin: 8px 0; color: tok(text); font-size: fs(14); font-weight: 500; line-height: 21px; letter-spacing: normal; text-transform: none; }
     .listViewFilter { min-height: 40px; padding: 8px 0; }
     .listViewFilter.active { background-color: tok(primary-soft); box-shadow: none; }
@@ -272,7 +306,16 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
   }
   &[data-mu-list-filters] .main-container #sidebar-essentials { display: block !important; }
 
-  @include list-controls;
+  .popover:has(.duplicateFilter, .toggleDefault, .editFilter, .deleteFilter) {
+    background-color: tok(surface);
+    border-color: tok(border-menu);
+    .popover-content { background-color: tok(surface); }
+    li a { color: tok(text); }
+    li a:is(:hover, :focus-visible) { background-color: tok(menu-hover); color: tok(text); }
+    &.left > .arrow::after { border-left-color: tok(surface); }
+    &.right > .arrow::after { border-right-color: tok(surface); }
+  }
+
 
   // Original mass actions and pagination share the toolbar with #appnav, which stays under the fixed header. Their
   // native ancestors (including #listViewContent) and delegated handlers stay unchanged.
@@ -290,6 +333,11 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     padding: 0;
     border: 0;
     background: transparent;
+
+    @media (min-width: 1101px) {
+      min-width: calc(260px * var(--mu-font-scale, 1));
+      > .row { flex: 1; > div:last-child { margin-left: auto; } }
+    }
 
     // The toolbar surface belongs below the global header's menus. Keeping it on the header itself would cover
     // this lower layer, including pagination. Its fixed extent also covers wrapped toolbars on narrow screens.
@@ -366,7 +414,7 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     .module-action-content > * { pointer-events: auto; }
   }
   #page > nav.app-fixed-navbar .module-action-content > :not(:first-child) {
-    margin-right: calc(var(--mu-list-tail) + 12px) !important;
+    margin-right: var(--mu-list-tail) !important;
   }
   #appnavcontent > ul.navbar-nav {
     position: relative;
@@ -375,35 +423,8 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     gap: 12px;
     margin: 0;
     > li { margin: 0; padding: 0; float: none; }
-    > li:has([data-mu-list-add]) { display: flex; align-items: center; }
     .module-buttons { margin: 0; }
-    [data-mu-list-add] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-    .mu-list-more {
-      width: 27px;
-      height: 34px;
-      padding: 0;
-      border-left: 1px solid rgba(255, 255, 255, .25);
-      border-radius: 0 tok(radius-sm) tok(radius-sm) 0;
-      background-color: tok(primary-strong);
-      color: #fff;
-      &:hover { background-color: tok(primary-hover); }
-    }
-    > [data-mu-list-import] {
-      position: absolute;
-      z-index: 1003;
-      top: 100%;
-      left: 0;
-      display: none;
-      min-width: 180px;
-      padding: 8px;
-      border: 1px solid tok(border);
-      border-radius: tok(radius-sm);
-      background-color: tok(surface);
-      box-shadow: tok(shadow-dropdown);
-      > button { width: 100%; text-align: left; }
-    }
   }
-  &[data-mu-list-more] #appnavcontent > ul.navbar-nav > [data-mu-list-import] { display: block; }
 
   // Selecting records changes the toolbar to the mass actions, as in the reference. Pagination stays at the right.
   &:is(:has(#listview-table .listViewEntriesCheckBox:checked), :has(#listViewContent :is(.listViewActionsContainer, .recordDependentListActions) > button:not(:disabled):not([hidden]))) {
@@ -561,5 +582,12 @@ $embedded: '#{$list}:has(#listview-actions > .row ~ * #table-content)';
     padding: 0;
     > .row { top: var(--mu-shell-header); left: 12px; height: 144px; padding: 8px 0; flex-wrap: wrap; align-content: space-between; }
     > .row > div:first-child { width: 100%; }
+  }
+}
+
+@media screen and (scripting: enabled) and (min-width: 1101px) {
+  :root:not(.mu-off, [data-mu-failed], [data-mu-level='skin']) #appnav:has(button[id$='_basicAction_LBL_IMPORT']) {
+    button[id$='_LBL_ADD_RECORD'] { min-width: 10.5em; }
+    .module-buttons.dropdown-toggle { min-width: 11.5em; }
   }
 }

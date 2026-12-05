@@ -13,6 +13,7 @@
 
 require_once 'modules/ModernUI/models/Activation.php';
 require_once 'modules/ModernUI/models/Tokens.php';
+require_once 'modules/ModernUI/models/Locale.php';
 require_once 'modules/ModernUI/models/Adapters.php';
 
 class ModernUI_Tokens_Action extends Vtiger_Action_Controller {
@@ -42,6 +43,13 @@ class ModernUI_Tokens_Action extends Vtiger_Action_Controller {
 				$css = ModernUI_Tokens_Model::css(array_merge($tokens, ModernUI_Tokens_Model::layout($values)))
 					// Stylesheets of the adapters of the active extensions (docs/architecture.md §7.6).
 					. ModernUI_Adapters_Model::styles($values);
+				$layout = ModernUI_Tokens_Model::layout($values);
+				if ($layout['favorites-bar'] !== '0px' && empty($values['navigation.favorites'])) {
+					$allowed = ModernUI_Settings_Model::allowedUserKeys($values);
+					$locale = ModernUI_Locale_Model::effective(in_array('locale', $allowed, true) ? $values['locale'] : null,
+						$context['crmLanguage'], $values['locale.default']);
+					$css .= ModernUI_Tokens_Model::startupLabel(ModernUI_Locale_Model::translate('LBL_FAVORITES_EMPTY', 'ModernUI', $locale['locale']));
+				}
 				$key = $request->get('r');
 				$cacheable = is_string($key) && $key !== '' && hash_equals($context['cacheKey'], $key);
 			}

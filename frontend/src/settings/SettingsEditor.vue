@@ -20,6 +20,7 @@ import type { Bootstrap } from '../api/types'
 import { ApiError } from '../api/guards'
 import { savePreferences } from '../api/client'
 import { applyTokens, clearTokens, tokensFor } from '../boot/tokens'
+import { useDisplayMode } from '../boot/displayMode'
 import { effectiveLocale, isThemeLocale, THEME_LOCALES, type ThemeLocale } from '../i18n/locale'
 import { loadEditor, saveScope } from './api'
 import { conflictOf, errorsOf } from './guards'
@@ -162,8 +163,13 @@ async function changeLanguage(event: Event): Promise<void> {
 }
 
 // ---- Live preview of the appearance on this page ----
-const savedTokens = props.bootstrap?.theme.active === true ? props.bootstrap.appearance.tokens : null
+const userMode = useDisplayMode(props.bootstrap?.appearance.colorMode ?? 'light')
+const savedTokens = computed(() => props.bootstrap?.theme.active === true ? tokensFor({ ...props.bootstrap.appearance, colorMode: userMode.value }) : null)
 const previewTokens = computed(() => tokensFor({
+  colorMode: userMode.value,
+  darkPrimaryColor: editor.effective('appearance.darkPrimaryColor'),
+  darkBackground: editor.effective('appearance.darkBackground'),
+  darkSurface: editor.effective('appearance.darkSurface'),
   primaryColor: editor.effective('appearance.primaryColor'),
   background: editor.effective('appearance.background'),
   surface: editor.effective('appearance.surface'),
@@ -178,9 +184,9 @@ watch(previewTokens, (tokens) => {
 }, { immediate: true })
 
 function restoreTokens(): void {
-  if (savedTokens !== null) {
-    applyTokens(savedTokens)
-    setPageFont(savedTokens['font-family'])
+  if (savedTokens.value !== null) {
+    applyTokens(savedTokens.value)
+    setPageFont(savedTokens.value['font-family'])
   } else {
     clearTokens()
     setPageFont(undefined)

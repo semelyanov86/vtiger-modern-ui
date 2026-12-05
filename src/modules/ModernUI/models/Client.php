@@ -1,8 +1,8 @@
 <?php
 /*
  * Data of the current user for the Vue islands (action=Bootstrap, docs/settings.md §7).
- * Only data of the current user; the user id itself is not sent. Texts are not sent either: the islands
- * translate codes and ids with their own dictionaries.
+ * The islands translate message IDs with their own dictionaries. The standalone standard menu receives only
+ * the localized items the signed-in user can see. Neither response includes the user ID.
  */
 
 require_once 'modules/ModernUI/models/Activation.php';
@@ -15,6 +15,55 @@ require_once 'modules/ModernUI/models/Adapters.php';
 class ModernUI_Client_Model {
 
 	const FORMAT = 1;
+
+	/** Only the labels and permitted destinations needed by the small standard-header script. */
+	public static function standardMenu(array $decision) {
+		$context = $decision['context'];
+		$values = $context['settings']['values'];
+		$allowed = ModernUI_Settings_Model::allowedUserKeys($values);
+		$locale = ModernUI_Locale_Model::effective(in_array('locale', $allowed, true) ? $values['locale'] : null,
+			$context['crmLanguage'], $values['locale.default']);
+		$text = function ($key, $params = array()) use ($locale) {
+			return ModernUI_Locale_Model::translate($key, 'ModernUI', $locale['locale'], $params);
+		};
+		$labels = array('preferences' => 'LBL_SYSTEM_PREFERENCES', 'moduleSettings' => 'LBL_SYSTEM_MODULE_SETTINGS',
+			'crmSettings' => 'LBL_SYSTEM_CRM_SETTINGS', 'users' => 'LBL_SYSTEM_USERS');
+		$session = $decision['reason'] === ModernUI_Activation_Model::SESSION_VIEW;
+		$saved = in_array('user.standardView', $allowed, true) && $values['user.standardView'];
+		$actionLabel = $session ? ($saved ? 'LBL_SYSTEM_END_TEMPORARY_VIEW' : 'LBL_SYSTEM_RETURN_FOR_SESSION') : 'LBL_SYSTEM_RETURN_TO_MODERN_UI';
+		$items = array();
+		foreach (self::systemMenu($allowed, $context['isAdmin']) as $item) {
+			$id = $item['id'];
+			if (isset($labels[$id])) {
+				$items[] = array('id' => $id, 'url' => $item['url'], 'label' => $text($labels[$id]));
+			}
+			if ($id === 'preferences') {
+				$items[] = array('id' => $session ? 'sessionView' : 'standardView', 'label' => $text($actionLabel),
+					'hint' => $session && $saved ? $text('LBL_SYSTEM_STANDARD_PREFERENCE_REMAINS') : '');
+			}
+		}
+		return array('label' => $text('LBL_SYSTEM_BUTTON'), 'title' => $text('LBL_SYSTEM_TITLE'), 'items' => $items,
+			'leave' => $text('LBL_SYSTEM_LEAVE_EDITOR'), 'error' => $text('LBL_SYSTEM_ACTION_FAILED',
+				array('reason' => $text('LBL_RESULT_ERROR_BAD_REQUEST'))));
+	}
+
+	/** The same personal and administrative destinations in both headers. */
+	public static function systemMenu(array $allowed, $isAdmin) {
+		$system = array(
+			array('id' => 'preferences', 'url' => 'index.php?module=ModernUI&view=Preferences'),
+		);
+		if (in_array('user.standardView', $allowed, true)) {
+			$system[] = array('id' => 'standardView', 'action' => 'standardView');
+		}
+		$system[] = array('id' => 'safeMode', 'action' => 'sessionView');
+		if ($isAdmin) {
+			// The settings entries of the v7 app menu (CRM settings, users) stay reachable when the theme replaces it.
+			$system[] = array('id' => 'moduleSettings', 'url' => ModernUI_Lifecycle_Model::SETTINGS_URL);
+			$system[] = array('id' => 'crmSettings', 'url' => 'index.php?module=Vtiger&parent=Settings&view=Index');
+			$system[] = array('id' => 'users', 'url' => 'index.php?module=Users&parent=Settings&view=List');
+		}
+		return $system;
+	}
 
 	/**
 	 * @param array $decision ModernUI_Activation_Model::evaluate() for the current user
@@ -38,19 +87,7 @@ class ModernUI_Client_Model {
 			}
 		}
 
-		$system = array(
-			array('id' => 'preferences', 'url' => 'index.php?module=ModernUI&view=Preferences'),
-		);
-		if (in_array('user.standardView', $allowed, true)) {
-			$system[] = array('id' => 'standardView', 'action' => 'standardView');
-		}
-		$system[] = array('id' => 'safeMode', 'url' => 'index.php?modernui=off');
-		if ($context['isAdmin']) {
-			// The settings entries of the v7 app menu (CRM settings, users) stay reachable when the theme replaces it.
-			$system[] = array('id' => 'moduleSettings', 'url' => ModernUI_Lifecycle_Model::SETTINGS_URL);
-			$system[] = array('id' => 'crmSettings', 'url' => 'index.php?module=Vtiger&parent=Settings&view=Index');
-			$system[] = array('id' => 'users', 'url' => 'index.php?module=Users&parent=Settings&view=List');
-		}
+		$system = self::systemMenu($allowed, $context['isAdmin']);
 
 		return array(
 			'v' => self::FORMAT,

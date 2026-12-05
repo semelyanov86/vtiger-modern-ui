@@ -95,7 +95,7 @@
     border-top: 0;
     border-radius: 0 0 tok(radius-sm) tok(radius-sm);
     background: tok(surface);
-    color: #000000;
+    color: light-dark(#000000, tok(text));
     font-family: tok(font-family);
     font-size: fs(13);
     box-shadow: tok(shadow-dropdown-lg);
@@ -137,10 +137,10 @@
     // !important: builds of the core (SalesPlatform) force their own colour with !important in select2-bootstrap.css.
     .select2-highlighted {
       background: tok(select-highlight) !important;
-      color: #ffffff;
+      color: tok(on-accent);
 
       .select2-result-label {
-        color: #ffffff;
+        color: tok(on-accent);
       }
     }
 

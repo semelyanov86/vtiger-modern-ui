@@ -26,12 +26,12 @@ $cal-panel: 238px;
       > #sidebar-essentials {
         width: $cal-panel;
         padding: 8px 8px 16px;
-        border-right: 1px solid #dee2e6;
+        border-right: 1px solid light-dark(#dee2e6, tok(border));
         background-color: tok(surface);
 
         .sidebar-menu, .module-filters, .lists-menu-container { padding: 0; background: transparent; }
         .calendar-sidebar-tabs { margin: 0; padding: 8px 8px 4px; color: tok(text); font-size: fs(13); }
-        .calendar-sidebar-tabs + .calendar-sidebar-tabs { border-top: 1px solid #dee2e6; }
+        .calendar-sidebar-tabs + .calendar-sidebar-tabs { border-top: 1px solid light-dark(#dee2e6, tok(border)); }
         .calendar-sidebar-tabs hr { display: none; }
         .sidebar-header {
           display: flex;
@@ -98,7 +98,7 @@ $cal-panel: 238px;
         max-width: none;
         overflow: hidden;
         // The label colour of the calendar list of the cloud (measured: rgb(61, 61, 61)).
-        color: #3d3d3d;
+        color: light-dark(#3d3d3d, tok(text-body));
         font-family: tok(font-family);
         font-size: fs(13);
         line-height: 19.5px;
@@ -260,7 +260,7 @@ $cal-panel: 238px;
       th.fc-day-header, .fc-head th.fc-axis {
         height: auto;
         padding: 16px;
-        border-color: #ebebee;
+        border-color: light-dark(#ebebee, tok(divider));
         background: tok(surface);
         color: tok(text);
         font-family: tok(font-family);
@@ -273,10 +273,10 @@ $cal-panel: 238px;
       }
       .fc-head th.fc-axis { padding: 0 4px; }
       th.fc-day-header.fc-today { color: tok(primary); font-weight: 600; }
-      td, th, .fc-divider, .fc-row, .fc-content, .fc-popover, hr { border-color: #ebebee; }
+      td, th, .fc-divider, .fc-row, .fc-content, .fc-popover, hr { border-color: light-dark(#ebebee, tok(divider)); }
       .fc-divider, hr.fc-divider { background-color: tok(surface); }
       td.fc-today, .fc-bg td.fc-today { background-color: transparent !important; }
-      .fc-axis { color: #000000; font-family: tok(font-family); font-size: fs(13); }
+      .fc-axis { color: light-dark(#000000, tok(text)); font-family: tok(font-family); font-size: fs(13); }
       .fc-day-top .fc-day-number { float: left; padding: 8px; color: tok(text-body); font-size: fs(15); }
       .fc-day-top.fc-other-month .fc-day-number { color: tok(text-muted); }
       .fc-day-top.fc-today .fc-day-number { color: tok(primary); font-weight: 600; }
@@ -288,7 +288,7 @@ $cal-panel: 238px;
 // A single main "Add" of a page toolbar is 36.5 px in the cloud (reports, email templates, calendar); the split "Add" of
 // the cloud lists (stage 12) stays 34 px, the buttons of the settings family (v8, stage 15) keep theirs.
 @media screen and (scripting: enabled) {
-  #{$gate}:not(:has(#modnavigator.settingsNav)) #appnav :is(#{$add-record-ids}):not([data-mu-list-add]) {
+  #{$gate}:not(:has(#modnavigator.settingsNav)) #appnav:not(:has(button[id$='_basicAction_LBL_IMPORT'])) :is(#{$add-record-ids}) {
     min-height: 36.5px;
     padding-top: 7.5px;
     padding-bottom: 7.5px;
@@ -389,9 +389,9 @@ $dash: '#{$gate}:has(#page > .dashBoardContainer)';
         overflow: hidden;
       }
       .dashboardWidgetHeader {
-        border-bottom: 1px solid #dee2e6;
+        border-bottom: 1px solid light-dark(#dee2e6, tok(border));
         background-color: tok(surface);
-        .dashboardTitle { color: #000000; font-size: fs(16.25); font-weight: 600; }
+        .dashboardTitle { color: light-dark(#000000, tok(text)); font-size: fs(16.25); font-weight: 600; }
         .dashboardTitle b { font-weight: inherit; }
       }
       .dashboardWidgetFooter {
@@ -446,7 +446,7 @@ $report: '#{$gate}:has(.reports-content-area .reportsDetailHeader)';
           grid-column: 1 / -1;
           margin: 24px 24px 0;
           padding: 16px;
-          border: 1px solid #dee2e6;
+          border: 1px solid light-dark(#dee2e6, tok(border));
           border-radius: tok(radius-sm);
           background-color: tok(surface);
           > br { display: none; }
@@ -493,7 +493,7 @@ $report: '#{$gate}:has(.reports-content-area .reportsDetailHeader)';
           h3 {
             margin: 0;
             overflow: hidden;
-            color: #000000;
+            color: light-dark(#000000, tok(text));
             font-family: tok(font-family);
             font-size: fs(18);
             font-weight: 400;
@@ -614,7 +614,7 @@ $report: '#{$gate}:has(.reports-content-area .reportsDetailHeader)';
           padding: 8px 20px 8px 22px;
           border: 0;
           background: transparent;
-          color: #000000;
+          color: light-dark(#000000, tok(text));
           font-family: tok(font-family);
           font-size: fs(13);
           font-weight: 400;
@@ -710,7 +710,7 @@ $report: '#{$gate}:has(.reports-content-area .reportsDetailHeader)';
       background-color: tok(surface);
       box-shadow: tok(shadow-block);
       .modal-header { min-height: 51px; padding: 6px 28px; border: 0; background: transparent; }
-      .modal-header h4, .modal-header .pull-left { color: #000000; font-family: tok(font-family); font-size: fs(16.25); font-weight: 500; }
+      .modal-header h4, .modal-header .pull-left { color: light-dark(#000000, tok(text)); font-family: tok(font-family); font-size: fs(16.25); font-weight: 500; }
     }
     // The choice of the file type (core landing step): drop-zone cards of the cloud dialog instead of app tiles.
     #landingPageDiv { margin-bottom: 0 !important; padding: 24px 28px; > hr { display: none; } }
@@ -734,9 +734,9 @@ $report: '#{$gate}:has(.reports-content-area .reportsDetailHeader)';
         gap: 8px;
         height: 120px;
         margin: 0;
-        border: 1px dashed #d5d7d9;
+        border: 1px dashed tok(border-check-form);
         border-radius: tok(radius-md);
-        background: #f8f9fa !important;
+        background: light-dark(#f8f9fa, tok(surface-subtle)) !important;
         color: tok(text);
         cursor: pointer;
         .fa { color: tok(primary); font-size: 32px; }
@@ -782,7 +782,6 @@ $duplicates: '#{$gate}:has(#listViewContent #findDuplicateContents)';
 @media screen and (scripting: enabled) {
   #{$duplicates} {
     --mu-shell-tools: 52px;
-    @include lists.list-controls;
 
     .main-container > #sidebar-essentials {
       position: fixed;
@@ -809,7 +808,7 @@ $duplicates: '#{$gate}:has(#listViewContent #findDuplicateContents)';
       padding: 0;
       > .row:first-child { display: flex; align-items: center; margin: 0; min-height: 52px; }
       > .row:first-child > h3 { display: flex; align-items: center; width: 100%; margin: 0; }
-      > .row:first-child > h3 > .col-lg-7 { padding: 0; color: #000000; font-family: tok(font-family); font-size: fs(16.25); font-weight: 500; }
+      > .row:first-child > h3 > .col-lg-7 { padding: 0; color: light-dark(#000000, tok(text)); font-family: tok(font-family); font-size: fs(16.25); font-weight: 500; }
       > .row:last-child { display: flex; align-items: center; margin: 0 0 12px; }
       > .row:last-child > .col-lg-1 { width: auto; padding: 0 12px 0 0; }
       > .row:last-child > .col-lg-11 { flex: 1 1 auto; padding: 0; }
@@ -848,7 +847,7 @@ $duplicates: '#{$gate}:has(#listViewContent #findDuplicateContents)';
       height: auto;
       min-height: 0;
       border-right: 0;
-      border-bottom: 1px solid #dee2e6;
+      border-bottom: 1px solid light-dark(#dee2e6, tok(border));
       .feedslist { display: flex; flex-wrap: wrap; column-gap: 16px; }
       .feedslist > li.calendar-feed-indicator { flex: 0 1 220px; min-width: 0; }
     }

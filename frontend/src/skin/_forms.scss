@@ -81,16 +81,16 @@
   .input-group-addon.inlineAjaxSave {
     border-color: tok(primary-strong);
     background-color: tok(primary-strong);
-    color: #ffffff;
+    color: tok(on-accent);
 
     .fa {
-      color: #ffffff;
+      color: tok(on-accent);
     }
 
     &:hover {
       border-color: tok(primary-hover);
       background-color: tok(primary-hover);
-      color: #ffffff;
+      color: tok(on-accent);
     }
   }
 

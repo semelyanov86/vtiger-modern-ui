@@ -35,6 +35,18 @@ class ModernUI_Preferences_Action extends Vtiger_Action_Controller {
 		$user = Users_Record_Model::getCurrentUserModel();
 		$userId = (int) $user->getId();
 		$mode = $request->getMode();
+		if ($mode === 'sessionView') {
+			$choice = $request->get('choice');
+			$decision = ModernUI_Activation_Model::evaluate(ModernUI_Activation_Model::menuScreen($request));
+			$allowed = $decision['active'] || ModernUI_Activation_Model::isVoluntaryView($decision['reason']);
+			if (!$json || !$allowed || !in_array($choice, array('standard', 'modern'), true)
+				|| !ModernUI_Activation_Model::setSessionView($userId, $choice === 'standard')) {
+				$this->finish($json, null, array('code' => 'MU_BAD_REQUEST'));
+				return;
+			}
+			$this->finish(true, array('standard' => $choice === 'standard'), null);
+			return;
+		}
 		if ($mode === 'clear') {
 			ModernUI_Settings_Model::reset(ModernUI_Settings_Model::SCOPE_USER, (string) $userId);
 			ModernUI_Activation_Model::reset();
@@ -163,7 +175,7 @@ class ModernUI_Preferences_Action extends Vtiger_Action_Controller {
 		if (in_array('locale', $allowed, true) && $request->has('locale')) {
 			$changes['locale'] = (string) $request->get('locale');
 		}
-		foreach (array('density' => 'appearance.density', 'fontScale' => 'appearance.fontScale') as $field => $key) {
+		foreach (array('colorMode' => 'appearance.colorMode', 'density' => 'appearance.density', 'fontScale' => 'appearance.fontScale') as $field => $key) {
 			if (in_array($key, $allowed, true) && $request->has($field)) {
 				$value = (string) $request->get($field);
 				$changes[$key] = $value === '' ? null : $value;

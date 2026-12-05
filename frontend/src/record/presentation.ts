@@ -111,16 +111,33 @@ export function presentRecord(scope: IslandScope, root: HTMLElement, texts: Reco
     for (const container of tags) scope.listen(container, 'keydown', escape)
     scope.onDispose(() => { app.unmount(); controls.remove() })
   }
-  if (header !== null && close !== undefined) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'mu-record-back'
-    button.textContent = '←'
-    button.title = texts.close
-    button.setAttribute('aria-label', texts.close)
-    scope.listen(button, 'click', close)
-    header.prepend(button)
-    added.push(button)
+  if (header !== null) {
+    let back: HTMLButtonElement | HTMLAnchorElement | undefined
+    if (close !== undefined) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.title = texts.close
+      scope.listen(button, 'click', close)
+      back = button
+    } else {
+      const module = new URL(location.href).searchParams.get('module')
+      const target = Array.from(document.querySelectorAll<HTMLAnchorElement>('nav.app-fixed-navbar a[href]:has(.module-title)')).find(link => {
+        const url = new URL(link.href, document.baseURI)
+        return url.origin === location.origin && url.searchParams.get('module') === module && url.searchParams.get('view') === 'List'
+      })
+      if (target) {
+        const link = document.createElement('a')
+        link.href = target.href
+        link.title = target.textContent.trim() || texts.close
+        back = link
+      }
+    }
+    if (back) {
+      back.className = 'mu-record-back'
+      back.setAttribute('aria-label', back.title)
+      header.prepend(back)
+      added.push(back)
+    }
   }
 
   const tabs = root.querySelector<HTMLElement>('.related-tabs')
@@ -162,7 +179,7 @@ export function presentRecord(scope: IslandScope, root: HTMLElement, texts: Reco
       tabs.querySelectorAll('.mu-tab-overflow').forEach((node) => { node.classList.remove('mu-tab-overflow') })
     })
   }
-  if (header !== null) {
+  if (header !== null && close !== undefined) {
     const record = root.querySelector<HTMLInputElement>('#recordId')?.value
       ?? document.querySelector<HTMLInputElement>('#recordId')?.value
     const module = root.dataset['muRecordModule'] ?? document.querySelector<HTMLInputElement>('#module')?.value
@@ -173,7 +190,6 @@ export function presentRecord(scope: IslandScope, root: HTMLElement, texts: Reco
       link.href = `index.php?module=${encodeURIComponent(module)}&view=Detail&record=${encodeURIComponent(record)}`
       link.target = '_blank'
       link.rel = 'noopener'
-      link.textContent = '↗'
       link.title = texts.open
       link.setAttribute('aria-label', texts.open)
       header.appendChild(link)

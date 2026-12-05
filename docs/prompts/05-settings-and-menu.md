@@ -1,56 +1,31 @@
-# ModernUI 05 — Настройки темы и редактор меню
+# ModernUI 05 — Theme settings and menu editor
 
-Рабочий каталог: корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`,
-settings.md, architecture.md и design.md.
-Предусловие: этап 04 завершён. Если этап уже начат, продолжи по журналу.
+Work from the root of this repository. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, settings.md, architecture.md and design.md. Prerequisite: stage 04 is complete. Resume from the journal if this stage is underway.
 
-## Задача
+## Objective
 
-Реализуй рабочую административную страницу «Настройки → ModernUI» и личные предпочтения.
-Пользователь настраивает оформление и меню через интерфейс с сохранением на сервере.
+Implement a working Settings → ModernUI administration page and personal preferences. Users can configure appearance and navigation through the interface and persist changes on the server.
 
-## Выполни
+## Tasks
 
-1. Интерфейс Vue с разделами «Оформление», «Меню», «Пользователи и роли», «Совместимость»,
-   «Импорт и экспорт» (названия можно уточнить по design.md). Все показанные элементы действуют;
-   никаких декоративных переключателей.
-2. Оформление: акцент, фон/панели, плотность, размер текста, логотип и название. По умолчанию —
-   штатный брендинг CRM. Собственный логотип: ограничь форматы/размеры, исключи исполняемый контент
-   и путь от клиента, храни в штатном пользовательском каталоге, не меняй логотип в бизнес-документах.
-   Просмотр, отмена, сохранение и сброс.
-3. Меню: доступные модули, порядок, группы, подписи/значки, скрытие, избранное, компактное состояние.
-   Перетаскивание дополнено кнопками/клавиатурой. Вход в настройки и «Стандартный вид» сохраняются.
-   Новые модули появляются автоматически.
-4. Общие настройки редактирует администратор; личные — текущий пользователь в пределах разрешённых
-   переопределений; профили для ролей задаёт администратор. Проверь итоговый приоритет, смену роли и
-   конфликт одновременного сохранения двумя сессиями.
-5. Сервер строит список доступных пунктов по текущим правам. Ни редактор меню, ни импорт JSON не дают
-   доступ к закрытым модулям/записям/полям. Скрытие пункта не меняет права. Клиентский userId не
-   является разрешением на запись.
-6. Preview без публикации другим пользователям; Cancel восстанавливает сохранённое состояние. После Save
-   параметры действуют на следующей странице, в новой вкладке и после повторного входа. Устрани
-   ошибочное кеширование между ролями.
-7. Экспорт/импорт с version/schema, проверкой размера/типов/значений, предварительным показом изменений
-   и явной обработкой отсутствующих модулей/ролей. Перенос между чистым стендом и dev-стендом не полагается
-   на одинаковые числовые ID. Экспорт не содержит секретов, записей клиентов и личных данных.
-8. Проверь права прямыми запросами, CSRF и IDOR, некорректный JSON, опасные подписи/URL, неверные цвета,
-   неизвестные поля, конфликт revision. Без произвольного HTML/JS/CSS и внешних ссылок вместо штатных пунктов.
-9. Выбор языка темы «Как в CRM / Русский / English / Deutsch» по `I18N.md`: личное сохранение, явный
-   fallback, изоляция кеша, безопасная смена при несохранённой форме. Не меняй скрыто язык/форматы CRM.
-   На чистой `en_us` доступны все три языка темы.
-10. Собственные подписи меню/групп хранят варианты RU/EN/DE; редактор, preview, импорт/экспорт их
-    сохраняют. Диалоги, ошибки и aria-подписи переведены. Проверь длинные немецкие подписи и русский
-    plural, а не только happy path на EN.
-11. Итерации — в DEV на dev-стенде; изменения схемы настроек — через `task crm:update`.
-    Пересобери ZIP и проверь всё в PACKAGE на обоих стендах под администратором и двумя пользователями
-    с разными правами. Обнови settings.md фактическим поведением.
+1. Build a Vue interface with Appearance, Menu, Users and roles, Compatibility, and Import and export sections. Refine labels against design.md if necessary. Every control displayed must work.
+2. Appearance includes accent, background/panels, density, text size, logo and name. Default to native CRM branding. For a custom logo, restrict formats and size, reject executable content and client-provided paths, and store it in a native user-data directory. Preserve document branding. Provide preview, cancel, save and reset.
+3. Provide available modules, ordering, groups, labels/icons, hiding, favorites and a compact state. Provide button and keyboard alternatives to drag and drop. Keep settings and Standard view reachable. Newly installed modules must appear automatically.
+4. The administrator edits global settings and role profiles. The current user can edit personal preferences within the permitted overrides. Test final precedence, role changes and concurrent saves from two sessions.
+5. Build available menu entries on the server from the current user’s permissions. Menu editing and JSON import must respect restricted modules, records and fields. Hiding a menu item does not change authorization. A client-supplied userId cannot authorize a write.
+6. Preview must be private to the editing user. Cancel restores the saved state. After Save, settings take effect on the next page, in a new tab and after another sign-in. Prevent cache leakage between roles.
+7. For export/import provide a version/schema, validate size, types and values, preview the changes and handle missing modules/roles explicitly. Transfers between the clean and development instances must work with different numeric IDs. Keep secrets, customer records and personal data out of exports.
+8. Exercise permissions with direct requests, CSRF and IDOR checks, invalid JSON, unsafe labels/URLs, invalid colors, unknown fields and revision conflicts. Reject arbitrary HTML/JS/CSS and substitution of external links for native menu entries.
+9. Implement the theme language choice “As in the CRM / Русский / English / Deutsch” under `I18N.md`. Persist it per person, define fallback and cache isolation, and handle language changes safely with an unsaved form. Preserve the user’s CRM language and formats. Offer all three theme languages on a clean `en_us` installation.
+10. Store RU/EN/DE variants of custom menu/group labels and preserve them in the editor, preview and JSON transfers. Translate dialogs, errors and ARIA labels. Test long German labels and Russian plurals as well as the successful English path.
+11. Iterate in DEV on the development instance and apply settings-schema changes through `task crm:update`. Rebuild the ZIP and test everything in PACKAGE on both instances as an administrator and two users with different permissions. Update settings.md with the observed behavior.
 
-## Готовность
+## Completion criteria
 
-- Все обязательные настройки сохраняются и действуют; preview/cancel/reset проверяемы.
-- Тема и меню переносятся экспортом/импортом между экземплярами без ручного SQL.
-- Личные настройки изолированы; административные действия недоступны обычному пользователю.
-- Серверная проверка прав и аварийный стандартный вид работают независимо от Vue.
-- Личный язык и меню работают на RU/EN/DE после reload/login/update/JSON-переноса.
+- Required settings persist and take effect. Preview, cancel and reset are verifiable.
+- Theme and menu settings transfer between instances through export/import without manual SQL.
+- Personal settings are isolated. Administrative actions require administrator permissions.
+- Server-side authorization and the emergency standard view work independently of Vue.
+- Personal language and menu choices work in RU/EN/DE across reload, sign-in, update and JSON transfer.
 
-Заверши по `docs/COMMON.md`. Последняя строка: ModernUI 05: ЗАВЕРШЁН либо НЕ ЗАВЕРШЁН.
+Close the stage according to `docs/COMMON.md`. Final line: ModernUI 05: COMPLETE or INCOMPLETE.

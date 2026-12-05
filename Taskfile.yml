@@ -121,7 +121,7 @@ tasks:
         cmd: MU_E2E_TARGET={{.ITEM}} npx playwright test --config e2e/playwright.config.ts --project clean --project modernui --project settings --project navigation --project records --project special --project layout --project foundation --project lists --project cloud-records --project cloud-forms --project cloud-settings --project settings-page --project auth-pages --project special-screens --project quality {{.CLI_ARGS}}
 
   test:release:
-    desc: 'Release CRUD in RU/EN/DE against the same CRM OFF and ON'
+    desc: 'Release CRUD in every theme locale against the same CRM OFF and ON'
     deps: [fe:install]
     dir: frontend
     cmds:

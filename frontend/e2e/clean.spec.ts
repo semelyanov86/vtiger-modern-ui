@@ -11,7 +11,7 @@
  * - pilot by user: U gets the theme at once — no privilege files are rebuilt (Q2) — on core screens and on the
  *   screens of the test entity module "Gadgets" ModernUI knows nothing about; G and A2 are untouched (T2);
  * - pilot by role: G through the role "MU Viewer";
- * - theme texts in RU/EN/DE on a CRM that has en_us only, "As in the CRM" falls back to English (I1);
+ * - theme texts in all five languages on a CRM that has en_us only, "As in the CRM" falls back to English (I1);
  * - U cannot open or post to the administrator pages of ModernUI (P6);
  * - Settings → Module Manager: disable removes the theme for A and U at once, enable brings it back with the
  *   settings kept (L3, L4, Q3);
@@ -180,9 +180,11 @@ test('pilot by role: the user of the role gets the theme, removing the role take
   expect(await themeActive(viewer.page)).toBe(false)
 })
 
-test('languages: theme texts in RU/EN/DE on a CRM with en_us only, "As in the CRM" is English', async () => {
+test('languages: theme texts in all five languages on a CRM with en_us only, "As in the CRM" is English', async () => {
   const page = limited.page
   const expected: Record<string, { saved: string; menu: string }> = {
+    'es-MX': { saved: 'Se han guardado tus preferencias.', menu: 'Nueva interfaz' },
+    'es-ES': { saved: 'Se han guardado tus preferencias.', menu: 'Nueva interfaz' },
     'ru-RU': { saved: 'Предпочтения сохранены.', menu: 'Новый интерфейс' },
     'de-DE': { saved: 'Ihre Einstellungen wurden gespeichert.', menu: 'Neue Oberfläche' },
     'en-US': { saved: 'Your preferences have been saved.', menu: 'New interface' },
@@ -208,7 +210,7 @@ test('languages: theme texts in RU/EN/DE on a CRM with en_us only, "As in the CR
   }
   // The CRM itself stays in English: the theme language changes only the texts of the theme.
   await page.goto(HOME)
-  expect(await page.evaluate(() => document.documentElement.getAttribute('lang') ?? '')).not.toMatch(/^(ru|de)/)
+  expect(await page.evaluate(() => document.documentElement.getAttribute('lang') ?? '')).not.toMatch(/^(ru|de|es)/)
 })
 
 test('a restricted user cannot open or post to the administrator pages of ModernUI', async () => {

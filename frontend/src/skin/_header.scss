@@ -191,96 +191,8 @@ $icon-user: lucide("%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3C
 }
 
 // ---- The cloud row (the gate of _shell.scss, desktop layout) ----
-@media screen and (scripting: enabled) and (min-width: 768px) {
+@media screen and (scripting: enabled) {
   :root:not(.mu-off):not([data-mu-failed]):not([data-mu-level='skin']) #page > nav.app-fixed-navbar {
-    // Action icons: 36 px boxes, line icons of 18 px in #2c3e50 (cloud: search, history, quick create, inbox, …).
-    #navbar > .navbar-nav > li {
-      > div,
-      > div > .dropdown-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        float: none;
-      }
-
-      > div > a,
-      > div > .dropdown-toggle > a,
-      > a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 36px;
-        height: 36px;
-        margin: 0;
-        padding: 0 9px;
-        float: none;
-        border-radius: tok(radius-sm);
-        font-size: 18px;
-        line-height: 1;
-      }
-    }
-
-    // The icons of the core header get the line icons of the cloud.
-    #menubar_quickCreate.fa-plus-circle {
-      @include line-icon($icon-plus);
-    }
-
-    #navbar a.fa-calendar[href*='module=Calendar'] {
-      @include line-icon($icon-calendar);
-    }
-
-    #navbar a.fa-bar-chart[href*='module=Reports'] {
-      @include line-icon($icon-reports);
-    }
-
-    #navbar a.taskManagement {
-      @include line-icon($icon-tasks);
-    }
-
-    .search-link > .fa-search {
-      width: 18px;
-      height: 18px;
-      @include line-icon($icon-search);
-    }
-
-    // The user: a 36 px round avatar (initials from the shell when it knows the name, the user glyph before that).
-    #navbar > .navbar-nav > li > div > a.userName {
-      position: relative;
-      width: 36px;
-      min-width: 36px;
-      height: 36px;
-      padding: 0;
-      border-radius: 50%;
-      background-color: #fe8d49;
-      color: #ffffff;
-
-      > .fa-user {
-        font-size: 0;
-
-        @include line-icon($icon-user, 18px);
-      }
-
-      > .link-text-xs-only {
-        display: none;
-      }
-
-      &[data-mu-initials] > .fa-user {
-        display: none;
-      }
-
-      &[data-mu-initials]::before {
-        content: attr(data-mu-initials);
-        font-family: tok(font-family);
-        font-size: 15px;
-        line-height: 1;
-      }
-
-      &:hover,
-      &:focus {
-        color: #ffffff;
-      }
-    }
-
     // The menu of the user as the profile menu of the cloud: 260 px, radius 6, the person centred above the actions.
     #navbar .logout-content {
       right: 0;
@@ -402,6 +314,107 @@ $icon-user: lucide("%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3C
         }
       }
     }
+  }
+}
+
+@media screen and (max-width: 767px) {
+  :root:not(.mu-off) #page #navbar .dropdown-menu.logout-content {
+    position: relative;
+    max-width: calc(100vw - 32px);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+}
+
+@media screen and (scripting: enabled) and (min-width: 768px) {
+  :root:not(.mu-off):not([data-mu-failed]):not([data-mu-level='skin']) #page > nav.app-fixed-navbar {
+    // Action icons: 36 px boxes, line icons of 18 px in #2c3e50 (cloud: search, history, quick create, inbox, …).
+    #navbar > .navbar-nav > li {
+      > div,
+      > div > .dropdown-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        float: none;
+      }
+
+      > div > a,
+      > div > .dropdown-toggle > a,
+      > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        margin: 0;
+        padding: 0 9px;
+        float: none;
+        border-radius: tok(radius-sm);
+        font-size: 18px;
+        line-height: 1;
+      }
+    }
+
+    // The icons of the core header get the line icons of the cloud.
+    #menubar_quickCreate.fa-plus-circle {
+      @include line-icon($icon-plus);
+    }
+
+    #navbar a.fa-calendar[href*='module=Calendar'] {
+      @include line-icon($icon-calendar);
+    }
+
+    #navbar a.fa-bar-chart[href*='module=Reports'] {
+      @include line-icon($icon-reports);
+    }
+
+    #navbar a.taskManagement {
+      @include line-icon($icon-tasks);
+    }
+
+    .search-link > .fa-search {
+      width: 18px;
+      height: 18px;
+      @include line-icon($icon-search);
+    }
+
+    // The user: a 36 px round avatar (initials from the shell when it knows the name, the user glyph before that).
+    #navbar > .navbar-nav > li > div > a.userName {
+      position: relative;
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      background-color: #fe8d49;
+      color: #ffffff;
+
+      > .fa-user {
+        font-size: 0;
+
+        @include line-icon($icon-user, 18px);
+      }
+
+      > .link-text-xs-only {
+        display: none;
+      }
+
+      &[data-mu-initials] > .fa-user {
+        display: none;
+      }
+
+      &[data-mu-initials]::before {
+        content: attr(data-mu-initials);
+        font-family: tok(font-family);
+        font-size: 15px;
+        line-height: 1;
+      }
+
+      &:hover,
+      &:focus {
+        color: #ffffff;
+      }
+    }
 
     // The menu button stands where the cloud puts it: 36 × 36 at the left edge of the row.
     .mu-mega-root {
@@ -493,4 +506,72 @@ $icon-user: lucide("%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3C
       }
     }
   }
+}
+
+:root:not(.mu-off) .company-logo img {
+  background-color: light-dark(transparent, #f2f4f6);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px light-dark(transparent, #f2f4f6);
+}
+
+:root:not(.mu-off) #navbar .logout-content .mu-avatar-mode {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-end: 10px;
+  z-index: 1;
+
+  .mu-mode-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 3px;
+    border: 0;
+    border-radius: tok(radius-sm);
+    background: transparent;
+    color: tok(text);
+    cursor: pointer;
+
+    &:focus-visible { @include focus-ring; }
+    &[aria-disabled='true'] { cursor: progress; }
+  }
+
+  .mu-mode-switch__track {
+    display: inline-flex;
+    align-items: center;
+    width: 28px;
+    height: 16px;
+    padding: 2px;
+    border: 1px solid tok(border-input);
+    border-radius: tok(radius-pill);
+    background: tok(btn-secondary);
+
+    > span { width: 10px; height: 10px; border-radius: 50%; background: tok(text-2); }
+  }
+
+  [aria-checked='true'] .mu-mode-switch__track {
+    justify-content: flex-end;
+    border-color: tok(primary-strong);
+    background: tok(primary-strong);
+
+    > span { background: tok(on-accent); }
+  }
+
+  .mu-mode-error {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 100%;
+    width: 190px;
+    padding: 6px;
+    background: tok(danger-soft);
+    color: tok(danger);
+  }
+}
+
+
+// The stock logo retains its own 150 by 40 slot while the image loads.
+:root:not(.mu-off) nav.app-fixed-navbar .company-logo:not(:has(.mu-brand__title, .mu-brand__logo)) {
+  display: flex;
+  align-items: center;
+  > img { width: 100%; height: 100%; object-fit: contain; }
 }

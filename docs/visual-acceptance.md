@@ -1,53 +1,33 @@
-# Визуальная приёмка 18
+# Stage 18 visual acceptance
 
-Приёмка версии **0.16.0**, Vtiger Open Source 8.4.0. Отчёт разделяет сравнение с облаком (V),
-проверку функций против той же CRM без темы (F) и последующий контроль регрессий принятого вида.
-Этап завершён: V01–V12 приняты, затронутые функции проверены. Открытых P0/P1 в области этапа нет.
+Acceptance for version **0.16.0** on Vtiger Open Source 8.4.0. This report distinguishes Cloud visual comparisons (V), functional checks against the same CRM without the theme (F), and subsequent regression checks for the accepted design. The stage is complete: V01–V12 were accepted and the affected functions were verified. No P0/P1 issues remained open within the scope of this stage.
 
-## Эталон и воспроизводимость
+## Reference and reproducibility
 
-Исходный manifest 09 и все использованные снимки/замеры 09, 12–17 закреплены SHA-256 в приватном
-манифесте. Отдельно сохранены версия 0.15.0 до исправлений, промежуточные прогоны и окончательный
-ZIP 0.16.0. Эталон облака не перезаписан снимками темы. Основная точка: 1440 × 1000, DPR 1,
-100 %, одинаковые состояние и язык; настройки администратора и избранное сохраняются и
-восстанавливаются с проверкой значений. Для публичных снимков используются только новые чистые
-экземпляры и синтетические данные штатного `clean:seed`.
+The original stage 09 manifest and all screenshots/measurements used for 09 and 12–17 are pinned by SHA-256 in the private manifest. Version 0.15.0 before fixes, intermediate runs and the final 0.16.0 ZIP were saved separately. Theme screenshots did not overwrite the Cloud reference. The primary comparison uses 1440 × 1000, DPR 1, 100%, with the same state and language. Administrator settings and favorites are saved, restored and checked against their original values. Public screenshots use only new clean instances and synthetic data from the standard `clean:seed`.
 
-Окончательный ZIP: **84 файла, 705516 байт**, SHA-256
-`16f76421e0576d9b10a54d64c17389c75523947cbeb7737e0e8d5284447f340c`.
-Штатный импорт выполнен на dev, двух существующих чистых экземплярах и двух новых экземплярах
-для воспроизведения CI. На основных трёх экземплярах все 83 установленных файла совпадают с ZIP.
+Final ZIP: **84 files, 705516 bytes**, SHA-256 `16f76421e0576d9b10a54d64c17389c75523947cbeb7737e0e8d5284447f340c`. The ZIP was imported through the native importer on the development instance, two existing clean instances and two new instances used to reproduce CI. On the three primary instances all 83 installed files matched the ZIP.
 
-В Chrome пользователя через Playwriter повторно осмотрены шапка, поиск, профиль, мега-меню,
-список и карточка, RU/DE. Текущая сборка облака 9.26.10.2 отличается от закреплённой 9.26.10.1.
-Изменения геометрии основных компонентов не обнаружены; trial-баннер исключён явно. Для новых
-числовых проверок открытого поиска, профиля и пустого меню добавлен отдельный набор 18,
-`dev/visual/acceptance.json`. Язык облачного профиля после проверки возвращён к исходному.
+In the user's Chrome session, Playwriter was used to recheck the header, search, profile, mega menu, list and record views in RU/DE. The current Cloud build 9.26.10.2 differs from the pinned 9.26.10.1. No change to the geometry of the main components was found. The trial banner was explicitly excluded. Separate set 18, `dev/visual/acceptance.json`, adds numeric checks for open search, the profile and an empty menu. The original Cloud profile language was restored after the check.
 
-Пары сохраняются в реальном размере, без растяжения одного изображения под другое. Для явно
-перечисленных областей создаются overlay/diff и `regions.json` с исходными прямоугольниками;
-положение проверяется отдельно по таблице. Нет общего pixel-score для разных данных CRM,
-скрытия ширины/текста масками или выдачи `full` за визуальную готовность. Отсутствие эталона,
-снимка или измеренного стиля теперь блокирует сравнение.
+Paired screenshots are saved at their actual sizes without stretching either to fit the other. Each explicitly listed region gets an overlay/diff and a `regions.json` file with its original rectangles. Position is checked separately against the table. There is no global pixel score across different CRM data. Widths and text are not masked, and `full` does not count as evidence of visual acceptance. A missing reference, capture or measured style now blocks comparison.
 
-## Исправленные расхождения
+## Discrepancies fixed
 
-| Область | До | После и защита |
+| Area | Before | After and regression coverage |
 |---|---|---|
-| V09, пустой поиск настроек | Два элемента с `grid-row: 3` создавали неявную вторую колонку. Центр сообщения на чистом стенде был 1288.5 вместо 720 px | Оба элемента занимают явную колонку; ширина сообщения согласована с каталогом и при обычном scrollbar Chrome. Добавлена проверка центра, а не только высоты и цвета |
-| V02, поиск без результатов | Текст наверху колонки модулей, пустые заголовки и группы оставались вокруг | Состояние занимает всю рабочую область меню. Текст: x=23, y≈595, w=811, h=27 при 1440 × 1000; облако: 23/595/811/27. Собственный открытый значок вместо коммерческой иллюстрации; поиск служебных ссылок сохраняется |
-| V12, список 412/720 px | Фильтр и поиск закрывали начало названия модуля; тест кликабельности кнопок этого не замечал | Название и фильтр занимают отдельные половины строки. В Chrome на 412 px: фильтр x=12, w=126; заголовок x=263, w=115. В тесте добавлена проверка взаимного расположения, RU/EN/DE |
-| V05, строка названия карточки | Высота с native-отступом 29 px при line-height 30 px, y=41.5; нестабильная растеризация текста | Строка 30 px без нижнего отступа, y=41; текст вмещается в строку. Диагностический контроль — 12 одинаковых снимков текста; повторные пары и F итогового пакета пройдены |
-| V11, панель дубликатов | Кнопки Create List и Close пересекались на 8 × 8 px; native min-height выводил низ панели за viewport | Сброшен native min-height, панель ограничена viewport; отступ справа в заголовке: Create x=236..267, Close x=279..307. Независимые проверки границ, native-действий и отдельная синтетическая область. Прямого облачного экрана нет; оцениваются визуальный язык панели и функции |
-| Проверки V01/V05/V07 | Замер прозрачного родителя панели, скрытого первого действия и фокуса поля вместо обычного состояния | Проверяются фактическая поверхность `::before`, видимый Edit и поле после снятия фокуса. Старый облачный эталон не менялся |
+| V09, empty settings search | Two elements with `grid-row: 3` created an implicit second column. On the clean instance the message center was at 1288.5 instead of 720 px. | Both elements occupy an explicit column. The message width matches the directory, including with Chrome's regular scrollbar. A check for the center was added alongside the existing checks for height and color. |
+| V02, search with no results | The message appeared at the top of the module column, with empty headings and groups around it. | The empty state fills the menu's work area. Text at 1440 × 1000: x=23, y≈595, w=811, h=27. Cloud: 23/595/811/27. The theme uses its own open icon in place of the commercial illustration. Search still includes utility links. |
+| V12, list at 412/720 px | The filter and search controls obscured the beginning of the module name. The button clickability test did not catch it. | The module name and filter occupy separate halves of the row. In Chrome at 412 px, the filter has x=12, w=126, and the heading x=263, w=115. The test now checks their relative positions in RU/EN/DE. |
+| V05, record title row | With native spacing the row was 29 px high at a line-height of 30 px, y=41.5. Text rasterization was unstable. | The row is 30 px high, with no bottom margin, at y=41. The text fits on one line. The diagnostic check produced 12 identical text captures. Repeat pairs and F checks passed on the final package. |
+| V11, duplicate records panel | The Create List and Close buttons overlapped by 8 × 8 px. The native minimum height pushed the bottom of the panel beyond the viewport. | The native minimum height was reset and the panel constrained to the viewport. Right-side header spacing: Create x=236..267, Close x=279..307. Independent checks cover bounds and native actions, with a dedicated synthetic region. Cloud has no directly equivalent screen. The checks assess the panel's visual language and functionality. |
+| V01/V05/V07 checks | The measurements targeted a transparent panel parent, a hidden first action and the field's focused state instead of its ordinary state. | The checks now use the actual `::before` surface, visible Edit action and field after focus leaves it. The existing Cloud reference was retained. |
 
-## Покрытие V01–V12
+## V01–V12 coverage
 
-Reference ID задаётся в JSON поля `reference`/`screenshot`; приватный манифест связывает его с
-файлом, хэшем, сборкой, языком и состоянием. После установки ZIP все наборы выполняются на
-PACKAGE dev-стенда и чистых PHP 8.1 (корень URL) / 8.5 (подкаталог).
+The `reference`/`screenshot` JSON fields specify the reference ID. The private manifest links it to its file, hash, build, language and state. After ZIP installation, all sets run on the development instance in PACKAGE mode and on clean PHP 8.1 (URL root) / 8.5 (subdirectory) instances.
 
-| Набор | Состояния | Сравнения на экземпляр |
+| Set | States | Comparisons per instance |
 |---|---:|---:|
 | `states` | 7 | 186 |
 | `lists` | 6 | 156 |
@@ -57,183 +37,73 @@ PACKAGE dev-стенда и чистых PHP 8.1 (корень URL) / 8.5 (по�
 | `modernui` | 8 | 118 |
 | `special` | 12 | 181 |
 | `acceptance` | 3 | 23 |
-| Всего | 58 | 1137 |
+| Total | 58 | 1137 |
 
-Полный набор пройден на трёх PACKAGE-экземплярах после D34. Последующая D35 меняет только
-CSS панели дубликатов; в ZIP изменены skin CSS и его запись в manifest, остальные файлы идентичны.
-Для итогового пакета повторено всё затронутое семейство V11 на трёх экземплярах (по 181 PASS)
-и расширенный контроль 50 областей;
-исходные полные результаты сохранены отдельно от повторов.
+The full set passed on three PACKAGE instances after D34. The subsequent D35 changed only the duplicate panel CSS. Only the skin CSS and its manifest entry changed in the ZIP. All other files were identical. On the final package, the entire affected V11 family was rerun on all three instances (181 PASS on each), along with an extended 50-region check. The original full results are preserved separately from the reruns.
 
-| ID | Наборы и проверенные области | Граница сравнения |
+| ID | Sets and areas checked | Comparison scope |
 |---|---|---|
-| V01 | `states`, `acceptance`: избранное, основная строка, действия, открытый поиск и профиль | Высота профиля зависит от реальных функций; ширина, поверхность и типографика сравниваются точно |
-| V02 | `states`, `acceptance`: группы, поиск, пусто, ссылки, активное состояние, длинные группы | Коммерческая иллюстрация не копируется; служебные ссылки Open Source остаются |
-| V03 | `lists`, `regression`: Accounts/Contacts/Leads, фильтр, выбранные строки, сортировка, пусто; состояния компонентов — `foundation` | Колонки/записи различаются: проверяются каркас и метрики, без общего pixel-score |
-| V04 | `lists`, `regression`: SalesOrder/Quotes/Invoice/PurchaseOrder | Счётчики и действия расширений сохраняются, данные не удаляются ради снимка |
-| V05 | `records-states`: Summary, Details, документы, история; `states` — окно и заголовок | Native Summary/связи Open Source, без фиктивной SaaS One View |
-| V06 | `records-states`, `regression`: прямая карточка, секции и обычные ссылки | В прямой странице сохранены штатные действия и теги; координаты окна к ней не применяются |
-| V07 | `forms`: create/edit, ошибка, quick create, подтверждение; `foundation` — hover/focus/disabled/readonly | Штатная валидация и типы полей; дополнительные сообщения ядра не скрываются |
-| V08 | `forms`: inventory, параметры, поля и итоги | Родные расчёты/колонки/виджеты не заменены картинкой SaaS |
-| V09 | `settings`: главная, совпадения/пусто, Users/Roles/Profiles, Layouts, Picklists/диалог, Workflows, Modules | Состав пунктов и рабочих функций зависит от Open Source и прав |
-| V10 | `modernui`: рамка, вкладки, область, поля, меню/каталог, подтверждение, предпочтения | Прямого аналога страницы нет; компоненты сравниваются по роли, композиция — отдельно |
-| V11 | `special`: календарь, виджеты, отчёты/условия/мастер, импорт, корзина, шаблоны, событие, почта | Native FullCalendar/gridster/мастера; отсутствуют настроенные почтовые ящики; Dashboard — аналог роли облачной Home |
-| V12 | `regression`, сценарии ширин/языков и каталог экранов OFF/ON | 1920/1440/1024/768/412, 200 % как 720 CSS px; RU/EN/DE; неизвестный Gadgets и матрица расширений |
+| V01 | `states`, `acceptance`: favorites, main row, actions, expanded search and open profile menu | The profile menu height depends on available features. Its width, surface and typography are compared exactly. |
+| V02 | `states`, `acceptance`: groups, search, empty state, links, active state and long groups | The commercial illustration is not copied. Open Source utility links remain available. |
+| V03 | `lists`, `regression`: Accounts/Contacts/Leads, filters, selected rows, sorting and the empty state. Component states are covered by `foundation`. | Columns and records differ. The comparison checks structure and measurements without a global pixel score. |
+| V04 | `lists`, `regression`: SalesOrder/Quotes/Invoice/PurchaseOrder | Counters and extension actions are retained. Data is not removed to obtain a screenshot. |
+| V05 | `records-states`: Summary, Details, documents and history. `states` covers the overlay and header. | Native Open Source Summary and related records, with no simulated SaaS One View. |
+| V06 | `records-states`, `regression`: direct record detail page, sections and ordinary links | The direct page keeps its native actions and tags. Overlay coordinates do not apply to it. |
+| V07 | `forms`: create/edit, validation error, Quick Create and confirmation. `foundation` covers hover/focus/disabled/readonly. | Native validation and field types are retained. Additional core messages remain visible. |
+| V08 | `forms`: inventory, options, fields and totals | Native calculations, columns and widgets remain functional rather than being represented by a SaaS screenshot. |
+| V09 | `settings`: home, search matches/empty state, Users/Roles/Profiles, Layouts, Picklists/dialog, Workflows and Modules | Available entries and functions depend on the Open Source installation and permissions. |
+| V10 | `modernui`: frame, tabs, scope, fields, menu/directory, confirmation and preferences | Cloud has no directly equivalent page. Components are compared by role, and composition is assessed separately. |
+| V11 | `special`: calendar, widgets, reports/conditions/wizard, import, recycle bin, templates, event and mail | Native FullCalendar/gridster/wizards. No mailboxes were configured. Dashboard is compared by role with Cloud Home. |
+| V12 | `regression`, width/language scenarios and the OFF/ON screen catalog | 1920/1440/1024/768/412, 200% represented by 720 CSS px, RU/EN/DE, the unknown Gadgets module and the extension matrix |
 
-Точные исключения прежних этапов сохраняются в `design.md` §13.8–13.13. Они относятся к конкретным
-функциям/виджетам, а не разрешают старую шапку, постоянный глобальный sidebar или переход со списка
-только на полную страницу. Новых отступлений от этих требований не введено.
+The specific exceptions from earlier stages remain in `design.md` §13.8–13.13. They apply to particular functions or widgets. They do not permit the old header, a permanent global sidebar or opening list records only as full pages. No new exceptions to these requirements were introduced.
 
-## Контроль регрессий
+## Regression checks
 
-`task visual:capture` создаёт кандидаты только на чистом стенде; `task visual:regression` сравнивает
-их с рассмотренными изображениями `tests/visual/accepted`. `dev/visual/regression.json` перечисляет
-области, состояние, язык и viewport. Геометрия области проверяется до пикселей, без масок; пропуск
-снимка или изменение состава сцен — ошибка. Команды обновления baseline автоматически нет.
+`task visual:capture` creates candidates only on the clean instance. `task visual:regression` compares them with the reviewed images in `tests/visual/accepted`. `dev/visual/regression.json` specifies regions, states, languages and viewports. Region geometry is checked to the pixel without masks. Missing captures or a changed scene inventory fail the check. There is no command that automatically updates the baseline.
 
-50 областей включают раскрытые меню, таблицы и выбранные строки, пустые состояния, заголовки и
-поля карточки, create/edit/error/Quick Create, inventory, каталог/диалог настроек, страницу ModernUI
-целиком вместе с навигацией, календарь, импорт, мастер отчёта и открытую панель дубликатов. Отдельные ширины — 1920, 1024,
-768, 412, 720; меню — RU/DE. Ни один текст или sidebar не маскируется.
+The 50 regions cover expanded menus, tables and selected rows, empty states, record headers and fields, create/edit/error/Quick Create, inventory, settings directory/dialog, the complete ModernUI page with navigation, calendar, import, the report wizard and the open duplicate panel. Additional widths are 1920, 1024, 768, 412 and 720. The menu is covered in RU/DE. No text or sidebar is masked.
 
-При калибровке первоначальная съёмка поймала нестабильную растеризацию заголовка (до 1.37 %
-различий области). Одного ожидания стабильного кадра оказалось недостаточно: причиной оказалась
-дробная базовая линия D34, исправленная в интерфейсе. Диагностические кадры не приняты как baseline.
-Захват дополнительно ждёт два одинаковых последовательных кадра и останавливается после десяти
-неудачных попыток; режим Chromium без LCD-сглаживания закреплён. Текст не маскируется; дефект строки исправлен в интерфейсе. Уточнение порога
-по шуму стрелки описано отдельно ниже. Браузер Chromium 153.0.8010.12 / Playwright 1.63.0, Ubuntu 24.04 и результаты повторов записаны
-в manifest baseline. Окончательные 50 сцен: PHP 8.1 против 8.5 — максимум 80 пикселей
-(0.082816 %), повтор PHP 8.1 — 20 пикселей (0.020704 %), только сглаживание стрелки возврата;
-текст и геометрия совпадают. Принятый порог — **0.1 %** при разнице канала RGB > 16. Все три
-сравнения пройдены. Первичная калибровка 49 областей давала 28 пикселей и порог 0.04 %;
-расширенный прогон остановился на 80 пикселях Unicode-стрелки в области x=21..43/y=31..40.
-Различие осмотрено отдельно: меняется только растр этого знака, текст и остальные области совпадают.
-Порог уточнён по этому измерению; прежние 49 PNG не перезаписаны. Смена версии браузера требует отдельного пересмотра. Контрольная порча
-мобильного снимка (0.752427 %) заблокирована; исходные baseline после проверок не изменились.
+During calibration the first capture caught unstable title rasterization (up to 1.37% of the region differed). Waiting for one stable frame was insufficient. The cause was the fractional baseline in D34 and was fixed in the interface. The diagnostic frames were not accepted as baselines. Capture also waits for two identical consecutive frames and stops after ten unsuccessful attempts. Chromium is pinned to a mode without LCD antialiasing. Text remains unmasked. The row defect was fixed in the UI. The revised threshold for arrow noise is documented below. The baseline manifest records Chromium 153.0.8010.12 / Playwright 1.63.0, Ubuntu 24.04 and rerun results. In the final 50 scenes, comparing PHP 8.1 with 8.5 gave a maximum of 80 pixels (0.082816%). Repeating PHP 8.1 gave 20 pixels (0.020704%). Only the back arrow's antialiasing differed. Text and geometry matched. The accepted threshold is **0.1%** with an RGB channel difference > 16. All three comparisons passed. Initial calibration of 49 regions found 28 pixels and set a threshold of 0.04%. The extended run stopped at 80 differing pixels in the Unicode arrow in x=21..43/y=31..40. Separate inspection showed that only the raster of this character changed. Text and all other regions matched. The threshold was revised based on that measurement, and the previous 49 PNGs were not overwritten. Changing the browser version requires a separate review. A deliberate change to the mobile screenshot (0.752427%) was rejected. The original baselines remained unchanged after the checks.
 
-**Решение мейнтейнера от 2026-11-12:** GitHub CI отключён, текущий hosted-запуск отменён.
-Триггеры push/PR удалены; включение и запуск требуют нового прямого запроса. Локальные
-сценарии и принятые baseline сохранены: последний полный повтор — 100/100 PASS на двух
-PHP-платформах. Успешное завершение hosted-проверки не заявляется.
+**Maintainer decision on 2026-11-12:** GitHub CI was disabled and the current hosted run was canceled. The push/PR triggers were removed. Enabling CI or starting a run requires a new explicit request. The local scenarios and accepted baselines were retained. The last full local rerun returned 100/100 PASS across the two PHP platforms. No successful hosted check is claimed.
 
-Сохранённый `.github/workflows/visual.yml` описывает сборку ZIP, штатную установку двух CRM,
-подготовку синтетических данных, импорт одного ZIP и сравнение обеих платформ с принятым набором.
-Actions закреплены полными SHA; облачная авторизация, частные файлы и dev-данные не нужны.
-Изображения отличий загружаются только из каталога синтетических результатов при ошибке.
-Локально проверен тот же процесс с отдельными пустыми томами. Независимая сборка из свежих
-зависимостей и с тем же `SOURCE_DATE_EPOCH` дала идентичный ZIP по SHA-256. На момент первоначальной приёмки hosted Actions ещё не запускались: публикация ветки не входила
-в запрос. Это граница локального доказательства; результат последующей публикации проверяется
-отдельным запуском Actions.
+The retained `.github/workflows/visual.yml` describes the ZIP build, native installation of two CRM instances, synthetic data setup, import of the same ZIP and comparison of both platforms with the accepted set. Actions are pinned to full SHAs. No Cloud login, private files or development data are needed. On failure, difference images are uploaded only from the synthetic results directory. The same process was checked locally with separate empty volumes. An independent build using fresh dependencies and the same `SOURCE_DATE_EPOCH` produced a ZIP with an identical SHA-256. At the time of initial acceptance, hosted Actions had not yet run: publishing the branch was outside the request. The local evidence extends only that far. Results after publication require a separate Actions run.
 
-Первые hosted-попытки выявили две зависимости тестового окружения: отсутствие системных Arial/Noto Sans
-давало 15 расхождений текста при совпадающей геометрии, а клик по уже видимой кнопке установщика мог
-опередить привязку native-обработчика. Шрифты закреплены и проверяются по хэшам до capture; тест
-установщика ждёт готовность обработчика. Гонка воспроизведена задержкой скрипта на отдельном пустом
-стенде и устранена в сценарии. Изображения, допуск и код продукта при этих исправлениях не менялись.
+The first hosted attempts exposed two test-environment dependencies. Without system Arial/Noto Sans there were 15 text differences despite matching geometry. A visible installer button could also be clicked before its native handler was bound. The fonts are now pinned and their hashes checked before capture. The installer test waits for the handler. The race was reproduced by delaying the script on a separate empty instance and was fixed in the test scenario. The fixes changed no images, tolerance or product code.
 
-Следующий hosted-прогон дал 99/100 PASS: оставшийся заголовок содержал 80 отличающихся пикселей
-правой стрелки и 20 у стрелки возврата. Для правой стрелки исходный Chromium использовал Noto Sans Math,
-а вариант DejaVu Sans воспроизвёл hosted-изображение. Поэтому окружение capture дополнено явным
-порядком fallback в `dev/visual/fontconfig.conf` и проверкой SHA Noto Sans Math. Правило применяется
-только к браузеру съёмки. Допуск, изображения и CSS продукта остаются прежними.
+The next hosted run returned 99/100 PASS. In the remaining header, 80 pixels differed in the right arrow and 20 in the back arrow. The original Chromium used Noto Sans Math for the right arrow, and DejaVu Sans reproduced the hosted rendering. The capture environment gained an explicit fallback order in `dev/visual/fontconfig.conf` and a SHA check for Noto Sans Math. That rule applies only to the capture browser. The tolerance, images and product CSS remain unchanged.
 
-Следующий hosted-запуск показал, что одного порядка fallback недостаточно: Chromium продолжал
-выбирать DejaVu Sans из полного набора системных шрифтов. Набор для процесса capture теперь ограничен
-семью принятыми начертаниями, каждый доступный файл проверяется по SHA. CDP проверяет фактически
-отрисованные шрифты стрелок карточки и календаря. Проверка окружения не изменяет DOM, CSS, PNG или допуск.
-Hosted CDP затем выявил выбор DejaVu Sans Mono для правой стрелки: Chromium строит общий список
-по одной локали, без семейства ([исходник Chromium](https://raw.githubusercontent.com/chromium/chromium/main/ui/gfx/font_fallback_linux.cc)).
-Этот запрос закреплён до системных alias и проверяется для EN/RU/DE; воспроизведённый выбор
-DejaVu Sans Mono меняется на Noto Sans Math после правила, запросы конкретных семейств сохраняются.
+The next hosted run showed that fallback order alone was insufficient: Chromium still chose DejaVu Sans from the full set of system fonts. The capture process is now limited to seven accepted faces. Every available file is verified by SHA. CDP checks the actual rendered fonts for the record and calendar arrows. The environment check changes no DOM, CSS, PNGs or tolerance. Hosted CDP then identified DejaVu Sans Mono for the right arrow: Chromium builds a general list for a single locale without a family ([Chromium source](https://raw.githubusercontent.com/chromium/chromium/main/ui/gfx/font_fallback_linux.cc)). The rule for that query is pinned before the system aliases and checked for EN/RU/DE. In the reproduced case the chosen DejaVu Sans Mono changes to Noto Sans Math after the rule, while queries for specific families still work.
 
-Проверки затронутых функций: `navigation` — поиск модулей и служебных ссылок, клавиатура,
-все native-ссылки; `cloud-settings` — одинаковые результаты OFF/ON, пустой поиск и его центр,
-системные страницы, диалоги и настоящие изменения с удалением синтетических данных; `lists` —
-одинаковые запросы/ID, сортировка, выбор, колонки/теги, PageJump, профиль поверх действий,
-ограниченный пользователь, отказ AJAX и адаптивность. `settings-page` проверяет save/reset,
-наследование, черновики и восстановление, `foundation` — состояния компонентов и шрифты.
-Числа и платформы — [verification.md](verification.md).
+Affected functionality: `navigation` covers module and utility-link search, keyboard use and all native links. `cloud-settings` covers identical OFF/ON results, the empty search and its centering, system pages, dialogs, and actual changes followed by removal of synthetic data. `lists` covers matching requests/IDs, sorting, selection, columns/tags, PageJump, the profile menu above the actions, a restricted user, AJAX failure and responsive behavior. `settings-page` checks save/reset, inheritance, drafts and recovery. `foundation` checks component states and fonts. See [verification.md](verification.md) for counts and platforms.
 
-Каталог экранов сравнивается OFF/ON. Замечания к длинным ссылкам проверяются по видимым line-boxes,
-а не по тексту за границей ellipsis; поле вложения имеет частичное перекрытие и без темы, обе его
-кнопки доступны. Отдельно проверена рабочая замена свёрнутых элементов карточки: ссылки сохраняют
-href/onclick, штатные кнопки доступны, скрытые связанные вкладки реально открываются из меню.
-Расширенный диагностический проход 207 экранов не объявляется полным F-pass: прежний счётчик
-видимых действий не распознаёт меню карточки и отмечает его скрытые исходные элементы. Карточки
-проверены профильными сценариями, а адаптация всего общего аудитора относится к полной F-приёмке.
-Необъяснённых ошибок страниц или новой горизонтальной прокрутки этот проход не выявил.
-В исходном каталоге 111 экранов было 103 PASS и 8 замечаний; все восемь вошли в адресный повтор
-после D35 и исправления измерителя. На итоговом ZIP проверены 14 экранов: 14 PASS, без потерянных
-действий, новых перекрытий, JS-ошибок или горизонтальной прокрутки. Это адресный повтор,
-не заявление о полном F-pass расширенного каталога.
+The screen catalog is compared OFF/ON. Findings about long links use visible line boxes rather than text clipped by an ellipsis. The attachment field also partially overlaps with the theme off, and both buttons remain accessible. Dedicated tests confirmed correct replacements for collapsed record controls: links retain their href/onclick, native buttons remain accessible, and the menu actually opens hidden related tabs. The extended diagnostic pass across 207 screens does not establish a full F pass. The older visible-action counter did not recognize the record menu and flagged the hidden originals. Dedicated scenarios verified record detail views. Updating the generic auditor belongs to full F acceptance. This run found no unexplained page errors or new horizontal scrolling. The original catalog of 111 screens had 103 PASS and 8 findings. All eight were included in the targeted rerun after D35 and the measurement fix. The final ZIP was checked on 14 screens: 14 PASS, with no lost actions, new overlaps, JS errors or horizontal scrolling. This was a targeted rerun. It does not establish a full F pass for the extended catalog.
 
-Полная приёмка F/lifecycle относится к этапу 20; здесь обязательны все затронутые функции.
+Full F/lifecycle acceptance belongs to stage 20. This stage requires checks for every affected function.
 
-DEV восстановлен штатным `crm:link -- --force`; подключения исходников read-only, регистрация
-0.16.0 и HTTP 200 проверены. Статус Git CRM совпадает с исходным, незавершённых backup настроек нет.
-Документация и журнал обновлены; `task privacy` и `git diff --check` пройдены. Этап 19 не запускался.
+DEV was restored with the standard `crm:link -- --force`. The read-only source mounts, registration at 0.16.0 and HTTP 200 were verified. CRM Git status matched the original state, and no incomplete settings backups remained. Documentation and the log were updated. `task privacy` and `git diff --check` passed. Stage 19 had not been started.
 
-## Этап 19 (2026-11-12, 0.17.0, проверка не завершена)
+## Stage 19 (2026-11-12, 0.17.0, verification incomplete)
 
-Историческая запись. Оставшиеся условия закрыты в продолжении этапа 20 на конечном ZIP 0.18.0;
-итоговая матрица V/F приведена в `regression-lifecycle.md`.
+Historical entry. The remaining requirements were met in the continuation of stage 20 on final ZIP 0.18.0. The final V/F matrix is in `regression-lifecycle.md`.
 
-Изменения 0.17.0 не трогают шрифт, палитру и геометрию облака. Цель CSS доказана невидимой (вычисленные стили 18 состояний
-совпали полностью). Локальные изменения доступности — `design.md` §13.15; новое исключение E4 (подчёркивание ссылок в тексте
-подвала v7 и собственных страниц) вне принятых областей. Регрессия 50 областей на основных чистых экземплярах после
-функциональных прогонов: расхождения только в данных (порядок синтетических записей по времени изменения), стили совпадают.
-Повтор на свежем экземпляре и пар облака — после завершения работ по скорости (`verification.md` «Этап 19»). Принятые снимки
-не перезаписывались.
+The 0.17.0 changes left Cloud's font, palette and geometry untouched. Changing the CSS target was shown to have no visual effect: computed styles matched in all 18 states. Local accessibility changes are in `design.md` §13.15. New exception E4 (underlining in-text links in the v7 footer and the module's own pages) is outside accepted regions. Regression checks of 50 regions on the main clean instances after functional runs found differences only in data (order of synthetic records by last modification time). Styles matched. The fresh-instance and Cloud-pair reruns were deferred until the performance work was complete (`verification.md`, “Stage 19”). Accepted captures were not overwritten.
 
-## Этап 20 — пересмотр двух областей (2026-11-13, 0.18.0)
+## Stage 20 — review of two regions (2026-11-13, 0.18.0)
 
-На отдельной свежей Vtiger 8.4 установлен кандидат
-`aa9cdc35554bd7bdb88d7784b7aa81da203e6344eeabb1b0d3c9c3b3de6a25bd`.
-После ручного просмотра облачной Summary в Chrome и обоих синтетических кадров приняты
-ровно два изменения: `V05-summary-fields` — исправление контраста из `design.md` §13.15
-(цвет подписи облака без дополнительной прозрачности v7); `V10-tabs` — строка нового
-проверенного адаптера Conditional Layouts в каталоге совместимости. У этой страницы нет
-прямого облачного аналога; её каркас и компоненты остаются принятыми на этапе 16.
-Кадры этих двух областей на PHP 8.1 и 8.5 совпали побитно.
+Candidate `aa9cdc35554bd7bdb88d7784b7aa81da203e6344eeabb1b0d3c9c3b3de6a25bd` was installed on a separate fresh Vtiger 8.4 instance. After manual inspection of Cloud Summary in Chrome and both synthetic frames, exactly two changes were accepted. For `V05-summary-fields` the contrast correction in `design.md` §13.15 uses Cloud's label color without additional v7 opacity. `V10-tabs` now includes the newly verified Conditional Layouts adapter in the compatibility directory. This page has no direct Cloud equivalent. Its layout and components retain stage 16 acceptance. PHP 8.1 and 8.5 frames for both regions were byte-identical.
 
-Предыдущие изображения и manifest сохранены в ревизии `af905ee` и локальной копии;
-`tests/visual/accepted/manifest.json` содержит прежние SHA, причины и новую версию пакета.
-Остальные 48 PNG, геометрия, шрифты, отсутствие масок и допуск 0.1 % не изменены.
-Для Contacts задана штатная сортировка по номеру записи: порядок строк теперь не зависит
-от равных времён создания seed. Это исправление воспроизводимости сценария, без изменения
-данных CRM или эталонного PNG. Итоговые результаты V/F — в `regression-lifecycle.md`.
+The previous images and manifest are preserved in revision `af905ee` and a local copy. `tests/visual/accepted/manifest.json` records the earlier SHAs, reasons and new package version. The other 48 PNGs, geometry, fonts, unmasked captures and 0.1% tolerance are unchanged. Contacts now uses native sorting by record number so row order no longer depends on matching seed creation timestamps. This makes the scenario reproducible without changing CRM data or the reference PNG. Final V/F results are in `regression-lifecycle.md`.
 
-## Этап 20 — исправления качества, область V08 (2026-11-13)
+## Stage 20 — quality fixes, V08 region (2026-11-13)
 
-Для кандидата `2fe2564c13b8bd3efec1a6b75c1a519ee0f34891fd14dd41d0a91145c54fed92`
-вручную пересмотрен только `V08-items`. Удаление задержки Bootstrap при открытии окна меняет
-растеризацию подписей и значков этой области (1.066640 % пикселей при прежнем пороге).
-Установка старого и нового реальных ZIP на отдельном чистом экземпляре показала: старый кадр
-побайтно совпадает с прежним PNG; все 80 прямоугольников элементов, диапазоны текста и вычисленные
-стили совпадают, кроме `transition-duration` окна — 0.3s → 0s. Размеры и расположение полей прежние.
-Одиночный захват и полный проход на обоих PHP дают один и тот же новый кадр.
+Only `V08-items` was manually reviewed for candidate `2fe2564c13b8bd3efec1a6b75c1a519ee0f34891fd14dd41d0a91145c54fed92`. Removing the Bootstrap delay when opening the overlay changed label and icon rasterization in this region (1.066640% of pixels at the previous threshold). Installing the actual old and new ZIPs on a separate clean instance showed that the old capture matched the previous PNG byte for byte. All 80 element rectangles, text ranges and computed styles matched, except that the overlay's `transition-duration` changed from 0.3s → 0s. Field sizes and positions stayed the same. A single capture and a full run on both PHP versions produced the same new frame.
 
-Живая форма облака просмотрена в Chrome через Playwriter без ввода или сохранения данных:
-подписи сохраняют Poppins, 13 px, вес 400 и line-height 19.5 px. Старый и новый синтетические
-кадры просмотрены отдельно. Прежний SHA и причина внесены в manifest; остальные 49 PNG,
-геометрия, маски, шрифты и допуск 0.1 % не изменены. A/B-доказательства —
-`.local/stage20/closure/visual-ab/`; полные захваты — `fresh-final/` в том же каталоге.
-Облачные пары остаются отдельной проверкой V, результаты приведены в `regression-lifecycle.md`.
+The live Cloud form was inspected with Playwriter in Chrome without entering or saving data. Labels still used Poppins, 13 px, weight 400 and line-height 19.5 px. The previous and new synthetic frames were also inspected separately. The manifest records the previous SHA and the reason. The other 49 PNGs, geometry, masks, fonts and 0.1% tolerance were unchanged. A/B evidence is in `.local/stage20/closure/visual-ab/`, and full captures are under `fresh-final/` in that directory. Cloud pairs remain a separate V check. Results are in `regression-lifecycle.md`.
 
-Конечный ZIP 0.18.0 `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b`
-повторно установлен на ещё одном свежем синтетическом стенде: PHP 8.1 и 8.5 дали по 50/50 PASS
-с теми же принятыми изображениями; 89 установленных файлов каждого экземпляра совпали с ZIP.
-Артефакты: `.local/stage20/closure/fresh-final-v2/`. Дополнительных изменений baseline нет.
+The final 0.18.0 ZIP `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b` was installed again on a further fresh synthetic instance. PHP 8.1 and 8.5 each returned 50/50 PASS against the same accepted images. The 89 installed files on each instance matched the ZIP. Artifacts are in `.local/stage20/closure/fresh-final-v2/`. No further baselines changed.
 
-## 1.0.1 — шапка карточки (2026-11-24)
+## 1.0.1 — record header (2026-11-24)
 
-Пакет 1.0.1 (сборка `620c6954…74ad04`, содержимое равно релизному `5b45e5c4…12b11`) установлен
-менеджером модулей на новые официальные Vtiger 8.4.0 (отдельный временный проект, штатные
-установщик и seed, PHP 8.1 и 8.5). 46 из 50 областей побайтно совпали с принятыми. Изменились
-четыре, все — намеренно: `V05-summary`, `V06-documents`, `V06-updates` — кнопка Send Email
-(ссылка `DETAILVIEWBASIC` ядра) стоит в шапке рядом с Edit; `V06-direct` — на прямой странице
-строка тегов больше не стоит под шапкой (она раскрывается «ⓘ», как в окне), панель секций выше
-на 19.5 px. Кадры PHP 8.1 и 8.5 побайтно одинаковы; кадры и облачная пара V05 просмотрены
-вручную, облачные пары `records-states`/`states` — 58 и 186 сравнений в допуске. Прежние SHA и
-причины — в `tests/visual/accepted/manifest.json`; остальные 46 PNG, геометрия, маски, шрифты
-и допуск 0.1 % не изменены. После замены — 50/50 на обоих PHP.
+Package 1.0.1 (build `620c6954…74ad04`, contents identical to release `5b45e5c4…12b11`) was installed with Module Manager on fresh official Vtiger 8.4.0 instances, using a separate temporary project, the native installer and seed, PHP 8.1 and 8.5. Of 50 regions, 46 matched the accepted images byte for byte. All four differences were intentional: in `V05-summary`, `V06-documents` and `V06-updates`, the Send Email button (the core `DETAILVIEWBASIC` link) sits in the header next to Edit. On the direct page, `V06-direct`, the tag row no longer sits below the header (the ⓘ control opens it, as in the overlay) and the section bar sits 19.5 px higher. The PHP 8.1 and 8.5 frames were byte-identical. Captures and the V05 Cloud pair were inspected manually. Cloud pairs `records-states`/`states` had 58 and 186 comparisons within tolerance. Previous SHAs and reasons are in `tests/visual/accepted/manifest.json`. The other 46 PNGs, geometry, masks, fonts and 0.1% tolerance were unchanged. After replacement the result was 50/50 on both PHP versions.

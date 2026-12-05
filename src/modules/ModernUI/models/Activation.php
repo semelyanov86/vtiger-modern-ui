@@ -18,6 +18,7 @@ class ModernUI_Activation_Model {
 
 	const MODULE = 'ModernUI';
 	const SAFE_MODE_KEY = 'modernui_safe_mode';
+	const SESSION_VIEW_KEY = 'modernui_standard_for_user';
 
 	const OK = 'OK';
 	const MODULE_INACTIVE = 'MU_MODULE_INACTIVE';
@@ -31,6 +32,7 @@ class ModernUI_Activation_Model {
 	const THEME_OFF = 'MU_THEME_OFF';
 	const NOT_IN_PILOT = 'MU_NOT_IN_PILOT';
 	const STANDARD_VIEW = 'MU_STANDARD_VIEW';
+	const SESSION_VIEW = 'MU_SESSION_VIEW';
 	const SCREEN_EXCLUDED = 'MU_SCREEN_EXCLUDED';
 
 	/** @var array per-request cache of the user context */
@@ -67,6 +69,33 @@ class ModernUI_Activation_Model {
 			return true;
 		}
 		return $sessionActive && !empty($_SESSION[self::SAFE_MODE_KEY]);
+	}
+
+	/** A voluntary user choice. Explicit recovery is independent and always takes precedence. */
+	public static function setSessionView($userId, $standard) {
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			return false;
+		}
+		if ($standard) {
+			$_SESSION[self::SESSION_VIEW_KEY] = (int) $userId;
+		} else {
+			unset($_SESSION[self::SESSION_VIEW_KEY]);
+		}
+		return true;
+	}
+
+	public static function isVoluntaryView($reason) {
+		return $reason === self::STANDARD_VIEW || $reason === self::SESSION_VIEW;
+	}
+
+	/** Identify the original CRM screen when the header asks for its menu through AJAX. */
+	public static function menuScreen(Vtiger_Request $request) {
+		$screen = array();
+		foreach (array('module', 'view', 'parent') as $field) {
+			$value = $request->get('screen' . ucfirst($field));
+			$screen[$field] = is_string($value) ? $value : '';
+		}
+		return $screen;
 	}
 
 	/**
@@ -119,7 +148,7 @@ class ModernUI_Activation_Model {
 				// Changes with every saved settings document of the user, the role whose settings apply, the schema, the
 				// build and the active adapters of extensions (their stylesheets are part of the tokens stylesheet): the URL
 				// of the tokens stylesheet (cached for good by the browser) and the ETag rely on it.
-				'cacheKey' => substr(sha1($userId . '|' . $roleId . '|' . (string) $settings['roleSource'] . '|' . json_encode($settings['revisions'])
+				'cacheKey' => substr(sha1($userId . '|' . $roleId . '|' . (string) $user->get('language') . '|' . (string) $settings['roleSource'] . '|' . json_encode($settings['revisions'])
 					. '|' . ModernUI_Schema_Model::VERSION . '|' . ModernUI_Assets_Model::buildId()
 					. '|' . ModernUI_Adapters_Model::fingerprint($settings['values'])), 0, 12),
 			);
@@ -240,12 +269,16 @@ class ModernUI_Activation_Model {
 		$decision['context'] = $context;
 		$values = $context['settings']['values'];
 		$reason = self::evaluateSettings($values, $context['userId'], $context['roleId'], $context['ancestors']);
-		if ($reason === self::OK && $checkScreen && (self::isScreenExcluded($values['theme.excludedScreens'], $request)
+		$eligible = $reason === self::OK || $reason === self::STANDARD_VIEW;
+		if ($eligible && isset($_SESSION[self::SESSION_VIEW_KEY]) && (int) $_SESSION[self::SESSION_VIEW_KEY] === $context['userId']) {
+			$reason = self::SESSION_VIEW;
+		}
+		if ($eligible && $checkScreen && (self::isScreenExcluded($values['theme.excludedScreens'], $request)
 				|| ModernUI_Adapters_Model::screenLevel($values, $request) === ModernUI_Adapters_Model::LEVEL_STANDARD)) {
 			// Excluded by the administrator, or a screen of an extension that its adapter keeps in the standard view.
 			$reason = self::SCREEN_EXCLUDED;
 		}
-		if ($reason === self::OK && !ModernUI_Assets_Model::isAvailable()) {
+		if (($reason === self::OK || self::isVoluntaryView($reason)) && !ModernUI_Assets_Model::isAvailable()) {
 			$reason = self::NO_BUILD;
 		}
 		$decision['reason'] = $reason;

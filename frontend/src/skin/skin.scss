@@ -18,7 +18,8 @@
 // (one row, the toolbar of the page) and removes the permanent module rail — with CSS over the same v7 nodes, from the
 // first paint, only while the shell can run; the v7 layout comes back without scripts, after a failed shell and in the
 // standard view.
-@use '../styles/tokens' as *;
+@use '../styles/tokens' as * with ($token-fallbacks: false);
+@use '../styles/components' as controls;
 @use '../styles/fonts';
 @use 'base';
 @use 'buttons';
@@ -41,15 +42,27 @@
 @use 'cloud-forms';
 @use 'cloud-settings';
 @use 'cloud-special';
+@use 'native-colors';
 
 :root:not(.mu-off) {
+  color-scheme: light;
   @each $name, $value in $defaults {
     @if $name != font-family {
       --mu-#{$name}: #{$value};
     }
   }
+  @include scheme-colors;
   --mu-font-cloud: #{$font-cloud};
   --mu-font-inter: #{$font-inter};
   --mu-font-system: #{$font-system};
   --mu-font-family: var(--mu-font-cloud);
+}
+
+
+// Match the server link directly on html, before the loader samples :root page contexts. v7 may put the link in body.
+html:not(.mu-off):not([data-mu-color-mode]):has(link[href*='module=ModernUI&action=Tokens'][href*='&palette=dark&']),
+:root:not(.mu-off)[data-mu-color-mode='dark'] {
+  color-scheme: dark;
+  @include controls.dark-check-glyphs;
+  @include buttons.dark-switch;
 }

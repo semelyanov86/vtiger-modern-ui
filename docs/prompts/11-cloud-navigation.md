@@ -1,47 +1,53 @@
-# ModernUI 11 — Облачная шапка и навигация без постоянной полосы модулей
+# ModernUI 11 — Cloud-style header and navigation without a permanent module rail
 
-Прочитай `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`,
+Read `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`,
 `docs/I18N.md`, `docs/visual-parity.md`, `docs/design.md`, `docs/architecture.md`, `docs/settings.md`
-и реестр DOM-зависимостей. Предусловие: 10 завершён. Выполни только этап 11 (V01–V02).
+and the DOM dependency register. Stage 10 must be complete. Work only on stage 11 (V01–V02).
 
-## Результат
+## Deliverable
 
-Полоса избранного и одна основная шапка облачной композиции; меню открывается по кнопке.
-Постоянной вертикальной полосы модулей на обычных рабочих экранах нет. Удалены занятые ею
-отступы, включая после переходов и обновлений. Контекстные секции карточек/настроек — отдельные элементы.
+A favorites bar and one primary header in the cloud layout, with a button that opens the menu.
+Ordinary work screens have no permanent vertical module rail. Remove the space it reserved,
+including after navigation and refreshes. Contextual navigation within records and settings remains
+separate.
 
-## Выполни
+## Tasks
 
-1. По эталону размести кнопку меню и название текущего модуля слева, глобальные действия,
-   поиск, логотип/пользователя справа, избранное отдельной строкой. Убери двойную структуру шапки v7
-   и дублирующие элементы. Основная строка — измеренные 56 px, избранное — размер эталона;
-   дополнительные инструменты списка принадлежат toolbar, не второй шапке v7.
-2. Примени механизм этапа 09. Сохрани действующие обработчики ядра, поиск, quick create,
-   уведомления и кнопки расширений. Кнопки нестандартной установки размести в предусмотренном
-   месте/доступном overflow; не скрывай предупреждения/обязательные элементы её брендинга.
-3. Переделай ModuleRail/адаптер `#modnavigator`: доступные модули находятся в мега-меню и избранном.
-   У календаря прежняя полоса содержит виды, поэтому перенеси эти действия в его контекстную
-   навигацию, не потеряв «Общий календарь»/«Список». Не делай общий `display:none` без замены действий.
-4. Мега-меню: размеры и расположение облака, тёмная строка поиска, группы с цветными значками,
-   колонки модулей и настройки, активная группа, поиск/нет результатов, закрытие/Escape/focus.
-   Состав меню строится по серверным правам и настройкам экземпляра; SaaS-пункты не добавляются.
-5. Избранное: порядок, overflow, активный модуль, добавить/удалить, длинные подписи, пустое состояние.
-   Сохрани обычные href, новую вкладку и историю браузера. Настройки и старый вид всегда достижимы.
-6. Проверь повторные переходы/AJAX, поздние вставки расширений, отсутствие лишнего reserved space
-   и мигания v7, teardown и отказ JS. На узких экранах сохрани все действия в доступной компоновке.
-7. Сопоставь V01–V02 с облаком на 1440/1920/1024; RU/EN/DE, 768/412 и 200%. Функционально проверь
-   menu permissions, поиск, quick create, кнопки расширений, календарные виды. PACKAGE обоих стендов,
-   затем DEV; обнови архитектуру и дизайн фактическим решением.
+1. Follow the reference. Put the menu button and current module name on the left, global actions,
+   search, the logo and user controls on the right, and favorites in a separate row. Remove the
+   double v7 header and duplicate elements. Use the measured 56 px for the main row and the reference
+   height for favorites. Put the extra list tools in the toolbar.
+2. Apply the mechanism from stage 09. Preserve core event handlers, search, quick create,
+   notifications and extension buttons. Give installation-specific buttons their allocated position
+   or an accessible overflow menu. Keep warnings and mandatory branding visible.
+3. Rework ModuleRail and the `#modnavigator` adapter. Modules the user can access belong in the mega
+   menu and favorites. The old calendar rail also contains view controls. Move them into the
+   calendar's contextual navigation, including “Shared Calendar” and “List”. Replace the actions
+   before applying any shared `display:none` rule.
+4. Match the cloud mega menu's dimensions and position, dark search row, groups with colored icons,
+   columns for modules and settings, active group, search and no-results state, closing, Escape and
+   focus behavior. Build its contents from server-side permissions and instance settings. Exclude
+   items available only in SaaS.
+5. Check favorites ordering, overflow, active module, adding/removing, long labels and the empty
+   state. Preserve ordinary hrefs, opening in a new tab and browser history. Keep settings and the
+   standard view reachable at all times.
+6. Check repeated navigation and AJAX refreshes, late elements inserted by extensions, unused
+   reserved space, flashes of v7, teardown and JavaScript failure. Keep all actions accessible
+   on narrow screens.
+7. Compare V01–V02 with the cloud reference at widths of 1440, 1920 and 1024. Cover RU/EN/DE,
+   768 and 412 widths, and 200% zoom. Verify menu permissions, search, quick create, extension
+   buttons and calendar views. Test PACKAGE on both environment types, then return to DEV.
+   Update architecture and design with the implementation actually used.
 
-## Готовность
+## Completion criteria
 
-- Нет постоянно видимой старой или новой вертикальной полосы модулей, пустых отступов под неё
-  и сочетания избранного с двумя старыми строками шапки.
-- Шапка и раскрытое меню соответствуют структуре и допускам облака, а не только новой палитре.
-- Все доступные действия ядра/расширений остаются рабочими; V/F и восстановление подтверждены.
-- Журнал, измерения, парные снимки и `task privacy` готовы. Список ещё может иметь старую панель
-  фильтров: её обязательная замена — следующий этап, это не глобальная полоса модулей.
+- Neither the old nor a new vertical module rail stays visible. The layout reserves no empty rail
+  space and does not combine favorites with both legacy header rows.
+- The header and expanded menu meet the reference structure and tolerances as well as its palette.
+- Available core and extension actions still work. Verify V/F and recovery.
+- Complete the log, measurements, paired screenshots and `task privacy`. The list may still have its
+  old filter panel. Stage 12 replaces this panel separately from the global module rail.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап.
-Последняя строка: «ModernUI 11: ЗАВЕРШЁН» либо
-«ModernUI 11: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 11: COMPLETE” or
+“ModernUI 11: INCOMPLETE — run this prompt again”.

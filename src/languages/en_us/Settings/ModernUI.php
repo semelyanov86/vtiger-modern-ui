@@ -1,7 +1,7 @@
 <?php
 /*
  * ModernUI: texts of Settings → ModernUI. Placeholders: {name}.
- * Keep the keys of en_us, ru_ru and de_de identical (tests/php/I18nTest.php).
+ * Keep the keys of all language packs identical (tests/php/I18nTest.php).
  */
 $languageStrings = array(
 	'ModernUI' => 'ModernUI',

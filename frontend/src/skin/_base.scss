@@ -127,6 +127,8 @@
     color: tok(text-2);
     font-size: fs(12);
 
+    > p { background-color: light-dark(#fbfbfb, tok(surface)); }
+
     // Links inside the footer sentence are told apart by more than their colour (WCAG 1.4.1, stage 19): the theme gives
     // the sentence its grey, and some builds of v7 remove underlines with a global a { text-decoration: none !important }.
     a { text-decoration: underline !important; }
@@ -158,7 +160,7 @@
 
   @media print {
     body {
-      color: #000;
+      color: light-dark(#000, tok(text));
     }
   }
 }

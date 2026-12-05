@@ -8,7 +8,7 @@ import { computed, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MonitorCog, Palette, Settings, ShieldCheck, SlidersHorizontal, Undo2, Users } from '@lucide/vue'
 import type { Bootstrap, SystemItem, SystemItemId } from '../../api/types'
-import { savePreferences } from '../../api/client'
+import { postJson, savePreferences } from '../../api/client'
 import { ApiError } from '../../api/guards'
 import { notify } from '../../adapters/v7/host'
 
@@ -48,7 +48,13 @@ export function useSystemItems(bootstrap: Bootstrap, onStandardView: () => void)
     }
     busy.value = true
     try {
-      await savePreferences({ 'user.standardView': true })
+      if (item.action === 'sessionView') {
+        const query = new URLSearchParams(window.location.search)
+        await postJson({ module: 'ModernUI', action: 'Preferences', mode: 'sessionView', choice: 'standard',
+          screenModule: query.get('module') ?? '', screenView: query.get('view') ?? '', screenParent: query.get('parent') ?? '' })
+      } else {
+        await savePreferences({ 'user.standardView': true })
+      }
       onStandardView()
       notify('success', t('notify.standardViewOn'))
     } catch (error) {

@@ -945,3 +945,83 @@ test('languages: the navigation speaks RU, EN and DE; tab order and focus rings 
     expect(ring, selector).not.toBe('none')
   }
 })
+
+
+for (const scale of [100, 125]) {
+  test('startup keeps favorites, headings and the split arrow aligned at ' + String(scale) + '%', async ({ page }) => {
+    await open(page, LIST)
+    expect((await savePersonal(page, { locale: 'en-US', 'navigation.favorites': [], 'appearance.density': 'comfortable', 'appearance.fontScale': scale })).ok).toBe(true)
+    await open(page, 'index.php?module=Quotes&view=List&modernui=on')
+    const message = await page.locator('.mu-favbar__empty').innerText()
+    let resume = (): void => { /* Replaced by the response gate. */ }
+    const gate = new Promise<void>(resolve => { resume = resolve })
+    await page.route(/action=Bootstrap/, async route => { await gate; await route.continue() })
+    const drawing = (selector: string) => page.locator(selector).evaluate(el => ({
+      box: [el.getBoundingClientRect().x, el.getBoundingClientRect().y, el.getBoundingClientRect().width, el.getBoundingClientRect().height],
+      glyph: getComputedStyle(el, '::before').backgroundImage,
+    }))
+    const chevron = (selector: string) => page.locator(selector).evaluate(el => {
+      const s = getComputedStyle(el, '::after')
+      const b = el.getBoundingClientRect()
+      return { x: b.right - parseFloat(s.right) - parseFloat(s.width), y: b.y + b.height / 2,
+        width: s.width, height: s.height, border: s.borderWidth, transform: s.transform, color: s.borderColor }
+    })
+    let menu: Awaited<ReturnType<typeof drawing>> | undefined
+    let arrow: Awaited<ReturnType<typeof chevron>> | undefined
+    let favorites: { width: number; height: number; starX: number; starY: number; textX: number; textY: number; font: string; starImage: string } | undefined
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('#appnavigator')).toBeVisible()
+      menu = await drawing('#appnavigator')
+      expect(await page.locator('nav.app-fixed-navbar').evaluate(el => getComputedStyle(el, '::before').content)).toBe(JSON.stringify(message))
+      favorites = await page.locator('nav.app-fixed-navbar').evaluate(el => {
+        const s = getComputedStyle(el, '::before')
+        const width = parseFloat(s.width), height = parseFloat(s.height)
+        const content = height - parseFloat(s.borderBottomWidth) - parseFloat(s.borderTopWidth)
+        return { width, height, starX: parseFloat(s.backgroundPositionX), starY: (content - 15) / 2,
+          textX: parseFloat(s.paddingLeft), textY: (content - parseFloat(s.lineHeight)) / 2, font: s.fontSize, starImage: s.backgroundImage }
+      })
+      const filter = page.locator('.mu-list-filter')
+      await expect(filter).toBeDisabled()
+      expect(await filter.evaluate(el => Math.round(el.getBoundingClientRect().width))).toBe(68)
+      const add = '#appnav li:has(> button[id$="_LBL_ADD_RECORD"])'
+      expect(await page.locator(add).evaluate(el => getComputedStyle(el, '::before').width)).toBe('27px')
+      arrow = await chevron(add)
+      expect(parseFloat(arrow.width)).toBe(6 * scale / 100)
+    } finally { resume() }
+    await waitForShell(page)
+    expect(await drawing('.mu-mega__trigger')).toEqual(menu)
+    await expect(page.locator('.mu-favbar__empty')).toHaveText(message)
+    const mounted = await page.evaluate(() => {
+      const bar = document.querySelector('.mu-favbar')?.getBoundingClientRect()
+      const star = document.querySelector('.mu-favbar__star svg')?.getBoundingClientRect()
+      const empty = document.querySelector('.mu-favbar__empty')
+      const starImage = document.querySelector('.mu-favbar__star svg')
+      const text = empty?.getBoundingClientRect()
+      return { width: bar?.width, height: bar?.height, starX: star?.x, starY: star?.y,
+        textX: text?.x, textY: text?.y, font: empty === null ? '' : getComputedStyle(empty).fontSize,
+        starImage: starImage === null ? '' : getComputedStyle(starImage).backgroundImage }
+    })
+    for (const key of ['width', 'height', 'starX', 'starY', 'textX', 'textY'] as const) {
+      expect(mounted[key], key).toBeCloseTo(favorites[key], 1)
+    }
+    expect(mounted.font).toBe(favorites.font)
+    expect(mounted.starImage).toBe(favorites.starImage)
+    expect(await chevron('#appnav .mu-list-more')).toEqual(arrow)
+    await expect(page.locator('.mu-list-more .fa')).toBeHidden()
+    await expect(page.locator('.mu-list-filter-label')).not.toBeEmpty()
+    const space = await page.locator('#appnav .dropdown-toggle').evaluate(el => {
+      const more = document.querySelector('#listview-actions .listViewActionsContainer')
+      return (more?.getBoundingClientRect().left ?? 0) - el.getBoundingClientRect().right
+    })
+    expect(space).toBeGreaterThanOrEqual(8)
+    expect(space).toBeLessThanOrEqual(14)
+    // The native plugin uses a hard-coded 1 px left margin, even for borderless tables.
+    const header = page.locator('.floatThead-container:has(.listViewContentHeader)')
+    await expect(header).toHaveCSS('margin-left', '0px')
+    expect(await header.evaluate(el => {
+      const table = document.querySelector('#table-content')
+      return el.getBoundingClientRect().left - (table?.getBoundingClientRect().left ?? -1)
+    })).toBeCloseTo(0, 1)
+  })
+}

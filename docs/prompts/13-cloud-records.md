@@ -1,56 +1,61 @@
-# ModernUI 13 — Облачная карточка записи
+# ModernUI 13 — Cloud-style record detail
 
-Рабочий каталог — корень репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`,
-`docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`,
-`docs/ui-audit.md`, design.md, architecture.md, compatibility.md и доказательства этапа 09.
-Предусловие: этап 12 завершён. Если этап начат — продолжай по журналу.
+Work from the repository root. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`,
+`docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, `docs/visual-parity.md`, `docs/ui-audit.md`,
+design.md, architecture.md, compatibility.md and the evidence from stage 09. Stage 12 must be
+complete. Resume an existing stage from its log.
 
-## Задача
+## Objective
 
-Реализуй V05–V06: открытие из списка в большой облачной карточке поверх списка, её шапку,
-вкладки, сводку, детали и связанные данные. Основа — работающий прототип этапа 09.
-Старое решение «полная страница v7 с новой палитрой» больше не является целевым результатом.
+Implement V05–V06. Open a record from a list in a large, cloud-style detail window over the same
+list. Implement its header, tabs, summary, details and related data. Build on the working stage 09
+prototype. The former full-page v7 layout with a new palette is no longer the target.
 
-## Выполни
+## Tasks
 
-1. Повтори в облаке переход список → запись → Summary → Details → связанные данные → закрытие.
-   Сверь reference IDs этапа 09: размеры окна, скругления, фон, шапка, действия, вкладки,
-   прокрутка, секции и колонки. Переноси композицию доступных в Open Source функций; облачные
-   Analytics/AI и другие отсутствующие функции не подменяй пустыми блоками.
-2. Используй проверенный в 09 способ интеграции штатной карточки. Реальные поля, кнопки,
-   handlers и права остаются CRM; Vue владеет оболочкой. Не используй iframe, копию шаблона
-   ядра, скриншот, скрытую дублирующую карточку или второе API чтения/сохранения записей.
-3. Шапка: значок модуля, имя, существующие ключевые поля/действия, «Изменить», контекстное меню,
-   доступное закрытие/возврат. Повтори визуальную иерархию облака, сохрани PDF, подпись и
-   сторонние действия из матрицы. Недостаток ширины решай доступным overflow, а не удалением.
-4. Summary и Details: отдельные поверхности и область активности из реальных данных CRM;
-   детали — облачные карточки секций и ритм двух колонок, контекстная навигация разделов,
-   поиск по полям, если он реализуем поверх уже доступных полей. Секции/поля, скрытые правами,
-   не появляются. Inline-правка, длинные значения, ссылки, изображения и пустые поля работают.
-5. Связанные вкладки: списки, добавление/выбор существующей связи, действия строк, пагинация,
-   комментарии, история, документы. AJAX-перезагрузка сохраняет композицию и не дублирует
-   подписки. Не требуй одинаковых названий вкладок и набора полей у разных модулей.
-6. Закрытие возвращает тот же список: фильтр, сортировку, страницу и прокрутку. Проверяй Back/
-   Forward, повторное открытие, reload, ссылку в новой вкладке и прямой Detail URL. Прямая
-   карточка имеет тот же визуальный язык и все действия; отсутствие фонового списка не ломает
-   её. Политику URL/истории из 09 выполни и опиши, не навязывай SPA всей CRM.
-7. Проверь типовую сущность, inventory, документы и custom module; admin/restricted user,
-   запись без доступа, удалённую запись, 403/500, медленный ответ, JS failure. При несовместимом
-   расширении — конкретное ограничение и доступный fallback, а не общая отмена нового вида.
-8. Focus trap/возврат фокуса, Escape, вложенные dropdown/modal, прокрутка только нужной области,
-   RU/EN/DE, ширины и zoom. Настоящие сохранения inline — только на синтетических данных.
-9. Парные снимки V05–V06, DOM/сеть/сохранённые значения F, релевантные тесты и PACKAGE обоих
-   стендов. Верни DEV, обнови карту адаптеров, журнал и privacy. Полная форма — этап 14;
-   переход к ней уже должен работать без потери контекста и действий.
+1. In the cloud reference, go from a list to a record, then to Summary, Details and related data,
+   and close the record. Check the stage 09 reference IDs for window dimensions, corners,
+   background, header, actions, tabs, scrolling, sections and columns. Carry across the layout
+   for features available in Open Source. Omit placeholders for Cloud Analytics, AI and other
+   unavailable features.
+2. Integrate native record detail using the mechanism verified in stage 09. The CRM owns the real
+   fields, buttons, handlers and permissions. Vue owns the shell. Do not use an iframe, a copy of a
+   core template, a screenshot, a hidden duplicate record or a second API for reading/saving records.
+3. Include the module icon, record name, existing key fields/actions, Edit, contextual menu and an
+   accessible close/return control in the header. Follow the cloud's visual hierarchy and preserve
+   PDF, signature and third-party actions from the matrix. Use an accessible overflow menu when
+   space is limited.
+4. Give Summary and Details distinct surfaces and use real CRM data for the activity area. In
+   Details, use cloud-style section cards, a two-column rhythm, contextual section navigation and
+   field search if it can operate on fields the user can already access. Respect section/field
+   permissions. Verify inline editing, long values, links, images and empty fields.
+5. In related tabs, check lists, adding or selecting an existing relation, row actions, pagination,
+   comments, history and documents. Preserve the layout on AJAX reloads and register subscriptions
+   only once. Allow each module its own tab names and fields.
+6. Closing the record must restore the same list filter, sort, page and scroll position. Check
+   Back/Forward, reopening, reload, opening a link in a new tab and a direct Detail URL. Direct
+   record pages use the same visual language and actions and must work without an underlying list.
+   Implement and document the URL/history policy from stage 09. Keep the rest of the CRM's
+   navigation intact.
+7. Cover a typical entity, inventory, documents and a custom module. Exercise administrator and
+   restricted users, inaccessible or deleted records, 403/500 responses, slow responses and JS
+   failure. For an incompatible extension, document the specific limitation and provide an
+   accessible fallback for it.
+8. Test focus trapping and return, Escape, nested dropdowns/modals, scrolling confined to the
+   intended area, RU/EN/DE, widths and zoom. Perform real inline saves only on synthetic data.
+9. Capture V05–V06 screenshot pairs and F evidence from the DOM, network and saved values. Run the
+   relevant tests and verify PACKAGE on both environment types. Return to DEV, update the adapter
+   map and log, and perform the privacy check. Stage 14 supplies the full form. The transition to
+   it must already preserve context and actions.
 
-## Готовность
+## Completion criteria
 
-- Рабочая карточка повторяет композицию и открытие облака; старый полноэкранный v7 не остаётся
-  результатом открытия поддерживаемой записи из списка.
-- Прямые ссылки, связанные данные, inline, расширения и права проверены. Пустые декоративные
-  блоки отсутствуют; расхождения набора возможностей перечислены отдельно от дефектов вида.
-- V05–V06 и F подтверждены на обоих стендах; P0/P1 в области этапа закрыты.
+- Supported records opened from a list use the cloud-style composition and opening behavior
+  instead of the old full-page v7 view.
+- Verify direct links, related data, inline editing, extensions and permissions. Omit empty
+  decorative sections. List differences in available features separately from visual defects.
+- Confirm V05–V06 and F on both environment types. Close P0/P1 issues within the stage scope.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап.
-Последняя строка: «ModernUI 13: ЗАВЕРШЁН» либо
-«ModernUI 13: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 13: COMPLETE” or
+“ModernUI 13: INCOMPLETE — run this prompt again”.

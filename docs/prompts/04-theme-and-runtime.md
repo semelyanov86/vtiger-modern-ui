@@ -1,46 +1,29 @@
-# ModernUI 04 — Внешний вид и совместная работа со старым интерфейсом
+# ModernUI 04 — Appearance and coexistence with the existing interface
 
-Рабочий каталог: корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`,
-design.md, architecture.md и environments.md.
-Предусловие: этап 03 завершён. Если этап уже начат, продолжи по журналу.
+Work from the root of this repository. Read `PRIVATE.md` if present, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, design.md, architecture.md and environments.md. Prerequisite: stage 03 is complete. Resume from the journal if this stage is underway.
 
-## Задача
+## Objective
 
-Создай полноценную основу оформления по облачному образцу и безопасный runtime для Vue-компонентов.
-Интерфейс должен работать на обоих стендах после установки ZIP.
+Build the styling foundation using the Cloud reference and a safe runtime for Vue components. The interface must work on both instances after ZIP installation.
 
-## Выполни
+## Tasks
 
-1. Дизайн-токены: поверхности, текст, акцент, границы, интервалы, радиусы, размеры элементов,
-   z-index, плотность. Шрифты/значки с кириллицей, ä/ö/ü/ß и лицензиями упакуй локально.
-   Значения настроек применяются через валидируемые токены.
-2. Оформи основные элементы v7: кнопки, поля, подписи, вкладки, панели, таблицы, сообщения,
-   выпадающие списки и модальные окна. Сохрани name/id/data-атрибуты, hidden/disabled/readonly,
-   состояния ошибок, смысловые цвета и область клика.
-3. Ограничь CSS активной темой. Изолируй стили Vue-библиотеки от Bootstrap CRM; без глобального reset.
-   Проверь Teleport/порталы, Select2, datepicker, tooltip и popup вне корня компонента.
-4. Runtime lifecycle для полной загрузки и AJAX/PJAX: идемпотентный init, unmount, подписки и таймеры,
-   защита от повторного монтирования. Без постоянного сканирования всего DOM, если есть события.
-5. Явные уровни: стандартный вид, совместимое оформление существующей страницы, собственный
-   Vue-компонент. Определение возможностей предотвращает поломку неизвестного экрана. Не меняй DOM
-   бизнес-форм ради декоративной сетки.
-6. Сбой boot/недоступность JS/CSS/config: исходный экран рабочий, нет вечного loader и блокирующего
-   overlay. Аварийный стандартный вид работает без Vue. Исходный элемент скрывается только после
-   готовности замены.
-7. Сравни реальные скриншоты с design.md на 1440/1024/768/412 px и RU/EN/DE, длинные подписи,
-   клавиатуру и масштаб 200%. Исправь обрезания, перекрытия и потерю фокуса. Полноту карточек/форм
-   не объявляй до этапа 07.
-8. Итерации — на dev-стенде в DEV (`task crm:link`, watcher). Новые тексты сразу во все три словаря.
-9. Пересобери ZIP, установи штатно на оба стенда (PACKAGE: чистый стенд и dev-стенд после
-   `task crm:unlink`, затем возврат в DEV), выполни базовые сценарии. Замерь размер ресурсов и
-   время включения относительно исходного вида.
+1. Define design tokens for surfaces, text, accent, borders, spacing, radii, control dimensions, z-index and density. Bundle fonts covering Cyrillic and ä/ö/ü/ß, along with icons and their licenses, locally. Apply settings through validated tokens.
+2. Style the main v7 elements: buttons, fields, labels, tabs, panels, tables, messages, dropdown lists and modals. Preserve name/id/data attributes, hidden/disabled/readonly states, error states, semantic colors and click targets.
+3. Scope CSS to the active theme. Isolate Vue library styles from the CRM’s Bootstrap without a global reset. Check Teleport/portals, Select2, datepickers, tooltips and popups outside the component root.
+4. Implement the runtime lifecycle for initial load and AJAX/PJAX. Provide idempotent initialization, unmounting and cleanup of subscriptions and timers. Prevent duplicate mounts. Prefer existing events to repeatedly scanning the entire DOM.
+5. Distinguish the standard view, compatible styling of an existing page and a module-owned Vue component. Detect capabilities to keep unknown screens usable. Keep the DOM of business forms intact when applying decorative layouts.
+6. If boot fails or JS/CSS/config is unavailable, leave the original screen usable and clear any loading indicator or blocking overlay. The emergency standard view must work without Vue. Hide an original element only after its replacement is ready.
+7. Compare actual screenshots with design.md at 1440/1024/768/412 px and in RU/EN/DE. Check long labels, keyboard access and 200% zoom. Fix clipping, overlap and lost focus. Full record and form coverage belongs to stage 07.
+8. Iterate in DEV on the development instance (`task crm:link` and the watcher). Add new text to all three dictionaries together.
+9. Rebuild and install the ZIP through the native mechanism on both instances (PACKAGE on the clean instance and on the development instance after `task crm:unlink`, then restore DEV). Run the basic scenarios. Measure asset size and activation time relative to the original view.
 
-## Готовность
+## Completion criteria
 
-- Основные элементы выглядят согласованно, токены настроек применяются runtime.
-- Vue и jQuery не управляют одним DOM-поддеревом, повторные переходы не плодят обработчики.
-- Выключенная тема сохраняет исходный вид; сбои ресурсов не блокируют работу CRM.
-- Обе установки проходят базовую регрессию, скриншоты и замеры записаны.
-- Три языка не ломают размеры/клавиатуру; watcher обновляет вид на dev-стенде без установки ZIP.
+- The main controls are visually consistent and the runtime applies settings tokens.
+- Vue and jQuery own separate DOM subtrees. Repeated navigation does not accumulate handlers.
+- Disabling the theme preserves the original view. Asset failures leave the CRM usable.
+- Both installations pass the basic regression scenarios and their screenshots and measurements are recorded.
+- Layout and keyboard access work in all three languages. The watcher updates the development instance without ZIP installation.
 
-Заверши по `docs/COMMON.md`. Последняя строка: ModernUI 04: ЗАВЕРШЁН либо НЕ ЗАВЕРШЁН.
+Close the stage according to `docs/COMMON.md`. Final line: ModernUI 04: COMPLETE or INCOMPLETE.

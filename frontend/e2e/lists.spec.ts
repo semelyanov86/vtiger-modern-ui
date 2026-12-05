@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { cleanUserCredentials, crmUrl, isClean, reportDir } from './env'
-import { bootstrap, clearPersonal, globalScope, patchGlobal, savePersonal } from './settings-api'
+import { bootstrap, clearPersonal, globalScope, menuModules, patchGlobal, saveGlobal, savePersonal } from './settings-api'
 import { isolateNetwork, openListFilters, openListSearch, signIn, waitForShell } from './support'
 
 const LIST = 'index.php?module=Accounts&view=List&app=MARKETING&page=1'
@@ -55,12 +55,131 @@ async function geometry(page: Page): Promise<Record<string, number[]>> {
   })
 }
 
+test('eligible native module lists keep their split, single Create or native toolbar for both profiles', async ({ browser, page }) => {
+  test.skip(!isClean, 'Uses the restricted fixture account')
+  test.setTimeout(360_000)
+  await page.goto(LIST)
+  const original = await globalScope(page)
+  const context = await browser.newContext({ baseURL: crmUrl(), storageState: { cookies: [], origins: [] } })
+  await isolateNetwork(context)
+  try {
+    await patchGlobal(page, { 'theme.mode': 'all' })
+    const restricted = await context.newPage()
+    await signIn(restricted, cleanUserCredentials('limited'))
+    for (const [current, role] of [[page, 'admin'], [restricted, 'ordinary']] as const) {
+      await current.goto(LIST)
+      const personal = (await bootstrap(current))['personal'] as { values: Record<string, unknown> }
+      try {
+        expect((await savePersonal(current, { 'user.standardView': false, 'appearance.density': 'comfortable' })).ok).toBe(true)
+        const modules = new Set(menuModules(await bootstrap(current)))
+        for (const name of ['Accounts', 'Contacts', 'Quotes', 'PBXManager']) modules.add(name)
+        const samples: Record<string, string[]> = { split: [], single: [], other: [] }
+        for (const name of modules) {
+          const url = LIST.replace('Accounts', name)
+          await current.goto(url + '&modernui=off')
+          const nativeCreate = await current.locator('#appnav button[id$="_listView_basicAction_LBL_ADD_RECORD"]').count()
+          const nativeImport = await current.locator('#appnav button[id$="_basicAction_LBL_IMPORT"]').count()
+          await current.goto(url + '&modernui=on')
+          // The list adapter is deliberately absent on screens v7 renders as a calendar, dashboard, or other layout.
+          if (!await current.locator('#listViewContent, #listview-table').count()) continue
+          if (!await current.locator('script[src*="/ModernUI/resources/loader.js"]').count()) {
+            await expect(current.locator('.mu-list-more')).toHaveCount(0)
+            samples['other']?.push(name)
+            continue
+          }
+          await waitForShell(current)
+          const split = current.locator('.mu-list-more')
+          const add = current.locator('#appnav button[id$="_listView_basicAction_LBL_ADD_RECORD"]')
+          await expect(add, name).toHaveCount(nativeCreate)
+          await expect(split, name).toHaveCount(nativeCreate && nativeImport ? 1 : 0)
+          if (nativeCreate && nativeImport) {
+            const first = await add.boundingBox()
+            const second = await split.boundingBox()
+            expect(first, name).not.toBeNull()
+            expect(second, name).not.toBeNull()
+            if (first && second) {
+              expect(Math.abs(first.y - second.y), name).toBeLessThanOrEqual(1)
+              expect(Math.abs(first.y + first.height - second.y - second.height), name).toBeLessThanOrEqual(1)
+            }
+          }
+          const kind = nativeCreate && nativeImport ? 'split' : nativeCreate ? 'single' : 'other'
+          samples[kind]?.push(name)
+        }
+        console.info(`[list inventory] ${role} ${JSON.stringify(samples)}`)
+      } finally {
+        await savePersonal(current, { 'user.standardView': personal.values['user.standardView'] ?? null,
+          'appearance.density': personal.values['appearance.density'] ?? null })
+      }
+    }
+  } finally {
+    await context.close()
+    await saveGlobal(page, original.values)
+  }
+})
+
+test('shared Create and Import edges follow the user density and text size', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto(LIST)
+  const original = await globalScope(page)
+  const personal = (await bootstrap(page))['personal'] as { values: Record<string, unknown> }
+  const measures: { module: string; density: string; scale: number; height: number; arrow: number; top: number; bottom: number }[] = []
+  try {
+    await patchGlobal(page, { 'theme.mode': 'all' })
+    for (const [density, scale] of [['comfortable', 100], ['standard', 125], ['comfortable', 110],
+      ['comfortable', 125], ['standard', 100], ['standard', 110], ['compact', 90]] as const) {
+      expect((await savePersonal(page, { 'appearance.density': density, 'appearance.fontScale': scale })).ok).toBe(true)
+      for (const module of ['Quotes', 'Accounts']) {
+        await open(page, 'on', LIST.replace('Accounts', module))
+        const pair = page.locator('[data-mu-list-add]')
+        await expect(pair).toBeVisible()
+        const edges = await pair.evaluate(add => {
+          const r = add.getBoundingClientRect()
+          const arrow = add.parentElement?.querySelector('.mu-list-more')?.getBoundingClientRect()
+          if (!arrow) throw new Error('Missing paired Import control')
+          return { top: Math.abs(r.top - arrow.top), bottom: Math.abs(r.bottom - arrow.bottom), height: r.height, arrow: arrow.height }
+        })
+        measures.push({ module, density, scale, ...edges })
+        expect(Math.max(edges.top, edges.bottom), `${module} ${density} ${String(scale)}%: ${JSON.stringify(edges)}`).toBeLessThanOrEqual(1)
+        const out = process.env['MU_CONTRIBUTION_SHOTS']
+        if (out && module === 'Quotes' && density === 'comfortable' && scale === 125) {
+          mkdirSync(out, { recursive: true })
+          await pair.locator('..').screenshot({ path: resolve(out, 'cotizacion-comoda-125.png') })
+        }
+        await page.locator('.mu-list-more').click()
+        await expect(page.locator('[data-mu-list-import] button')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(page.locator('.mu-list-more')).toBeFocused()
+        if (density === 'comfortable' && scale === 100) {
+          await pair.click()
+          await expect(page.locator('#EditView input[name="module"]').first()).toHaveValue(module)
+          await open(page, 'on', LIST.replace('Accounts', module))
+          await page.locator('.mu-list-more').click()
+          await page.locator('[data-mu-list-import] button').click()
+          await expect(page.locator('#overlayPageContent .fc-overlay-modal')).toBeVisible()
+        }
+      }
+    }
+    const out = process.env['MU_CONTRIBUTION_SHOTS']
+    if (out) writeFileSync(resolve(out, 'split-dimensions.json'), JSON.stringify(measures, null, 2))
+  } finally {
+    await savePersonal(page, { 'appearance.density': personal.values['appearance.density'] ?? null,
+      'appearance.fontScale': personal.values['appearance.fontScale'] ?? null })
+    await saveGlobal(page, original.values)
+  }
+})
+
 test('cloud geometry, filter disclosure, native filter search/create/edit and split Import; Escape and focus', async ({ page }) => {
   await open(page)
   await expect(page.locator('#sidebar-essentials')).toBeHidden()
   expect(await page.locator('.main-container').evaluate((element) => {
     const r = element.getBoundingClientRect()
-    return r.bottom >= innerHeight - 30 && getComputedStyle(element).backgroundColor === 'rgb(239, 240, 242)'
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = 'var(--mu-bg)'
+    element.append(probe)
+    const expected = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return r.bottom >= innerHeight - 30 && expected !== 'rgba(0, 0, 0, 0)'
+      && getComputedStyle(element).backgroundColor === expected
   }), 'cloud page background fills the space below a short list').toBe(true)
   await expect(page.locator('tr.searchRow')).toBeHidden()
   const sizes = await geometry(page)
@@ -473,3 +592,120 @@ test('layout.listSearch (1.1.0): the settings checkbox keeps the column search o
     await patchGlobal(page, { 'layout.listSearch': previous ?? null })
   }
 })
+
+test('quote toolbar and record badge stay stable while the shell is loading', async ({ page }) => {
+  test.skip(!isClean, 'Needs a populated Quotes list')
+  await open(page, 'on', 'index.php?module=Quotes&view=List')
+  const row = page.locator('tr.listViewEntries').first()
+  const href = await row.getAttribute('data-recordurl')
+  if (!href) throw new Error('Missing native Quote detail URL')
+  let resume = (): void => { /* Assigned by the promise constructor. */ }
+  const paused = new Promise<void>(resolve => { resume = resolve })
+  await page.route(/action=Bootstrap/, async route => { await paused; await route.continue() })
+  try {
+    await page.goto(href, { waitUntil: 'domcontentloaded' })
+    const badge = page.locator('.detailview-header .recordImage').first()
+    await expect(badge).toHaveCSS('width', '34px')
+    await page.waitForTimeout(450) // Beyond the recovery deadline for a missing loader.
+    await expect(page.locator('#appnav button[id$="_basicAction_LBL_IMPORT"]')).toBeHidden()
+    await expect(page.locator('#appnavigator .app-navigator')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  } finally {
+    resume()
+  }
+  await waitForShell(page)
+  const split = page.locator('#appnav .mu-list-more')
+  const nativeImport = page.locator('#appnav button[id$="_basicAction_LBL_IMPORT"]')
+  await expect(nativeImport).toBeHidden()
+  await split.click()
+  await expect(nativeImport).toBeFocused()
+  await nativeImport.press('Escape')
+  await expect(split).toBeFocused()
+  await expect(page.locator('.detailview-header .mu-record-open')).toHaveCount(0)
+  const back = page.locator('.detailview-header a.mu-record-back')
+  await expect(back).toHaveAttribute('href', /module=Quotes&view=List/)
+  await back.click()
+  await waitForShell(page)
+  await expect(row).toBeVisible()
+})
+
+test('the first filter keeps its position and gains the active list name', async ({ page }) => {
+  test.skip(!isClean, 'Requires the seeded Quotes toolbar')
+  await open(page, 'on', 'index.php?module=Quotes&view=List')
+  const filter = page.locator('.mu-list-filter')
+  const label = filter.locator('.mu-list-filter-label')
+  const original = await label.innerText()
+  let release = (): void => { /* Replaced when the response gate is constructed. */ }
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(/action=Bootstrap/, async route => { await gate; await route.continue() })
+  const positions = () => page.locator('.mu-list-filter, #appnav button[id$="_LBL_ADD_RECORD"]').evaluateAll(elements =>
+    elements.filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().left)))
+  let early: number[] = []
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(filter).toBeVisible()
+    await expect(filter).toBeDisabled()
+    await expect(filter.locator('.fa-filter')).toBeVisible()
+    await expect(label).toHaveCount(0)
+    await page.evaluate(() => document.fonts.ready)
+    early = await positions()
+    const width = await filter.evaluate(el => Math.round(el.getBoundingClientRect().width))
+    expect(width).toBe(68)
+    await filter.evaluate(el => { el.setAttribute('data-test-first-filter', 'true') })
+  } finally {
+    release()
+  }
+  await waitForShell(page)
+  await expect(filter).toBeEnabled()
+  await expect(filter).toHaveAttribute('data-test-first-filter', 'true')
+  await expect(label).toHaveText(original)
+  expect(await positions()).toEqual(early)
+  await filter.click()
+  await expect(page.locator('#sidebar-essentials .search-list')).toBeVisible()
+})
+
+
+for (const scale of [100, 125]) {
+  test('cold icon fonts and the stock logo keep the list dimensions at ' + String(scale) + '%', async ({ page }) => {
+    test.skip(!isClean, 'Uses the seeded Quotes list and stock logo')
+    await open(page)
+    const original = await globalScope(page)
+    const personal = (await bootstrap(page))['personal'] as { values: Record<string, unknown> }
+    try {
+      await patchGlobal(page, { 'appearance.font': 'system' })
+      expect((await savePersonal(page, { locale: 'en-US', 'appearance.density': 'comfortable', 'appearance.fontScale': scale })).ok).toBe(true)
+      await open(page, 'on', 'index.php?module=Quotes&view=List')
+      let release = (): void => { /* Replaced by the resource gate. */ }
+      const gate = new Promise<void>(resolve => { release = resolve })
+      await page.route('**/*', async route => {
+        if (['image', 'font'].includes(route.request().resourceType())) await gate
+        await route.continue()
+      })
+      const measures = () => page.evaluate(() => {
+        const image = document.querySelector('.company-logo > img')?.getBoundingClientRect()
+        return {
+          logo: image === undefined ? [] : [image.width, image.height],
+          columns: Array.from(document.querySelectorAll('#listview-table tr.listViewEntries:first-of-type td'))
+            .map(cell => Math.round(cell.getBoundingClientRect().width * 10) / 10),
+        }
+      })
+      let first: Awaited<ReturnType<typeof measures>> | undefined
+      try {
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await expect(page.locator('#listview-table tr.listViewEntries').first()).toBeVisible()
+        first = await measures()
+        expect(first.logo).toEqual([150, 40])
+        expect(first.columns.length).toBeGreaterThan(3)
+      } finally { release() }
+      await waitForShell(page)
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForLoadState('networkidle')
+      expect(await measures()).toEqual(first)
+    } finally {
+      await saveGlobal(page, original.values)
+      await clearPersonal(page)
+      if (Object.keys(personal.values).length > 0) {
+        expect((await savePersonal(page, personal.values)).ok).toBe(true)
+      }
+    }
+  })
+}

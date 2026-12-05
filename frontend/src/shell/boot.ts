@@ -17,7 +17,7 @@ import type { Bootstrap } from '../api/types'
 import { detectPageLevel, hostReady } from '../adapters/v7/host'
 import { contextEntries, coveredBy, scanMenu, type ExtraLink } from '../adapters/v7/appMenu'
 import { startHeader } from '../adapters/v7/header'
-import { startLists } from '../adapters/v7/lists'
+import { startImportMenu, startLists } from '../adapters/v7/lists'
 import { startSpecial } from '../adapters/v7/special'
 import { crmReturnUrl, isSettingsPage, rememberCrmPage, startSettings } from '../adapters/v7/settings'
 import { pageContext } from '../adapters/v7/page'
@@ -27,6 +27,7 @@ import { applyTokens, clearTokens } from '../boot/tokens'
 import { adapterScreenLevel, startAdapters, type RunningAdapters } from '../boot/adapters'
 import { CLIENT_ADAPTERS } from '../adapters/ext'
 import SystemMenu from './SystemMenu.vue'
+import DisplayModeSwitch from './DisplayModeSwitch.vue'
 import MegaMenu from './MegaMenu.vue'
 import FavoritesBar from './FavoritesBar.vue'
 import ContextNav from './ContextNav.vue'
@@ -120,6 +121,16 @@ function registerIslands(data: Bootstrap, i18n: ReturnType<typeof createThemeI18
     },
     create: () => createApp(SystemMenu, { bootstrap: data, onStandardView: teardown }).use(i18n),
   })
+  if (data.personal.allowed.includes('appearance.colorMode')) {
+    runtime.register({
+      id: 'avatar-display-mode',
+      place: () => {
+        const menu = document.querySelector('#navbar .logout-content')
+        return menu === null ? null : { kind: 'insert', parent: menu, before: menu.firstChild, className: 'mu-avatar-mode' }
+      },
+      create: () => createApp(DisplayModeSwitch, { bootstrap: data }).use(i18n),
+    })
+  }
   registerNavigation(data, i18n, favorites)
   if (isSettingsPage()) {
     runtime.register({
@@ -271,6 +282,7 @@ function removeMarkers(): void {
  * Used after "switch to the standard view".
  */
 export function teardown(): void {
+  const build = document.documentElement.dataset['muBuild'] ?? ''
   stopHeader()
   stopRecordOverlay()
   stopAdapters()
@@ -284,6 +296,33 @@ export function teardown(): void {
       || href.includes('module=ModernUI&action=Tokens')) {
       link.remove()
     }
+  }
+  // floatThead restores the header asynchronously. Measure again when the native table
+  // acquires its final height, also when a font or wrapped search row changes that height.
+  const table = document.querySelector('#listview-table')
+  const container = table?.closest<HTMLElement>('.table-container')
+  if (table && container) {
+    const host = window as Window & { Vtiger_List_Js?: { getInstance?: () => {
+      getListViewContentHeight?: () => string
+      reflowList?: () => void
+    } | null } }
+    const list = host.Vtiger_List_Js?.getInstance?.()
+    if (list?.reflowList && list.getListViewContentHeight) {
+      const observer = new ResizeObserver(() => {
+        if (!table.isConnected || !document.documentElement.classList.contains(OFF_CLASS)) {
+          observer.disconnect()
+        } else if (container.style.height !== list.getListViewContentHeight?.()) {
+          list.reflowList?.()
+        }
+      })
+      observer.observe(table)
+    }
+  }
+  if (document.querySelector('script[data-mu-standard-menu]') === null) {
+    const script = document.createElement('script')
+    script.dataset['muStandardMenu'] = ''
+    script.src = 'layouts/v7/modules/ModernUI/resources/standard-menu.js?b=' + encodeURIComponent(build)
+    document.head.append(script)
   }
 }
 
@@ -303,8 +342,10 @@ export async function boot(): Promise<void> {
     if (!data.theme.active) {
       throw new BootError(`inactive:${data.theme.reason}`)
     }
-    // The tokens stylesheet already has these values; inline they also cover a failed or stale stylesheet.
-    applyTokens(data.appearance.tokens)
+    // The independent editors may already be previewing an unsaved choice when the shell becomes ready.
+    if (html.dataset['muColorMode'] === undefined) {
+      applyTokens(data.appearance.tokens)
+    }
     html.setAttribute('data-mu-locale', data.locale.effective)
     // A screen rule of an adapter keeps the screen of an extension at the stylesheet only (its own page shell, scripts
     // that rebuild the header); "standard" screens get no theme from the server at all.
@@ -348,6 +389,8 @@ export async function boot(): Promise<void> {
         recordOverlay = createScope('record-overlay')
         startRecordOverlay(recordOverlay, page.module, recordTexts)
       } else if (page.view === 'Detail') {
+        const nav = document.querySelector('nav.app-fixed-navbar')
+        if (nav) startImportMenu(header, nav, i18n.global.t('lists.more'))
         const record = document.querySelector<HTMLElement>('.detailViewContainer')
         if (record !== null) {
           recordOverlay = createScope('record-presentation')

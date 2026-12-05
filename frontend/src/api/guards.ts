@@ -2,7 +2,7 @@
  * Runtime checks of server answers (docs/dependencies.md §5): no `as Bootstrap`, every field is verified.
  * A mismatch throws ApiError('MU_BAD_RESPONSE') with the path of the offending field; the island is not mounted.
  */
-import { isThemeLocale, type LocaleSource } from '../i18n/locale'
+import { isThemeLocale, THEME_LOCALES, type LocaleSource } from '../i18n/locale'
 import { isMenuIcon } from '../menu/icons'
 import {
   ERROR_CODES,
@@ -99,13 +99,14 @@ function systemItem(value: unknown, path: string): SystemItem {
   const item = record(value, path)
   const id: SystemItemId = oneOf(item['id'], SYSTEM_ITEM_IDS, `${path}.id`)
   if (item['action'] !== undefined) {
-    return { id, kind: 'action', action: oneOf(item['action'], ['standardView'] as const, `${path}.action`) }
+    return { id, kind: 'action', action: oneOf(item['action'], ['standardView', 'sessionView'] as const, `${path}.action`) }
   }
   return { id, kind: 'link', url: string(item['url'], `${path}.url`, CRM_URL) }
 }
 
 /** Allowed value of each token: nothing else can reach the style of <html>. */
 const TOKEN_VALUE: Readonly<Record<TokenName, RegExp>> = {
+  'color-scheme': /^(?:light|dark)$/,
   primary: COLOR,
   'primary-strong': COLOR,
   'primary-hover': COLOR,
@@ -135,6 +136,7 @@ export function parseTokens(value: unknown, path: string): TokenMap {
   }
   const token = (name: TokenName): string => string(data[name], `${path}.${name}`, TOKEN_VALUE[name])
   return {
+    'color-scheme': data['color-scheme'] === undefined ? 'light' : token('color-scheme'),
     primary: token('primary'),
     'primary-strong': token('primary-strong'),
     'primary-hover': token('primary-hover'),
@@ -159,6 +161,10 @@ export function parseTokens(value: unknown, path: string): TokenMap {
 function appearance(value: unknown, path: string): Appearance {
   const data = record(value, path)
   return {
+    colorMode: data['colorMode'] === undefined ? 'light' : oneOf(data['colorMode'], ['light', 'dark'] as const, `${path}.colorMode`),
+    darkPrimaryColor: string(data['darkPrimaryColor'] ?? '#87b4ff', `${path}.darkPrimaryColor`, COLOR),
+    darkBackground: string(data['darkBackground'] ?? '#1b222b', `${path}.darkBackground`, COLOR),
+    darkSurface: string(data['darkSurface'] ?? '#29333e', `${path}.darkSurface`, COLOR),
     primaryColor: string(data['primaryColor'], `${path}.primaryColor`, COLOR),
     background: string(data['background'], `${path}.background`, COLOR),
     surface: string(data['surface'], `${path}.surface`, COLOR),
@@ -321,7 +327,7 @@ export function parseBootstrap(value: unknown): Bootstrap {
     locale: {
       effective,
       source: oneOf(locale['source'], LOCALE_SOURCES, 'locale.source'),
-      default: oneOf(locale['default'], ['auto', 'ru-RU', 'en-US', 'de-DE'] as const, 'locale.default'),
+      default: oneOf(locale['default'], ['auto', ...THEME_LOCALES] as const, 'locale.default'),
     },
     theme: {
       active: boolean(theme['active'], 'theme.active'),

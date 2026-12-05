@@ -147,6 +147,40 @@ test('link handler: a failure inside the decision means "no theme on this page",
 	assert_same(false, ModernUI_LinkHandler_Model::filter(new Vtiger_LinkData(null)), 'no link object');
 });
 
+test('standard header: voluntary choices load just the menu and recovery and exclusions take precedence', function () {
+	foreach (array(
+		array(false, 0, '', true, false),
+		array(true, 0, '', false, true),
+		array(false, 5, '', false, true),
+		array(true, 5, '', false, true),
+		array(false, 9, '', true, false),
+		array(true, 5, 'off', false, false)
+	) as $case) {
+		list($saved, $sessionUser, $recovery, $theme, $classic) = $case;
+		MU_Fake::reset();
+		$_SESSION = array(ModernUI_Activation_Model::SESSION_VIEW_KEY => $sessionUser);
+		$_REQUEST = array('module' => 'Contacts', 'view' => 'List', 'modernui' => $recovery);
+		mu_prepare(array('theme.mode' => 'all'), array('user.standardView' => $saved));
+		foreach (ModernUI_Lifecycle_Model::links() as $def) {
+			$link = new MU_FakeLink($def['type'], $def['label'], $def['url']);
+			$available = ModernUI_LinkHandler_Model::filter(new Vtiger_LinkData($link));
+			assert_same($theme || ($classic && $def['type'] === 'HEADERSCRIPT'), $available, $def['label']);
+			if ($classic && $available) {
+				$script = ModernUI_Assets_Model::CLASSIC_MENU;
+				$digest = hash_file('sha256', ModernUI_Assets_Model::crmRoot() . '/' . $script);
+				assert_same($script . '?b=' . substr($digest, 0, 12) . '&z=', $link->linkurl);
+			}
+		}
+	}
+	MU_Fake::reset();
+	$_SESSION = array(ModernUI_Activation_Model::SESSION_VIEW_KEY => 5);
+	mu_prepare(array('theme.mode' => 'all', 'theme.excludedScreens' => array(array('module' => 'Reports', 'view' => '*', 'parent' => '*'))),
+		array('user.standardView' => true));
+	assert_same('MU_SCREEN_EXCLUDED', ModernUI_Activation_Model::evaluate(array('module' => 'Reports'))['reason']);
+	$_SESSION = array();
+	$_REQUEST = array();
+});
+
 test('lifecycle: links are created with the handler, once, and removed on disable', function () {
 	MU_Fake::answer('FROM vtiger_links', array());
 	ModernUI_Lifecycle_Model::syncLinks();

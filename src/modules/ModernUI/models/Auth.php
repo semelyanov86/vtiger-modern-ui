@@ -43,6 +43,10 @@ class ModernUI_Auth_Model {
 				$logoUrl = 'public.php?type=logo&key=' . rawurlencode($name);
 			}
 			$logoUrl = $logoUrl ?: 'layouts/v7/resources/Images/vtiger.png';
+			$languages = array();
+			foreach (array_keys(ModernUI_Locale_Model::$supported) as $code) {
+				$languages[$code] = ModernUI_Locale_Model::translate('LBL_LOCALE_' . $code, 'ModernUI', $locale);
+			}
 			$text = array();
 			foreach (array('username', 'password', 'email', 'signIn', 'forgot', 'resetTitle', 'proceed', 'help', 'back', 'newPassword',
 				'confirmPassword', 'savePassword', 'expired', 'invalidLogin', 'invalidRecovery', 'mailError', 'mailSent', 'mismatch', 'language') as $key) {
@@ -54,7 +58,7 @@ class ModernUI_Auth_Model {
 			$sent = isset($_GET['mailStatus']) && $_GET['mailStatus'] === 'success';
 			$base = 'index.php?module=Users&view=Login&authlang=' . rawurlencode($locale);
 			return array(
-				'locale' => $locale, 'text' => $text, 'mode' => $changePassword ? 'change' : ($recovery ? 'recovery' : 'login'),
+				'locale' => $locale, 'languages' => $languages, 'text' => $text, 'mode' => $changePassword ? 'change' : ($recovery ? 'recovery' : 'login'),
 				'css' => ModernUI_Assets_Model::DIST . '/' . $manifest[$entry]['file'],
 				'js' => ModernUI_Assets_Model::RESOURCES . '/auth.js?b=' . ModernUI_Assets_Model::buildId(),
 				'logo' => $logoUrl, 'title' => $branding['title'] ?: (string) $company->get('organizationname'),

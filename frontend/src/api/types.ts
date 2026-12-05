@@ -10,7 +10,7 @@ export type SystemItemId = (typeof SYSTEM_ITEM_IDS)[number]
 
 export type SystemItem =
   | { readonly id: SystemItemId; readonly kind: 'link'; readonly url: string }
-  | { readonly id: SystemItemId; readonly kind: 'action'; readonly action: 'standardView' }
+  | { readonly id: SystemItemId; readonly kind: 'action'; readonly action: 'standardView' | 'sessionView' }
 
 export type ThemeMode = 'off' | 'pilot' | 'all'
 export type Density = 'comfortable' | 'standard' | 'compact'
@@ -18,7 +18,13 @@ export type FontScale = 90 | 100 | 110 | 125
 export type FontChoice = 'cloud' | 'inter' | 'system'
 
 /** Settings values of the appearance (docs/settings.md §4). */
+export type ColorMode = 'light' | 'dark'
+
 export interface AppearanceSettings {
+  readonly colorMode: ColorMode
+  readonly darkPrimaryColor: string
+  readonly darkBackground: string
+  readonly darkSurface: string
   readonly primaryColor: string
   readonly background: string
   readonly surface: string
@@ -29,6 +35,7 @@ export interface AppearanceSettings {
 
 /** CSS variables of the design tokens (without "--mu-"), computed by the server (ModernUI_Tokens_Model). */
 export const TOKEN_NAMES = [
+  'color-scheme',
   'primary',
   'primary-strong',
   'primary-hover',

@@ -1,1553 +1,681 @@
-# План разработки ModernUI
+# ModernUI development plan
 
-Источник истины проекта: требования, решения, статусы этапов и журнал. Документ публичный и
-обезличенный; частные подробности (стенды, адреса, SHA закрытых репозиториев) — в `PRIVATE.md`.
+This is the source of truth for the project’s requirements, decisions, stage status and development log. This public document omits identifying details. Private information about instances, addresses and commit SHAs from private repositories belongs in `PRIVATE.md`.
 
-## Требования пользователя
+## User requirements
 
-1. Интерфейс максимально близок к облачному Vtiger: компоновка, навигация, списки, способ открытия
-   записи, карточки, формы и настройки, а не только палитра. Уточнение пользователя и повторный
-   осмотр — 2026-11-06 (`ui-audit.md`, `visual-parity.md`); исходное исследование — `RESEARCH.md`.
-2. Разрешён Vue с последующей компиляцией; выбран Vue 3 + Vite.
-3. Результат — работающий интерфейс, устанавливаемый отдельным модулем на Vtiger 8.4.
-4. Сторонние модули и существующие рабочие сценарии должны сохраниться.
-5. Нужна страница настройки темы и меню.
-6. Обязательна проверка на свежеустановленной официальной Vtiger 8.4.
-7. Работа идёт по промптам `docs/prompts/`, каждый этап — в новой сессии Claude Code или Codex,
-   в корне этого репозитория.
-8. Тема живёт в самостоятельном публичном репозитории (свой Git, не ветка CRM). Частная информация
-   хранится в `PRIVATE.md` вне git (решение 2026-11-01).
-9. Изменения темы сразу проверяются на dev-стенде: исходники подключаются к локальной Vtiger 8.4
-   read-only (`task crm:link`), отслеживаемые файлы CRM не меняются (решение 2026-11-01).
-10. Разработка начинается сразу, не дожидаясь завершения обновления CRM dev-стенда (решение 2026-11-01).
-11. Полная мультиязычность самой темы: русский, английский, немецкий.
-12. Frontend — TypeScript со строгой типизацией (`strict` и дополнительные флаги, `vue-tsc`,
-    `typescript-eslint` strict, проверка ответов сервера во время работы); правила —
-    `dependencies.md` §5 (решение 2026-11-01).
-13. GitHub CI отключён по прямому указанию мейнтейнера (2026-11-12). Требования прежних промптов
-    к запуску GitHub Actions заменены локальными проверками. Не включать и не запускать workflow
-    без нового прямого запроса; push и pull request не запускают проверки.
+1. The interface should follow Vtiger Cloud as closely as possible in its layout, navigation, lists, how records open, detail views, forms, settings and color palette. The user clarified the requirement and the interface was inspected again on 2026-11-06 (`ui-audit.md`, `visual-parity.md`). The original research is in `RESEARCH.md`.
+2. Vue is allowed if the frontend is compiled before distribution. The chosen stack is Vue 3 and Vite.
+3. Deliver a working interface that installs as a separate module on Vtiger 8.4.
+4. Preserve third-party modules and existing workflows.
+5. Provide a settings page for the theme and the menus.
+6. Verify the module on a fresh installation of the official Vtiger 8.4 distribution.
+7. Work from the prompts in `docs/prompts/`. Start each stage in a new Claude Code or Codex session at the root of this repository.
+8. The theme has its own public Git repository, independent of the CRM repository. Keep private information in `PRIVATE.md` outside version control (decision of 2026-11-01).
+9. Test theme changes immediately on the development instance. Mount the source read-only in the local Vtiger 8.4 installation (`task crm:link`) and preserve tracked CRM files (decision of 2026-11-01).
+10. Start development immediately, while the upgrade of the CRM development instance is still in progress (decision of 2026-11-01).
+11. Provide full Russian, English and German localization for the theme itself.
+12. The frontend uses strictly typed TypeScript (`strict` and additional flags, `vue-tsc`, strict `typescript-eslint` rules and runtime validation of server responses). See `dependencies.md` §5 for the rules (decision of 2026-11-01).
+13. The maintainer explicitly disabled GitHub CI on 2026-11-12. Local checks supersede the GitHub Actions runs called for in earlier prompts. Enabling or running a workflow requires a new, explicit request. Pushes and pull requests do not trigger checks.
 
-## Коррекция после этапа 08 — 2026-11-06
+## Correction after stage 08 — 2026-11-06
 
-Этапы 01–08 выполнены по прежним заданиям: установочный модуль, runtime, настройки и функциональная
-совместимость уже есть. Это не означает приёмку сходства с облаком. Повторный осмотр подтвердил
-структурные расхождения; их причины и границы проверки — [ui-audit.md](ui-audit.md).
+Stages 01–08 were completed under the original briefs. The installable module, runtime, settings and functional compatibility were in place. Visual parity with Cloud had yet to be accepted. A second inspection confirmed structural differences. [ui-audit.md](ui-audit.md) documents their causes and the limits of that inspection.
 
-Начиная с 09 действует [visual-parity.md](visual-parity.md): **V — сравнение с облаком** и
-**F — сравнение функций с v7** обязательны независимо. Старые решения о неизменной шапке, постоянной
-полосе модулей и исключительно полноэкранной записи отменены как требования к целевому виду.
-Запрет патчей ядра и сохранность функций остаются. Техническую возможность нового способа открытия
-нужно доказать узким работающим сценарием на 09 до массовой переработки.
+From stage 09 onward, [visual-parity.md](visual-parity.md) requires two independent checks: **V — visual comparison with Cloud** and **F — functional comparison with v7**. The target design no longer requires the old fixed header, a permanent module bar or exclusively full-page records. The ban on core patches and the requirement to preserve functionality still apply. During stage 09, demonstrate the feasibility of the new way of opening records in a narrow, working scenario before extending it across the interface.
 
-Порядок: 09 закрепляет эталон и интеграцию; 10 — визуальные основы; 11–12 — навигация/списки;
-13–14 — карточки/формы; 15–16 — системные и собственные настройки; 17 — остальные экраны;
-18 — полная визуальная приёмка; 19–21 — качество, регрессия и выпуск. Каждый этап закрывает свою
-область V/F и оставляет воспроизводимые доказательства. Инструкция запуска — локальный `USAGE.md`.
+Stage 09 establishes the reference and the integration mechanism. Stage 10 covers the visual foundations, 11–12 navigation and lists, 13–14 record detail views and forms, 15–16 system and module settings, and 17 the remaining screens. Stage 18 is the full visual acceptance check. Stages 19–21 cover quality, regression and release. Each stage completes its own V/F checks and leaves reproducible evidence. The local `USAGE.md` describes how to start.
 
-Прежние невыполненные 09/10/11 перенесены в **19/20/21** с сохранением требований и добавлением
-визуальной проверки. Записи старого журнала не перенумерованы. На момент перепланирования новые
-этапы ещё не выполнялись; актуальные статусы приведены в таблице этапов ниже.
+The unfinished stages 09/10/11 were moved to **19/20/21**, preserving their requirements and adding visual verification. Earlier log entries retain their original numbering. At the time of replanning, work on the new stages had yet to start. The stage table below gives their current status.
 
-## Зафиксированные проектные ограничения
+## Agreed project constraints
 
-- Самостоятельный extension ZIP, без патчей ядра, замены глобальных библиотек и зависимости от
-  конкретной установки.
-- Исключение по запросу 2026-11-10: отдельная кнопка администратора заменяет только два шаблона
-  авторизации с резервной копией и возвратом; обычный импорт ZIP ядро не меняет ([описание](auth-pages.md)).
-- Внутри ZIP готовая production-сборка; исходники и инструменты сборки — отдельно.
-- Vtiger v7 остаётся источником бизнес-логики, полей, прав и обработчиков. Его прежняя геометрия
-  не является ограничением дизайна. Vue владеет своими контейнерами; допустимые адаптеры исходных
-  узлов и их проверка описаны в `visual-parity.md`.
-- Настройки серверные, права Vtiger обязательны, стандартный вид и восстановление доступны.
-- Рабочее имя ModernUI; при конфликте имени этап 01 переименовывает последовательно (включая
-  `dev/crm-mounts.txt` и `MU_MODULE`) до появления устанавливаемого пакета.
-- DEV: подключение `src/` к dev-стенду bind mounts read-only + PHP-заглушки языков; регистрация в
-  базе стенда — штатным lifecycle. PACKAGE: чистый стенд 8.4 в Docker и dev-стенд без подключения,
-  только конечный ZIP. Контракт — `DEVELOPMENT.md`.
-- Прежняя схема (отдельный приватный runtime CRM с переключением адреса стенда, ожидание завершения
-  обновления CRM) отменена 2026-11-01.
-- `I18N.md` задаёт RU/EN/DE, fallback, локализацию меню и проверки на обоих типах стендов.
-- Общие правила, в том числе миграции собственных настроек и публичность: `COMMON.md`.
-- Выпуск не означает разрешение на публикацию, коммит, пуш или установку на рабочие серверы.
-- Токены пользователя (этап 04, `architecture.md` A11, §5.1): третья ссылка `HEADERCSS` на `action=Tokens` —
-  блокирующая отрисовку таблица стилей, кэш `immutable` по ключу настроек; та же карта в `Bootstrap` и inline от
-  shell; кэша токенов в `localStorage` нет. Runtime островов (A12, §7.3): идемпотентный старт, проверка возможностей,
-  область подписок, перемонтирование по одному `MutationObserver`, `html[data-mu-replaced]` только у смонтированной
-  замены, уровни страницы `islands`/`skin`.
-- Настройки и меню (этап 05, `settings.md` §13): меню темы строится сервером только из модулей, доступных пользователю по
-  правилам Vtiger (настройка лишь упорядочивает, подписывает и скрывает; скрытые в редакторе меню CRM — скрыты, пока их
-  не разместят), подписи групп приложений — словари темы RU/EN/DE; редактор сохраняет весь документ области с ревизией,
-  перенос JSON — без числовых id, режим темы — только по явной отметке, логотип не переносится; логотип темы —
-  перекодированный PNG в `test/logo/`; код и тексты редакторов — отдельный chunk, shell его не загружает.
-- Карточки и формы: реализация 07 (`design.md` §11) сохраняла полноэкранный v7 и проверяла F.
-  Цель 13–14 — облачная карточка/форма поверх списка и тот же визуальный язык по прямому URL;
-  настоящие поля, события, сохранение и расширения CRM сохраняются. Приёмка — V и F.
-- Особые экраны и адаптеры (этап 08, `architecture.md` §7.6, `compatibility.md` §5.7, §8, `design.md` §12): каждый экран экземпляра
-  сравнивается с той же CRM в безопасном режиме (`task test:screens`); уровни экрана — полный вид, совместимое оформление (сложные
-  виджеты рисуют себя сами), только стили, стандартный вид; страницы вне интерфейса (вход, установщик, веб-формы, API, печать отчёта)
-  темы не получают; `full`/`islands` — уровень runtime, не доказательство V. Адаптер публичного расширения — из реестра пакета, только при активном модуле проверенной версии с его файлами,
-  таблицами и полями, выключается администратором; особенности конкретной CRM — её профиль настроек вне репозитория.
-- Оболочка навигации: реализация 06 сохраняла шапку 42 + 42 px и левую полосу v7. Этап 11 (`architecture.md` §7.8,
-  `design.md` §13.7): избранное 42 px и одна основная строка облака 56 px из тех же узлов шапки v7, разложенных CSS
-  (`display: contents`, порядок, позиционирование; ничего не переносится и не клонируется), название модуля в строке, действия
-  заголовка модуля (`#appnav`, в том числе кнопки расширений) — полоса инструментов 52 px под шапкой; постоянной полосы модулей
-  нет ни на одном рабочем экране, её место освобождено, виды календаря и ссылки расширений из неё — контекстная навигация
-  (остров `context-nav`), полоса с элементом без ссылки остаётся; меню «Настроек» сохраняется; мега-меню по геометрии облака;
-  всё — с первой отрисовки под затвором shell (без JS, после сбоя, в стандартном виде и при печати — шапка v7). Дерево фильтров
-  списка — этап 12.
-- Новая компоновка (этап 09, `architecture.md` A15, §7.7): на списке модуля из `layout.modules` нет постоянной полосы модулей
-  с первой отрисовки (правила таблицы токенов); навигация v7 к записи списка отменяется через Navigation API и открывает
-  штатный overlay-вид записи ядра в `#overlayPageContent` с обработчиками `Vtiger_Detail_Js`/`Vtiger_Edit_Js`; отправка формы
-  уходит тем же `FormData` в тот же `action=Save`; полная страница — прямая ссылка и аварийный путь. Расширение на другие
-  модули, вкладки и действия окна — 11–14 по реестру `design.md` §13.3.
-- Системные настройки (этап 15, `architecture.md` §7.12, `design.md` §13.11): семейство страниц с боковой навигацией настроек v7
-  получает каркас настроек облака v8 — строку «Назад в CRM» 53 px и полосу пути 47 px из заголовка модуля настроек v7, закреплённую
-  навигацию 180 px; главная — CSS-каталог из штатного меню настроек (права и расширения установки, штатный поиск), без копий шаблонов
-  и статического списка; шрифт Open Sans и акцент `settings-primary/settings-link` только в этом семействе; собственная страница
-  ModernUI — каркас без шрифта и оформления содержимого (этап 16). Без скриптов, после сбоя и в стандартном виде — настройки v7.
-- Страница ModernUI и предпочтения (этап 16, `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13): одна страница в каркасе
-  настроек этапа 15 — серверный заголовок, разделы по порядку работы (включение, оформление, меню, пользователи и роли, совместимость,
-  перенос) и отдельное «Обслуживание» (тот же серверный блок, что работает без JavaScript); область действия и происхождение каждого
-  значения видны до изменения; черновик не теряется молча (смена области — диалог, вкладка хранит несохранённое в `sessionStorage`,
-  конфликт ревизии переносит изменения на актуальную версию); редактор меню — композиция «Personalize» облака, результат проверяется в
-  настоящем мега-меню. Облачного аналога страницы нет: V — компонентные пары той же роли, без заявления о копии страницы. Схема 1 не менялась.
-- Визуальная основа (этап 10, `design.md` §13.4–13.5): токены по замерам облака v9 (основной `#3978fe` без затемнения, hover
-  `#315dff`, подписи `#7b7f85`, рамки `#dfe1e6`, флажки `#2e81ff`), шрифт Poppins 400/600 облака с закреплённой кириллицей (Arial
-  системы или Arimo из пакета), один набор компонентов-миксинов для skin v7 и островов, роли по действию («Добавить запись» —
-  основная, «Отмена» — вторичная). Исключения — только кольцо фокуса с клавиатуры (E1) и текст успеха (E2). Значения по умолчанию
-  — в коде: новая установка получает облачный вид, явно сохранённые значения (в том числе `appearance.font = inter`) update не
-  меняет, миграции не нужно (`settings.md` §4). Приёмка основы — сценарий `foundation`; каркас экранов — этапы 11–17.
-- Чистый стенд (этап 03, `environments.md` §2): Docker-проект `dev/clean/`, официальный архив релиза 8.4.0 с
-  закреплённым SHA-256 (в git-теге нет `vendor/`), два экземпляра — PHP 8.1 в корне и PHP 8.5 в `/vtigercrm/`,
-  без выхода в интернет; ModernUI попадает туда только импортом ZIP через менеджер модулей.
-- Архитектура (этап 01, `architecture.md`): extension-модуль; слой skin — CSS через `HEADERCSS` в
-  `<head>`, слой shell — Vue-острова через классический загрузчик `HEADERSCRIPT`; обе ссылки
-  `tabid=0` с обработчиком ссылки, который решает per-user/per-screen; ссылки и миграции — в
-  `vtlib_handler`, не в manifest; ограничения геометрии исходной версии пересмотрены в A14,
-  механизм новой компоновки проверяется на этапе 09; безопасный режим
-  `modernui=off`; библиотека компонентов — Reka UI + собственный набор `Mu*` (`dependencies.md`).
+- Distribute a standalone extension ZIP. Preserve core files and global libraries, and keep the extension independent of any particular installation.
+- Exception requested on 2026-11-10: a separate administrator control may replace the two authentication templates, with backup and restoration. A normal ZIP import preserves core files ([details](auth-pages.md)).
+- The ZIP contains the completed production build. The source and build tools are distributed separately.
+- Vtiger v7 supplies the business logic, fields, permissions and event handlers. Its original geometry does not constrain the design. Vue owns its own containers. See `visual-parity.md` for permitted adapters of native DOM nodes and how to verify them.
+- Store settings on the server, enforce Vtiger permissions and keep the standard view and recovery available.
+- The working name is ModernUI. If stage 01 identifies a naming conflict, rename it consistently, including `dev/crm-mounts.txt` and `MU_MODULE`, before producing an installable package.
+- DEV: attach `src/` to the development instance using read-only bind mounts and PHP language stubs. Register the module in the instance database through the native lifecycle. PACKAGE: test the final ZIP on a clean 8.4 instance in Docker and on the development instance with source mounts removed. See `DEVELOPMENT.md` for the contract.
+- The earlier arrangement, which used a separate private CRM runtime, switched the instance address and waited for the CRM upgrade, was superseded on 2026-11-01.
+- `I18N.md` defines RU/EN/DE support, fallback behavior, menu localization and checks on both types of instance.
+- `COMMON.md` defines shared rules, including migrations of module-owned settings and what is suitable for the public repository.
+- Release approval does not authorize publishing, committing, pushing or installing on production servers.
+- Per-user tokens (stage 04, `architecture.md` A11, §5.1): the third `HEADERCSS` link points to `action=Tokens`. It loads a render-blocking stylesheet cached as `immutable` under a key derived from the settings. `Bootstrap` and the inline styles supplied by the shell use the same token map. Tokens are never cached in `localStorage`. The island runtime (A12, §7.3) starts idempotently, checks capabilities, scopes subscriptions and remounts through a single `MutationObserver`. Only a mounted replacement gets `html[data-mu-replaced]`. The page levels are `islands` and `skin`.
+- Settings and menu (stage 05, `settings.md` §13): the server builds the theme menu from modules the user can access under Vtiger's rules. Configuration can only reorder, label and hide entries. Items hidden in the CRM menu editor remain hidden until explicitly placed. Theme dictionaries supply app group labels in RU/EN/DE. The editor saves the complete document for the selected scope with its revision. JSON transfers exclude numeric IDs and the logo, and include theme mode only when explicitly selected. The theme logo is re-encoded as a PNG in `test/logo/`. Editor code and strings are in a separate chunk that the shell does not load.
+- Record detail views and forms: implementation 07 (`design.md` §11) retained the full-page v7 layout and verified F. The target for 13–14 is a Cloud-style detail view or form over the list, with the same visual treatment at a direct URL. Actual CRM fields, events, saving and extensions remain intact. Acceptance covers both V and F.
+- Special screens and adapters (stage 08, `architecture.md` §7.6, `compatibility.md` §5.7, §8, `design.md` §12): compare each screen with the same CRM in safe mode (`task test:screens`). Screen levels are full layout, compatible styling (complex widgets render themselves), styles only and standard view. The theme does not apply to pages outside the UI (login, installer, web forms, API and printed reports). `full`/`islands` describe a runtime level and do not establish V. An adapter from the package registry runs only for an active public extension of a verified version with the expected files, tables and fields. An administrator can disable it. Instance-specific behavior belongs in that CRM's settings profile outside the repository.
+- Navigation shell: implementation 06 retained the 42 + 42 px header and the v7 left rail. In stage 11 (`architecture.md` §7.8, `design.md` §13.7), favorites occupy 42 px and the main Cloud row occupies 56 px. CSS arranges the existing v7 header nodes (`display: contents`, order and positioning) without moving or cloning them. The row includes the module name. Module header actions (`#appnav`, including extension buttons) occupy a 52 px toolbar below the header. No work screen reserves space for a permanent module rail. Calendar views and extension links from that rail become contextual navigation (the `context-nav` island). A rail containing an item without a link remains visible. The Settings menu is retained. The mega menu uses the Cloud geometry. These rules take effect at first paint under the shell gate. Without JS, after failure, in standard view and when printing, the v7 header is used. The list filter tree is covered in stage 12.
+- New layout (stage 09, `architecture.md` A15, §7.7): token stylesheet rules remove the permanent module rail from the first paint of list views for modules in `layout.modules`. The Navigation API cancels v7 navigation to a list record and opens the core's native record overlay in `#overlayPageContent` with the `Vtiger_Detail_Js`/`Vtiger_Edit_Js` handlers. The form submits the same `FormData` to the same `action=Save`. The full page remains available through a direct link and as a fallback. Stages 11–14 extend this to other modules, tabs and overlay actions, according to the inventory in `design.md` §13.3.
+- System settings (stage 15, `architecture.md` §7.12, `design.md` §13.11): pages with v7 settings side navigation use the v8 Cloud settings shell. It provides a 53 px “Back to CRM” row and a 47 px breadcrumb bar derived from the v7 settings module header, with a fixed 180 px navigation area. The landing page uses CSS to present the native settings menu as a directory. It retains the installation's permissions, extensions and native search without copying templates or hard-coding entries. Only this page family uses Open Sans and the `settings-primary/settings-link` accent. ModernUI's own page uses the shell without the font or content styling (stage 16). Without scripts, after a failure and in standard view, v7 settings are displayed.
+- ModernUI page and preferences (stage 16, `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13): one page in the stage 15 settings shell has a server-rendered header and sections arranged in working order (activation, appearance, menu, users and roles, compatibility and transfer). A separate “Maintenance” section uses the same server-rendered block that works without JavaScript. Users can see each value's scope and origin before editing. Drafts are protected: changing scope opens a dialog, unsaved changes are kept in the tab's `sessionStorage`, and a revision conflict reapplies changes to the current version. The menu editor follows Cloud's “Personalize” layout, and the result is checked in the actual mega menu. Cloud has no equivalent page. V compares components serving the same role and makes no claim to copy a whole page. Schema 1 remains unchanged.
+- Visual foundation (stage 10, `design.md` §13.4–13.5): tokens come from measurements of Cloud v9 (primary `#3978fe` without darkening, hover `#315dff`, labels `#7b7f85`, borders `#dfe1e6`, checkboxes `#2e81ff`). Use Cloud’s Poppins 400/600, with a fixed Cyrillic fallback (system Arial or bundled Arimo), one set of component mixins for the v7 skin and the islands, and roles assigned by action (“Add record” is primary, “Cancel” secondary). Only the keyboard focus ring (E1) and success text (E2) are exceptions. Defaults live in code. A new installation gets the Cloud appearance. An update leaves explicitly saved values, including `appearance.font = inter`, intact and needs no migration (`settings.md` §4). The `foundation` scenario checks the foundation. Screen layouts follow in stages 11–17.
+- Clean instance (stage 03, `environments.md` §2): the `dev/clean/` Docker project uses the official 8.4.0 release archive with a pinned SHA-256 (the Git tag lacks `vendor/`). The two instances run PHP 8.1 at the root and PHP 8.5 under `/vtigercrm/`, without internet access. ModernUI enters them only through ZIP import in the Module Manager.
+- Architecture (stage 01, `architecture.md`): an extension module with a CSS skin loaded through `HEADERCSS` in `<head>` and a shell made of Vue islands loaded by a classic `HEADERSCRIPT` loader. Both links use `tabid=0` and a link handler that decides per user and screen. Links and migrations belong in `vtlib_handler` rather than the manifest. A14 revised the original geometry constraints. Stage 09 verifies the new layout mechanism. Safe mode is `modernui=off`. The component library combines Reka UI and a custom `Mu*` set (`dependencies.md`).
 
-## Статусы
+## Statuses
 
-| № | Этап | Статус | Доказательства |
+| № | Stage | Status | Evidence |
 |---|---|---|---|
-| 00 | Подготовка: репозиторий, документы, подключение к dev-стенду | выполнен 2026-11-01 | журнал ниже, `task crm:status` |
-| 01 | Архитектура и спецификация | выполнен 2026-11-01 | `architecture.md`, `settings.md`, `design.md`, `dependencies.md`, `compatibility.md`, `environments.md`, `verification.md`; журнал ниже |
-| 02 | Установочный пакет, сборка, регистрация на dev-стенде | выполнен 2026-11-01 | ZIP 0.1.0 (SHA-256 в журнале), `task test`, `task test:e2e` 9/9, `verification.md` §3; журнал ниже |
-| 03 | Чистая 8.4, установка ZIP, цикл разработки | выполнен 2026-11-01 | `environments.md`, `verification.md` §2–3, `task clean:verify` (отчёт PASSED), PACKAGE на dev-стенде, `task test:devcycle`; журнал ниже |
-| 04 | Тема и совместный runtime | выполнен 2026-11-03 | ZIP 0.2.0 (SHA-256 в журнале), `task test`, e2e `modernui` 17/17 (dev-стенд DEV и DP), `clean` + `modernui` 27/27 (`c81`, `c85`), `task test:devcycle` 9/9, `task measure`, `verification.md` §2.3, §3; журнал ниже |
-| 05 | Настройки темы и меню, выбор RU/EN/DE | выполнен 2026-11-04 | ZIP 0.3.0 (SHA-256 в журнале), `task test`, e2e `modernui` + `settings` 28/28 (dev-стенд DEV и DP), `clean` + `access` + `modernui` + `settings` 44/44 (`c81`, `c85`), `settings.md` §13, `verification.md` §3; журнал ниже |
-| 06 | Навигация и списки | выполнен 2026-11-05 | ZIP 0.4.0 (SHA-256 в журнале), `task test`, e2e `modernui` + `settings` + `navigation` 39/39 (dev-стенд DEV и DP), `clean` + `access` + `modernui` + `settings` + `navigation` 56/56 (`c81`, `c85`), `task measure`, `design.md` §10, `architecture.md` §7.1, §7.5, `verification.md` §3; журнал ниже |
-| 07 | Карточки и формы | выполнен 2026-11-06 | ZIP 0.5.0 (SHA-256 в журнале), `task test`, e2e `modernui` + `settings` + `navigation` + `records` 53/53 (dev-стенд DP; в DEV — те же сценарии), `clean` + `access` + `modernui` + `settings` + `navigation` + `records` 73/73 (`c81`, `c85`; PDFMaker там нет — 1 пропущен) и сценарий пользователя G 1/1, инструмент приёмки dev-стенда (27 модулей без темы и с темой — 0 различий), `design.md` §11, `compatibility.md` §2, §5, §7, `verification.md` §3; журнал ниже |
-| 08 | Остальные экраны и адаптеры | выполнен 2026-11-06 | ZIP 0.6.0 (SHA-256 в журнале), `task test`, e2e `modernui` + `settings` + `navigation` + `records` + `special` на dev-стенде (DP), `clean` (с `extensions`) + `modernui` + `settings` + `navigation` + `records` + `special` на `c81` и `c85`, `task test:screens` (dev-стенд DEV и DP, `c81`, `c85`), `compatibility.md` §5.7, §6–8, `architecture.md` §7.6, `design.md` §12, `verification.md` §3; журнал ниже |
-| 09 | [Эталон и доказательство новой компоновки](prompts/09-reference-and-layout-proof.md) | выполнен 2026-11-07 | эталон V01–V12 и манифест (приватно), `design.md` §13, `visual-parity.md` §5.1–5.2, `architecture.md` A15/§7.7; ZIP 0.7.0 (SHA-256 в журнале), `task test`, e2e `modernui` + `navigation` + `layout` 34/34 (DEV), `layout` 7/7 (DP, `c81`, `c85`), `task visual:pairs/compare`; журнал ниже |
-| 10 | [Цвета, шрифты и компоненты](prompts/10-visual-foundation.md) | выполнен 2026-11-07 | `design.md` §13.4–13.6 (токены и состояния «облако / ModernUI», исключения E1–E2), `settings.md` §4 (новые значения по умолчанию / сохранённые), ZIP 0.8.0 (SHA-256 в журнале), `task test`, `foundation` + полный e2e (dev-стенд DEV и DP, `c81`, `c85`), `task visual:compare`, `task measure`; журнал ниже |
-| 11 | [Облачная навигация](prompts/11-cloud-navigation.md) | выполнен 2026-11-07 | `design.md` §13.7 (V01–V02 «облако / ModernUI», D01/D02/D20/D30), `architecture.md` §7.8, `visual-parity.md` §5.4; ZIP 0.9.0 (SHA-256 в журнале), `task test`, полный e2e (dev-стенд DEV и DP, `c81`, `c85`), `task visual:compare` (V01–V02: 117 в допуске, 0 вне); журнал ниже |
-| 12 | [Облачные списки](prompts/12-cloud-lists.md) | выполнен 2026-11-07 | V03–V04: `design.md` §13.8, `architecture.md` §7.9; ZIP 0.10.0 и исправление 0.10.1 (SHA-256 в журнале); `task lint/test`, PACKAGE dev и оба чистых экземпляра, `test:lists`, аудит списков 53/28/28, шесть визуальных пар и 156 замеров в допуске на каждом; проверки исправления — в журнале |
-| 13 | [Облачная карточка записи](prompts/13-cloud-records.md) | выполнен 2026-11-07 | V05–V06, D10–D14: ZIP 0.11.0 (SHA-256 в журнале), `task lint/test`, PACKAGE dev и два чистых экземпляра, `layout` + `cloud-records`, native/PDF/динамические поля; пять пар и 58 замеров в допуске на каждом; `design.md` §13.9, `architecture.md` §7.10 |
-| 14 | [Формы и товарные позиции](prompts/14-cloud-forms.md) | выполнен 2026-11-08 | V07–V08, D15–D19: ZIP 0.12.0, PACKAGE dev и два чистых экземпляра, native Save/SaveAjax, inventory и расширения, `cloud-forms`; шесть пар / 148 замеров на каждом; `design.md` §13.10, `architecture.md` §7.11 |
-| 15 | [Системные настройки CRM](prompts/15-cloud-crm-settings.md) | выполнен 2026-11-08 | V09, D23–D24: ZIP 0.13.0 (SHA-256 в журнале), PACKAGE dev и два чистых экземпляра, `cloud-settings`, аудит всех пунктов меню настроек, реальные изменения на чистом стенде; 11 пар / 266 замеров на каждом; `design.md` §13.11, `architecture.md` §7.12 |
-| 16 | [Настройки ModernUI и личные предпочтения](prompts/16-modernui-settings-experience.md) | выполнен 2026-11-09 | V10, D25: ZIP 0.14.0 (SHA-256 в журнале), PACKAGE dev и два чистых экземпляра, `settings-page` и регрессия `settings`/`modernui`/`foundation`/`cloud-settings`/`clean`, аудит 66 пунктов меню настроек; 8 компонентных пар / 118 замеров на каждом; `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13 |
-| 17 | [Особые экраны и расширения](prompts/17-special-screens-and-adapters.md) | выполнен 2026-11-11 | V11–V12, D26/D27/D29: ZIP 0.15.0 (SHA-256 в журнале), PACKAGE dev и два чистых экземпляра, `special-screens`, `special`, `lists`, `navigation`, аудит экранов `core:`/`list:`/`overlay:` и расширений; 12 пар / 181 замер на каждом, контрольные пары этапов 12–16 без изменений; `design.md` §13.13, `architecture.md` §7.14, `compatibility.md` §10 |
-| — | [Вход, восстановление и общая надпись](auth-pages.md) | выполнено 2026-11-10 | Дополнение по прямому запросу: ZIP 0.14.1, PACKAGE dev и чистые PHP 8.1/8.5, `auth-pages`, регрессия настроек и оболочки; журнал ниже |
-| 18 | [Полная визуальная приёмка](prompts/18-visual-acceptance.md) | завершён | 0.16.0: V01–V12, D31–D35, PACKAGE dev + два чистых, 50 принятых baseline; CI отключён по решению мейнтейнера; отчёт visual-acceptance.md |
-| 19 | [Зависимости и качество](prompts/19-quality-and-dependencies.md) | завершён 2026-11-14 | Условия закрыты в продолжении 20 на ZIP 0.18.0: скорость/CLS и 40 циклов на трёх PACKAGE, безопасность/CSP/доступность, три браузера, V и зависимости — PASS; `regression-lifecycle.md` |
-| 20 | [Полная регрессия и lifecycle](prompts/20-regression-and-lifecycle.md) | завершён 2026-11-14 | ZIP 0.18.0 `e5f558ff…6ae00b`: полная F/V, lifecycle 0.6.0 → кандидат, профили, перенос/backup/restore, отдельный DEV-cycle и целостность; дополнение меню `8f4882e5…4e5707f` проверено отдельно; локальная граница без hosted CI, `regression-lifecycle.md` |
-| 21 | [Релиз и установка результата](prompts/21-release.md) | завершён | 1.0.0: установочный/исходный ZIP, воспроизводимая сборка без Git, новая PACKAGE-приёмка V/F, DEV восстановлен; публикация Releases разрешена пользователем, отчёт — release.md |
-
-## Документы, которые появятся по этапам
-
-- architecture.md — точки расширения, границы DOM, структура пакета, решения.
-- design.md — визуальные правила и критерии приёмки экранов.
-- visual-parity.md — действующий контракт визуального сходства, матрица V01–V12 и допуски.
-- ui-audit.md — фактические расхождения после 08, причины и границы повторного осмотра.
-- compatibility.md — ядро, PHP/БД, языки, роли, маршруты, публичные расширения, известные ограничения.
-- settings.md — схема настроек, приоритеты, права, импорт/экспорт и обновления.
-- environments.md — воспроизводимое развёртывание стендов (DEV, чистая 8.4), без частных данных.
-- verification.md — исходные показатели и результаты сценариев (обезличенно; частное — `PRIVATE.md`).
-- dependencies.md — версии, лицензии и отдельные вопросы глобальных библиотек хоста.
-- release.md — точные артефакты, SHA-256, установка, обновление, отключение и восстановление.
-
-Исходные обязательные контракты уже есть: `COMMON.md`, `DEVELOPMENT.md`, `I18N.md`.
-Отсутствие будущего документа до соответствующего этапа нормально. Пустые заглушки не являются
-выполнением этапа.
-
-## Итоговые условия готовности
-
-- Один и тот же релизный ZIP установлен штатным менеджером на свежую официальную 8.4 и на dev-стенд
-  в PACKAGE без подключения исходников; финальный пакет проверен повторно на новой чистой базе.
-- Новый вид охватывает рабочие списки, карточки, формы, навигацию и основные служебные экраны.
-  Не осталось неработающих кнопок, декоративных настроек и заглушек.
-- V01–V12 пройдены по `visual-parity.md`: облачная композиция, измеренные цвета/шрифты/геометрия,
-  способы открытия и состояния подтверждены сравнением. Нет P0/P1 и несогласованных отклонений
-  сверх допусков; функциональные тесты не подменяют визуальную приёмку.
-- Настройки сохраняются, действуют после перезагрузки, корректно разделяются по пользователям/ролям;
-  меню не расширяет права и не теряет новые модули.
-- Права, сохранение, динамические поля, товарные позиции, расчёты, связанные списки, документы и
-  сторонние действия проверены по матрице; необъяснённых регрессий нет.
-- Install → enable → disable → enable → update → uninstall → reinstall проверены. Настройки
-  сохраняются при обновлении, ядро не изменяется, чужие данные не удаляются.
-- Сбой загрузки frontend и аварийный переход на стандартный вид проверены.
-- ZIP не требует Node/Phinx/CLI на сервере и не содержит данных клиентов/секретов/чужого
-  коммерческого кода. Есть исходники, lockfile, инструкция и воспроизводимая сборка.
-- Правки PHP, Smarty, Vue/CSS и переводов видны на dev-стенде без ручного копирования и повторного ZIP.
-- Интерфейс и настройки темы полностью проверены на RU/EN/DE, включая fallback, личный язык и
-  локализованные подписи меню; нет ключей/пустых переводов в UI.
-- Отслеживаемые файлы, конфиги и git CRM dev-стенда не менялись из-за разработки темы.
-- В публикуемых файлах и истории git нет частной информации (`task privacy`).
-
-## Журнал
-
-### 2026-10-29 — Подготовка промптов
-
-- Проверены точки расширения и упаковка в коде установки и официальном теге 8.4.0.
-- Созданы общий контракт, последовательность из 11 этапов, критерии установки и приёмки.
-- Учтены настройки темы/меню и обязательный тест на свежей установке Vtiger.
-- Реализация, установка зависимостей и изменение БД не выполнялись.
-
-### 2026-10-29 — Независимый репозиторий и RU EN DE
-
-- Тема вынесена в отдельный изолированный проект вместо ветки CRM.
-- Добавлен контракт мультиязычности RU/EN/DE на всех слоях и приёмке.
-- Тогда предполагались приватный runtime CRM и переключение адреса стенда — отменено 2026-11-01.
-
-### 2026-11-01 — Подготовка (этап 00)
-
-- Создан самостоятельный репозиторий (`git init -b main`, без remote и коммитов), документы
-  перенесены сюда. `README.md` — английская инструкция разработчика; порядок запуска промптов —
-  локальный `USAGE.md`; `COMMON.md`, `DEVELOPMENT.md`, `PLAN.md` и все 11 промптов переписаны:
-  этап 01 больше не создаёт репозиторий, DEV — подключение к dev-стенду.
-- Подключение к стенду: `dev/crm-link.sh` (`task crm:link|unlink|status|smoke`), карта
-  `dev/crm-mounts.txt`, статус регистрации `dev/crm-info.php`, `task lint`.
-- Проверено на dev-стенде (Vtiger 8.4.0, PHP 8.5 FPM) пробным модулем, временные файлы удалены:
-  - симлинки исключены: `checkFileAccessForInclusion()` сравнивает `realpath()` с корнем CRM;
-  - bind mount: PHP-FPM видит файлы, `realpath()` внутри корня, правка PHP видна после перезагрузки,
-    сохранение через rename видно сразу;
-  - в namespace PHP-FPM (`ProtectSystem=full`) bind mount приходит writable; после `nsenter … remount,ro`
-    запись из PHP — «Read-only file system»;
-  - языковые заглушки: `Vtiger_Language_Handler` отдал строки из файлов репозитория (RU и DE);
-  - `--force` переносит ZIP-копию в `.local/crm-replaced/`, повторные link/unlink идемпотентны;
-  - `git status` CRM всё время без изменений, исключения — в её `.git/info/exclude`.
-- Репозиторий публичный: частное вынесено в `PRIVATE.md` (в `.gitignore`) и `.env`; `dev/crm-link.sh`
-  без умолчаний конкретной машины; `task privacy` проверяет публикуемые файлы по шаблонам из `PRIVATE.md`.
-- Следующий шаг: промпт 01.
-
-### 2026-11-01 — Архитектура и спецификация (этап 01)
-
-- Окружение: репозиторий — собственный `.git`, в истории и рабочем дереве нет кода CRM, `.env`,
-  vendor, дампов; remote `origin` настроен мейнтейнером (AGENTS.md обновлён). dev-стенд: Vtiger 8.4.0,
-  HTTP 200, `task crm:smoke` зелёный, `git status` CRM чистый, пути ModernUI не подключены (исходников
-  ещё нет), модуль не зарегистрирован. Ветка и SHA — `PRIVATE.md`.
-- Имя `ModernUI` свободно: нет в `vtiger_tab`, `vtiger_links`, `vtiger_settings_field`, таблицах и
-  каталогах стенда, в теге `8.4.0`, в публичных сведениях о Vtiger Marketplace. Переименование не нужно.
-- Точки расширения проверены по тегу `8.4.0` и коду стенда (цепочка `getHeaderScripts/getHeaderCss`,
-  `Vtiger_Link::getAllByType` с обработчиком, фильтр прав ссылок, `PackageImport/PackageUpdate/Unzip`,
-  lifecycle-события и их порядок, `vtlib_addSettingsLink`, языки, меню, PJAX, csrf-magic). Найдено:
-  в 8.4.0 `import_CustomLinks` теряет обработчик ссылки; ресурсы выключенного модуля админу
-  выводятся; при update файлы распаковываются до `preupdate`; `fetch` не получает CSRF-токен
-  автоматически; установщик создаёт базу `utf8`. Решения — `architecture.md` §1.
-- Прототип загрузчика (Vite 8.3.5, Vue 3.5.44, headless Chromium): `text/javascript` →
-  `manifest.json` → `<script type="module">` работает в корне и подкаталоге `/vtigercrm/`, с хвостом
-  `?v=8.4.0`; сбои manifest/entry/chunk оставляют v7.
-- Облачный образец измерен (Playwriter, вход пользователя, только чтение, модуль Leads): токены,
-  мега-меню вместо боковой панели, полоса избранного, плотность; отступления ради AA и совместимости
-  отмечены в `design.md`. Снимки — в приватном каталоге.
-- Библиотека компонентов выбрана экспериментом (4 кандидата, реальный CSS v7, 29 точек замера,
-  клавиатура, размер, лицензии): Reka UI 2.11.0 + свой набор `Mu*`; PrimeVue 5 — коммерческая
-  лицензия, PrimeVue 4 — rem при `html{font-size:10px}`; Naive — слабая доступность; Element Plus —
-  план Б. `@layer` и `outline`-фокус непригодны на странице v7 (проверено).
-- Реестр DOM/JS-зависимостей расширений стенда (только чтение): публичная выжимка и каталог событий
-  ядра — `compatibility.md`, частное — `PRIVATE.md`.
-- Решение мейнтейнера: TypeScript в строгом режиме (требование 12).
-- `dev/crm-mounts.txt` совпадает со спроектированной структурой — без изменений. Обновлены
-  `DEVELOPMENT.md`, `README.md`, `AGENTS.md`.
-- Не делалось (по заданию): регистрация модуля в базе стенда, код пакета, сборка. Открытые проверки —
-  `architecture.md` §14 (Q1–Q12) для этапов 02–03 и 04–10.
-- Следующий шаг: промпт 02.
-
-### 2026-11-01 — Установочный пакет, сборка, регистрация (этап 02)
-
-- Модуль `ModernUI` (extension): `vtlib_handler` → `ModernUI_Lifecycle_Model` (postinstall, enabled,
-  disabled, preupdate, postupdate, preuninstall; всё идемпотентно, только свои ссылки, пункт настроек и
-  таблицы). Две ссылки `tabid=0` с обработчиком `ModernUI_LinkHandler_Model::filter`; зарегистрированный
-  URL skin намеренно указывает на несуществующий файл — без обработчика ссылка не выводится.
-- Настройки: таблицы `vtiger_modernui_meta`/`_settings` (collation базы), раннер миграций с
-  `GET_LOCK`, миграция `0001`, спецификация ключей схемы 1 с валидацией, слияние областей
-  default → global → role → user, оптимистическая блокировка ревизий; JSON хранится в ASCII.
-- Страницы без JS: «Настройки → Прочие → ModernUI» (состояние, «Включить/выключить для меня»,
-  «Выключить для всех», безопасный режим `?modernui=off`, «Восстановить» = миграции + ссылки) и
-  «Предпочтения ModernUI» (язык темы, стандартный вид, самостоятельное включение, сброс). Тексты —
-  свой плагин `{mu_t}`: язык темы → en_us → ключ; словари RU/EN/DE.
-- Frontend: Vite 8.3.5, Vue 3.5.44, TypeScript strict, vue-i18n 11 (сообщения прекомпилированы, без
-  компилятора), Reka UI, Lucide, Inter (4 подмножества). Entries `shell`, `settings`, `skin` + общий chunk
-  `common`; `base: './'`; атомарная смена manifest и уборка старых файлов; `THIRD_PARTY_LICENSES.txt`
-  с проверкой лицензий. ES5-загрузчик `loader.js` (manifest → CSS entry и импортов → module script,
-  сторож 15 с, кэш токенов). Shell: `Bootstrap` с проверкой ответа во время работы, сверка сборки и
-  активности, токены, остров «системное меню» в своём контейнере в `#navbar` (предпочтения,
-  стандартный вид с мгновенным снятием темы без перезагрузки, безопасный режим, настройки), при любом
-  сбое — размонтирование и `data-mu-failed`. Остров проверки frontend на странице настроек. Skin этапа
-  02 — только токены по умолчанию (переоформление экранов — этап 04).
-- Команды: `fe:install`, `build`, `dev`, `package`, `crm:install|update|uninstall|enable|disable`,
-  `lint` (PHP 8.5/8.4/8.1 в Docker с digest, vue-tsc, ESLint, ES5 загрузчика), `test`, `test:e2e`;
-  CLI-обвязка `dev/crm-vtlib.php` (те же `Vtiger_Package::import/update`, `Vtiger_Module::delete`,
-  `vtlib_toggleModuleAccess`), `dev/crm-links-for.php` (только чтение).
-- Пакет: `packaging/build-zip.py` + allowlist; 43 файла, `ModernUI-0.1.0.zip`, 307 601 байт,
-  SHA-256 `218a43cbef46ec9664b0a975c021491434fbc451740045dfcd85b9c14a5b9946` (рабочее дерево этапа до
-  коммита; время записей ZIP — время последнего коммита, после коммита SHA пересчитывается
-  `task package`). Повторная сборка того же дерева байт-в-байт совпадает.
-- Проверено на dev-стенде (Vtiger 8.4.0, PHP-FPM 8.5, MySQL 8.4, корень сайта): `task crm:install`
-  (штатный импорт; распакованные пути совпали с `src/`), включение для себя, загрузка skin/loader/shell,
-  системное меню мышью и клавиатурой, RU/EN/DE текстов темы по личному выбору, безопасный режим, сбои
-  entry/manifest/`Bootstrap` 500 оставляют рабочий v7, стандартный вид, «выключить для меня»
-  (Playwright 9/9); другой администратор и пользователи без прав темы не получают (CLI); disable/enable
-  модуля удаляют/восстанавливают ссылки; update 0.1.0 → 0.1.1 и обратно сохраняют настройки без
-  дубликатов; uninstall сохраняет таблицы, переустановка выключает тему с уведомлением; правка PHP
-  видна без переустановки, watch-пересборка меняет manifest атомарно; `git status` CRM без изменений;
-  в журнале PHP нет сообщений от ModernUI, кроме исправленного ниже.
-- Без CRM: PHP-тесты 24 × (8.5.12, 8.4.27, 8.1.34); миграции/блокировка/конфликты/переустановка/удаление
-  данных на временной MySQL 8.4 — 26 × (utf8mb4, utf8); vitest 18; пакет — 453 проверки, включая распаковку
-  ZIP кодом `PackageImport`/`PackageUpdate`/`Unzip` тега 8.4.0 (import и update).
-- Найдено и исправлено: `mode=reset` зарезервирован `WebUI.php` (нет csrf-magic → POST падает) —
-  режим сброса личных настроек называется `clear`, тест на зарезервированные параметры; шапка v7 —
-  `z-index: 1095 !important`, а не 1030 — оверлеи темы в корне со слоем 1097; `<input>` в `<head>`
-  `Header.tpl` переносит HEADERCSS в начало `<body>` (по-прежнему до контента); подпись пункта
-  настроек переводится модулем текущей страницы — пункт называется «ModernUI»; `flatten()` терял
-  `locale.default`; кэш версии схемы нельзя было сбросить; путь ZIP в Taskfile не учитывал
-  `MU_VERSION`. Документы обновлены: `architecture.md`, `settings.md` §7, `dependencies.md`,
-  `compatibility.md`, `verification.md`, `DEVELOPMENT.md`, `README.md`, `AGENTS.md`.
-- Не делалось (по заданию и плану): чистый стенд и подкаталог `/vtigercrm/` (этап 03), переоформление
-  экранов v7 (04), редактор настроек и меню, пилот по ролям в интерфейсе, экспорт/импорт, логотип,
-  кнопка удаления (05, 10). `axe-core` и `vue-draggable-plus` пока не установлены.
-- Следующий шаг: промпт 03.
-
-### 2026-11-01 — Чистая 8.4, установка ZIP, цикл разработки (этап 03)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — без изменений до, во время и
-  после этапа; после перезагрузки машины подключение восстановлено `task crm:link` (ветка и SHA — `PRIVATE.md`).
-- Чистый стенд `dev/clean/` (Compose, все образы по digest): MySQL 8.4.13 (`sql_mode` для установщика), Apache +
-  PHP 8.1.34 (`c81`, корень сайта) и PHP 8.5.12 (`c85`, `/vtigercrm/`, `imap` из PECL), mailpit, шлюз nginx — единственный
-  вход на `127.0.0.1`; веб-серверы во внутренней сети без интернета. Источник — архив релиза
-  `vtigercrm8.4.0.tar.gz` (SHA-256 `9f903946…c500b3`, SHA-1 и MD5 совпали с SourceForge); он равен тегу `8.4.0`, кроме
-  `vendor/`, `composer.lock` и `install-composer-deps.sh`. В теге `vendor/` нет — допущение этапа 01 исправлено.
-- Установка — штатный веб-установщик (Playwright), база создаётся им самим (`utf8mb3_general_ci`); мастер первого
-  входа проходится; строгий журнал PHP — штатный `config_override.dev.php`. Синтетика (`dev/clean/tools/seed.php`,
-  только API ядра): Private-доступ, профили «MU Restricted»/«MU View All», роли, пользователи A2/U/G, записи с
-  кириллицей и умляутами, заказ с позициями, почта в ловушку, тестовый entity-модуль `Gadgets` (импорт через менеджер
-  модулей). Всё воспроизводится одной командой (`task clean:verify`, удаляет данные стенда).
-- Исходное поведение без темы (`task baseline`, метрики без содержимого): на обоих чистых экземплярах A — 17 экранов,
-  U — 6 экранов и 5 запрещённых URL с отказом, G — просмотр всех записей; 0 ошибок JS и неудачных запросов; ошибки
-  ядра в журнале PHP записаны (`verification.md` §2); на dev-стенде — 15 экранов, 0 ошибок, журнал без новых строк.
-  Хэши 12 923 файлов кода чистой CRM сняты до импорта.
-- Импорт ZIP через «Настройки → Менеджер модулей → Импорт» на обоих чистых экземплярах: ни один файл ядра не изменён,
-  добавлены 43 файла модуля; в базе — модуль, 2 ссылки `tabid=0` с обработчиком, пункт «ModernUI» в «Other Settings»,
-  2 таблицы с collation базы, строки `profile2tab` ядра. Тема у всех выключена; «Включить для меня» — только у A;
-  пилот по пользователю — U получает тему на экранах ядра и модуля `Gadgets` без пересоздания привилегий (Q2), G и A2
-  не затронуты; пилот по роли; RU/EN/DE при CRM только с `en_us`, «как в CRM» → английский; U не открывает и не
-  отправляет действия страниц администратора; выключение/включение модуля в менеджере модулей; стандартный вид и
-  безопасный режим U; все запросы — к адресу CRM, без dev-URL; «Update Now» тем же ZIP; удаление консолью vtlib и
-  файлов модуля (таблицы сохранены, страницы без ошибок); повторная установка — тема выключена, уведомление, пилот
-  сохранён. В журнале PHP нет сообщений из файлов ModernUI (на PHP 8.5 предупреждение ядра в
-  `Settings_Vtiger_Module_Model::getInstance()` есть на любой странице настроек, в том числе на нашей).
-- PACKAGE на dev-стенде: `crm:unlink` → тот же ZIP «Обновить» через менеджер модулей → файлы CRM совпали с ZIP, заглушек
-  и dev-URL нет → e2e 11/11, экраны с темой без ошибок, журнал без новых строк, git CRM без изменений →
-  `crm:link -- --force`.
-- Цикл разработки доказан `task test:devcycle` (настоящие правки с откатом): PHP — 1,2 с, Smarty — 0,26 с, словарь
-  PHP — 1,1 с, CSS — 0,9 с, Vue — 0,8 с; ошибка компиляции watcher'а ничего не пишет, страница работает на прежней
-  сборке, исправление — 0,5 с; после отката — исходный id сборки. Найдено: Smarty и OPcache видят mtime с точностью
-  до секунды (вторая запись файла в ту же секунду незаметна) — описано в `DEVELOPMENT.md`.
-- Невмешательство: синтетическая задача календаря создана штатной формой при включённой теме — есть только в базе
-  стенда, файлы CRM и репозитория не изменились, затем удалена; подключённые каталоги `ro` в namespace PHP-FPM; в базе
-  dev-стенда от ModernUI только регистрации и свои таблицы.
-- Код модуля: на странице настроек — HTML-формы пилота (добавить/убрать пользователя или роль; `Toggle` режимы
-  `pilotAdd*`/`pilotRemove*`, модель `ModernUI_Pilot_Model`, тексты RU/EN/DE, PHP-тест). ZIP 0.1.0, 44 файла,
-  SHA-256 `17119c3cfb0903f14e647e93bddb53951e58464619cabe9a7952fcc8175909e3` (рабочее дерево до коммита). Инструменты:
-  CLI-скрипты `dev/crm-*.php` подключают `vendor/autoload.php` (как `index.php` 8.4.0).
-- Сценарии Playwright — `frontend/e2e/` (`MU_E2E_TARGET=dev|c81|c85`, пароли чистого стенда генерируются в `.local/`):
-  `install`, `import`, `modernui` (+ проверка сети), `clean`, `baseline`, `devcycle`, `devrecord`. Команды:
-  `task clean:*`, `task test:e2e:clean`, `task baseline`, `task test:devcycle`, `task test:devrecord`,
-  `task crm:import-zip`. Проверки: `task test` (PHP 26 × 8.5/8.4/8.1, миграции 26 × 2 базы, vitest 18, пакет 463),
-  `task lint`, `task privacy`.
-- Особенности ядра 8.4.0 (`compatibility.md` §3): консоль vtlib без автозагрузчика (обход
-  `php -d auto_prepend_file=vendor/autoload.php`, синтаксис `--remove=Модуль`), `vtws_create` документов с позициями
-  падает, после удаления модуля менеджер предлагает только «Update», предупреждения ядра на PHP 8.5.
-- Не делалось (по плану): переоформление экранов (04), редактор настроек и меню, перенос JSON (05), обновление с новой
-  миграцией и кнопка удаления (10), языковые пакеты ядра на чистом стенде (не обязательно).
-- Следующий шаг: промпт 04.
-
-### 2026-11-03 — Проверки перед коммитом этапа 03
-
-- По просьбе пользователя подготовлены к коммиту изменения этапа 03: чистый стенд, браузерные сценарии,
-  управление пилотом и документация. Статусы этапов не изменялись.
-- Повторно прошли `task lint` и `task test`: PHP — 26 тестов на каждой из версий 8.5/8.4/8.1,
-  миграции — 26 проверок на каждой из двух временных баз, Vitest — 18 тестов, пакет — 463 проверки.
-  Проверены синтаксис `dev/clean/clean.sh`, `git diff --check` и `task privacy` (152 файла).
-- Браузерные сценарии и установку ZIP повторно не запускали; их результаты зафиксированы в записи этапа 03.
-  Отслеживаемые файлы CRM dev-стенда не менялись.
-
-### 2026-11-03 — Тема и совместный runtime (этап 04)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — без изменений до, во время и после
-  этапа; после перезагрузки машины подключение восстановлено `task crm:link`; сессия e2e обновлена входом сценария.
-- Токены (решение по замеру, `architecture.md` A11, §5.1): прежний кэш токенов в `localStorage` при промахе показывал
-  значения по умолчанию 100–230 мс после первой отрисовки (RTT 100 мс), промах — после каждого изменения настроек и
-  обновления модуля и на каждой странице при заблокированном хранилище. Теперь — `ModernUI_Tokens_Model` (повторная
-  валидация, `primary-strong` с контрастом ≥ 4.5:1, `hover`, `soft`, плотность, масштаб, шрифт), действие
-  `ModernUI_Tokens_Action` (CSS `html:root:not(.mu-off){--mu-…}`, `immutable` при совпадении ключа, `no-store` иначе,
-  пусто без активной темы) и третья ссылка `HEADERCSS` `ModernUITokens` с тем же обработчиком; карта токенов — в
-  `Bootstrap` (`appearance.tokens`), shell проверяет её по шаблонам и ставит inline; ключ кэша включает роль и
-  источник ролевых настроек. Вычисление в TypeScript (для предпросмотра этапа 05) сверяется с PHP общим набором
-  `tests/fixtures/tokens.json`. Личная страница предпочтений без JS — поля «Плотность» и «Размер текста» (RU/EN/DE).
-- Skin (`frontend/src/skin/`, `design.md` §9): полный набор токенов (`_tokens.scss`: поверхности, текст, акцент,
-  границы, смысловые цвета, интервалы, радиусы, тени, слои, плотность, длительность), шрифт Inter и для страниц v7;
-  кнопки, поля, подписи, группы полей, Select2 3.x, вкладки, блоки и панели, таблицы, сообщения, уведомления
-  `.vt-notification` (вид — по значку), qtip, tooltip/popover, выпадающие меню, модальные окна, datepicker,
-  daterangepicker, timepicker, autocomplete, шапка (цвета, поиск, фокус) — только вид, без смены DOM, `display`,
-  порядка и областей клика; правила для «голых» элементов под `:where()` (не перебивают классы ядра и значков),
-  резервное кольцо фокуса нулевой специфичности; смысловые цвета, inline-цвета строк, disabled/readonly/ошибки
-  сохранены. Геометрия оболочки v7 не меняется (этап 06). Найдено на экранах и исправлено: подвал быстрого создания
-  перекрывался формой (внутри модальных окон — геометрия v7, телу быстрого создания — прокрутка), подписи
-  связанных вкладок наезжали (13 px как в v7), меню настроек — тёмный текст на тёмном фоне (перекраска убрана),
-  значки `.fa` в `<strong>` и цвет ссылок модульной полосы (правила элементов под `:where()`).
-- Runtime (`frontend/src/boot/runtime.ts`, `architecture.md` §7.3): `IslandRuntime` с `place()` (проверка
-  возможностей), областью `listen/onAppEvent/timeout/interval/observe/onDispose`, перемонтированием после
-  перерисовки (один `MutationObserver`, проверка раз в кадр, без сканирования), пределом 5 монтирований, токенами
-  `data-mu-replaced`/`data-mu-islands`; shell — защита от повторного запуска (`data-mu-runtime`), уровни
-  `data-mu-level` (`islands`/`skin`), полный teardown (в том числе таблицы токенов). Загрузчик без кэша токенов и без
-  параметра `r`. Страница настроек модуля использует тот же runtime.
-- Проверки: `task lint`; `task test` — PHP 31 × 3 версии, миграции 26 × 2 базы, vitest 28 (токены, проверка
-  `Bootstrap`, runtime на `happy-dom`), пакет 483; e2e `modernui` 17/17 на dev-стенде в DEV и PACKAGE (новое: токены с
-  первой отрисовки без shell и кэш, PJAX-перезагрузка списка, перерисованная шапка, второй загрузчик/entry, клавиатура
-  и кольцо фокуса на списке и форме, подвал быстрого создания, без JS, сбой skin/токенов), `task test:devcycle` 9/9
-  (CSS и Vue через watcher без ZIP), `clean` + `modernui` 27/27 на `c81` и `c85`.
-- Снимки (`task shots`): 18 экранов и открытые элементы (быстрое создание, Select2, календарь, ошибка валидатора,
-  уведомления, меню) на 1440/1024/768/412 px с темой и без, 200 % при 1280 px, подписи острова на ru-RU/de-DE; чистый
-  стенд — `.local/shots/`, dev-стенд — приватный каталог. Облачный образец сверен через Playwriter (вход пользователя,
-  только чтение): вид облака изменился с 2026-11-01, спецификация `design.md` не менялась (`design.md` §9).
-- Пакет: `ModernUI-0.2.0.zip`, 46 файлов, 323 787 байт, SHA-256
-  `3bc99acfdfd04cd203ffdf7b627d0fefc9ed282e3548546ff268b930ab1ef3f0` (рабочее дерево этапа до коммита; после коммита
-  SHA пересчитывается `task package`). PACKAGE: чистый стенд — «Update Now» 0.1.0 → 0.2.0 на обоих экземплярах (файлы
-  ядра без изменений, сценарии 27/27, журнал PHP без сообщений из файлов ModernUI); dev-стенд — `task crm:import-zip`
-  («Обновить»), 45 файлов CRM = ZIP, e2e 17/17, 15 экранов с темой без ошибок, журнал PHP-FPM без новых строк,
-  возврат `task crm:link -- --force`.
-- Замеры (`task measure`, `verification.md` §2.3): с темой FCP +4…20 мс, load +15…47 мс, +8 запросов, +152 КБ на
-  холодной загрузке (а всего меньше: шрифты OpenSans v7 не грузятся), 0.3 КБ на тёплой; CLS ≤ 0.048 (как без темы);
-  `Bootstrap` ≈ 5 мс, 304 — 10/10 (Q9); первый кадр уже в виде темы (Q8, повторить с полосой избранного на этапе 06).
-- Команды: `task shots`, `task measure` (`DEVELOPMENT.md`, `README.md`, `AGENTS.md`); dev-зависимость `happy-dom` 21.0.4
-  (`dependencies.md`); `dev/crm-links-for.php` показывает и ссылку токенов. Версия модуля — 0.2.0.
-- Не делалось (по плану): оболочка и навигация темы, полоса избранного, списки (06), редактор оформления и меню (05),
-  полнота карточек и форм (07). Матрица расширений dev-стенда — этапы 06–10 (на этапе 04 — регрессия экранов
-  baseline и снимки).
-- Следующий шаг: промпт 05.
-
-### 2026-11-04 — Настройки темы и меню, выбор RU/EN/DE (этап 05)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — без изменений от темы (чужие
-  изменения в начале этапа закоммичены параллельной работой по CRM; подробности — `PRIVATE.md`); после перезагрузки
-  машины — `task crm:link`. Регистрация — `task crm:update` 0.2.0 → 0.3.0 (схема настроек та же — 1: новые ключи
-  укладываются в документы `v:1`, таблицы и ссылки не менялись), настройки и пилот сохранены.
-- Сервер (`settings.md` §4, §6.2, §8, §9, §13): ключи `branding.logo`, `branding.title`, `navigation.groups`,
-  `navigation.hidden`; проверка подписей (RU/EN/DE/`*`, 1–60 символов, без управляющих символов, `<>` и script-URL),
-  дерева меню (только известные поля, маршрут — модуль/представление/4 параметра, URL строит сервер), путь ошибки в
-  каждом отказе. `ModernUI_Menu_Model`: кандидаты строго по правам Vtiger (`getAllVisibleModules()` + собственные экраны
-  вне приложений, скрытые в редакторе меню CRM — скрыты), сборка `assemble()` (группы, новые модули — сами в группу
-  приложения или «Другие модули», скрытие только в меню, избранное по правам, подписи по §6.2 п. 8). `Bootstrap`: меню,
-  брендинг, `locale.default`, `personal.inherited`. Действия администратора `Data`, `Save` (`save`, `previewMenu`,
-  `deleteRole`, `resetUser`), `Logo`, `Transfer` (`export`, `preview`, `apply` с `fingerprint` и транзакцией);
-  личные предпочтения — избранное только своих модулей, необязательная ревизия (конфликт вкладок). Логотип — GD →
-  PNG `modernui_<sha1>.png` в `test/logo/`, выдача `public.php?type=logo`, неиспользуемые удаляются через сутки и при
-  удалении данных модуля. Формы страницы без редактора возвращают на неё (`&editor=off`).
-- Frontend: редактор настроек (`src/settings/`: разделы Оформление, Меню, Пользователи и роли, Совместимость, Импорт и
-  экспорт; область — общие или профиль роли с наследованием по ключам; предпросмотр токенов на странице, предпросмотр меню
-  сервером на RU/EN/DE; «Отменить», «Сохранить», «Сбросить раздел»; диалог конфликта «Загрузить актуальные / Перезаписать»
-  со сравнением; перетаскивание `vue-draggable-plus` + кнопки + `Alt+↑/↓`, `Enter`, `Delete` с отменой; выбор значка;
-  загрузка логотипа; отчёт импорта), редактор предпочтений (`src/preferences/`: язык темы сразу без потери черновика,
-  плотность, размер текста, цвета по политике, избранное с порядком, компактный вид, стандартный вид, конфликт вкладок,
-  сброс), острова shell `navigation` (меню пользователя, избранное, компактный вид) и `brand` (логотип и название темы
-  поверх логотипа v7 только при своём логотипе). Словари редакторов отдельно (`i18n/locales/editor/*`), код и тексты
-  редакторов — chunk `editor`: shell их не загружает (`common` 33 КБ gzip). Найдено и исправлено: `hasOwnProperty.call()`
-  на реактивном прокси не отслеживается Vue — предпросмотр не обновлялся после первого изменения ключа (теперь `in`, тест).
-- Проверки: `task test` — PHP 39 × 3 версии, MySQL 26 × 2 и перенос 45, vitest 37, пакет 593; `task lint`; e2e на
-  dev-стенде 28/28 в DEV и PACKAGE, на чистом стенде 44/44 на `c81` и `c85` (пользователи U/G/A2: отказ действий
-  администратора, личные ключи и чужой id, меню по правам, приоритет областей, смена роли, конфликт двух администраторов);
-  перенос JSON между стендами в обе стороны (неизвестные роли и пользователи — в отчёте); замер `task measure` в DP
-  (`verification.md` §3). PACKAGE: тот же ZIP «Update Now» на чистом стенде (ядро без изменений по хэшам, журнал PHP без
-  сообщений ModernUI) и «Обновить» на dev-стенде после `crm:unlink` (56 файлов = ZIP), возврат `crm:link -- --force`.
-  Найдено в процедуре: сразу после `crm:unlink` OPcache PHP-FPM ещё отвечает «файл есть» — одна страница в этом окне
-  падала на `require_once` обработчика ссылки; `task crm:import-zip` ждёт 5 с (`DEVELOPMENT.md`).
-- Пакет: `ModernUI-0.3.0.zip`, 57 файлов, SHA-256 `8b1de34a8b510e1e35780dc70bea37b6b6d760411e77be44752ef6ef666932c5`
-  (рабочее дерево этапа до коммита; после коммита SHA пересчитывается `task package`). Новая зависимость —
-  `vue-draggable-plus` 0.6.1 + `sortablejs` 1.15.7 (MIT, `dependencies.md`). Новые инструменты: проекты e2e `settings` и
-  `access.spec.ts` в проекте `clean`, `dev/clean/tools/set-role.php` (смена роли синтетического пользователя через API
-  ядра, `clean.sh php`).
-- На dev-стенде под сотрудниками не входили (их пароли не известны и не меняются): браузерные проверки пользователей с
-  разными правами — на чистом стенде; на dev-стенде — администратор в браузере и `dev/crm-menu-for.php` (только чтение):
-  меню и настройки двух неадминистраторов с разными ролями тем же кодом, что `Bootstrap`, со сверкой каждого пункта с их
-  правами (в PACKAGE — кодом из ZIP). Найдено так и исправлено: строки `vtiger_app2tab` с пустым приложением (их пишут
-  установщики некоторых расширений) давали в «Другие модули» модули, которых нет в меню v7 (`Events` и модули без
-  экрана), — теперь такие модули скрыты, пока администратор их не разместит.
-- Не делалось (по плану): мега-меню вместо меню приложений v7, полоса избранного над шапкой, поиск модулей (этап 06 —
-  данные и настройки меню уже те же), кнопка удаления модуля (этап 10).
-- Следующий шаг: промпт 06.
-
-### 2026-11-05 — Навигация и списки (этап 06)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — 0 путей до, во время и после этапа (CRM
-  тем временем переведена на другую ветку параллельной работой — подробности в `PRIVATE.md`); после перезагрузки машины —
-  `task crm:link`. Регистрация — `task crm:update` 0.3.0 → 0.4.0 (схема настроек та же — 1, таблицы и ссылки те же).
-- Сервер: `Bootstrap` — `menu.groups[].app` (приложение v7 группы), `menu.modules` (все модули, которые пользователь может
-  открыть, включая скрытые), системный пункт `users` для администратора; таблица токенов — `--mu-favorites-bar`
-  (`ModernUI_Tokens_Model::layout()`, `settings.md` §7).
-- Frontend: острова `mega-menu` (Reka Dialog: поиск модулей с ё/ß/умляутами, разделы `role=tablist` с наведением/щелчком/
-  стрелками, модули раздела, «Сервис и настройки», «Ещё» — ссылки меню v7, которых нет в теме; ≤ 768 px — весь экран и
-  аккордеон), `favorites` (звезда: добавить/убрать модуль страницы, настроить; вкладки, компактный вид, прокрутка), `module-rail`
-  (модули раздела страницы по настройкам меню); остров `navigation` этапа 05 удалён; адаптеры `adapters/v7/page.ts`
-  (`_META`, ссылки CRM в подкаталоге), `adapters/v7/appMenu.ts` (разбор меню приложений и полосы v7); runtime — замена
-  оригинала решается при монтировании, `setReplaced()` для поздних изменений. Skin: `_shell.scss` (резерв полосы, сдвиг
-  фиксированных слоёв v7 под шапкой; продублирован в CSS shell), `_lists.scss` (фон страницы списка, боковая панель списков,
-  панель действий и пагинация одной высоты, флажки 18 × 18, метка сортировки, ссылки-значения цветом текста кроме строк с
-  inline-цветом расширений, пустой список, индикатор загрузки по центру). Тексты и `aria-label` — RU/EN/DE.
-- Найдено и исправлено: shell грузил chunk редакторов (группа `editor` забирала зависимости — `includeDependenciesRecursively:
-  false`, `architecture.md` §7.5); кнопка системного меню в `#navbar` не помещалась на 768–991 px (значки v7 уходили на вторую
-  строку, шапка закрывала начало страницы) — меню перенесено в полосу избранного, а в `#navbar` на этих ширинах скрыто (те же
-  пункты в мега-меню); контейнер системного меню 50 px и метрики строки темы (13/1,5 вместо 12/1,4 v7) делали стоковую шапку 8.4
-  выше отступа `#page` на 1,7–3,5 px — высота 42 px и метрики v7 для строки значков; на узких экранах строки шапки v7 начинаются
-  левее окна (и без темы) — полоса избранного привязана к окну, кнопка мега-меню сдвигается в окно; при недоступном skin полоса
-  закрыла бы шапку — геометрия и в CSS shell.
-- Проверки: `task test` — PHP 41 × 3, MySQL 26 × 2 и перенос 45, vitest 52, пакет 593; `task lint`; e2e 39/39 на dev-стенде в DEV и
-  DP, 56/56 на `c81` и `c85` (новый проект `navigation` и проверка навигации U в `access.spec.ts`; `verification.md` §3); замер
-  `task measure` в DP (Q8 — сдвига от полосы нет); снимки 1440/1024/768/412, 200 % (dev-стенд — приватный каталог,
-  чистый стенд — `.local/shots/c81/`). Обязательная матрица dev-стенда для шапки и списков — `PRIVATE.md`.
-- Пакет: `ModernUI-0.4.0.zip`, 57 файлов, SHA-256 `651aa9efd41994a6604b36f7f06716d74ca7c2b40b846b5c922aa45a1127a20b` (рабочее дерево
-  этапа до коммита; после коммита SHA пересчитывается `task package`). PACKAGE: чистый стенд — «Update Now» на обоих экземплярах
-  (ядро без изменений по хэшам), dev-стенд — `task crm:import-zip` (56 файлов = ZIP), возврат `task crm:link -- --force`.
-- Найдено в процедуре: браузерные сценарии одного стенда нельзя запускать параллельно — общая сессия администратора и переключение
-  безопасного режима (`DEVELOPMENT.md`); Reka подключает «щелчок вне» диалога на следующем такте после открытия.
-- Не делалось (по плану): карточки и формы (07), прочие экраны и адаптеры расширений (08); высота шапки 56 px облака (отступление
-  [A], `design.md` §10); пункт «Новый интерфейс» в меню пользователя v7 (вход в предпочтения — из системного меню, мега-меню и
-  полосы избранного).
-- Следующий шаг: промпт 07.
-
-### 2026-11-06 — Карточки и формы (этап 07)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — 0 путей до, во время и после этапа; после
-  перезагрузки машины — `task crm:link`. Регистрация та же (схема 1); версия модуля 0.5.0. Перед сценариями записи проверены
-  интеграции стенда (почта в ловушку, cron не запускается, SMS выключены); писем за этап нет.
-- Решение: карточка и форма остаются полными страницами v7 (A6), новых островов нет; облачные блоки, которых нет в Open Source,
-  не имитируются. Доработан только skin (`design.md` §11): `_records.scss` (ключевые поля заголовка — метаданные, значения сводки
-  переносятся вместо лишней обрезки при 13 px, товарные строки, комментарии, история), `_forms.scss` (поля даты/времени/валюты/
-  процента — одна рамка на обёртке `.input-group.inputElement`, фокус `:focus-within`, ошибка `:has(> .input-error)`; галочка и
-  крестик inline-правки), `_navigation.scss` (связанные вкладки 12 px, подписи 500).
-- Найдено на экранах и исправлено: невидимая галочка сохранения inline-правки (фон темы перекрывал зелёный фон v7 — белый значок
-  на светлом), двойная рамка у дат, времени и валют (рамка темы у внутреннего поля внутри рамки обёртки v7), наезд подписи первой
-  связанной вкладки на вторую (13 px/600 Inter шире 12 px OpenSans-Semibold v7), обрезка значений сводки.
-- Приёмка — сравнение с той же страницей той же CRM в безопасном режиме, не со своими снимками. Новый проект e2e `records`
-  (`frontend/e2e/records.spec.ts`, помощники `records-support.ts`, оба стенда): карточки (сводка, детали, история — кнопки заголовка
-  с кнопками расширений, вкладки, блоки, виджеты, значения, карандаши inline-правки; наезд подписей вкладок не больше, чем у v7),
-  формы создания и правки, быстрое создание (каждый элемент формы в порядке DOM: значение, видимость ячейки и поля, обязательность,
-  disabled/readonly, подпись; что отправил бы submit), динамические поля (смена picklist/multipicklist — та же последовательность
-  видимых/скрытых/обязательных полей; на dev-стенде — правила Conditional Layouts модуля стенда, `MU_E2E_FORM_MODULES`), товарные
-  строки SalesOrder/Quotes/Invoice/PurchaseOrder (popup товаров и услуг, количество, скидка строки — поповер v7, общая скидка, режим
-  налога, корректировка, удаление и перестановка строки — те же итоги и тело формы), сохранение организации, контакта и заказа с
-  позициями (то же тело запроса, те же значения и строки после повторного открытия), PDF шаблона PDFMaker (тот же текст), виджеты
-  полей (автодополнение ссылки, календарь, CKEditor), один запрос на Save (Enter — ни одного, двойной щелчок — один), валидация
-  (ошибка видна, ничего не отправлено, введённое осталось), inline-правка (события `PreAjaxSaveEvent`/`PostAjaxSaveEvent`, отказ
-  сервера — сообщение v7, истёкшая сессия — выход в другой вкладке), отмена формы, RU/EN/DE темы (форма и тело те же), 1024/768/412
-  px; на чистом стенде — права U (скрытое и read-only поле, чужая запись), G (чужая запись только для просмотра), документ с файлом и
-  комментарий. Синтетические записи `MU07-<режим>-<прогон>` создаются и удаляются (на dev-стенде заказ — только с услугами).
-- Инструмент приёмки dev-стенда (сценарий «что видит пользователь», только чтение, инструмент не менялся) без темы и с темой — 27
-  модулей, 0 различий (`verification.md` §3).
-- Проверки: `task test` — PHP 41 × 3, MySQL 26 × 2 и перенос 45, vitest 52, пакет 593; `task lint`; e2e на dev-стенде 53/53 в
-  DP (в DEV — те же сценарии, один прогон получил разовый сбой загрузки entry shell на старте проекта, повтор чистый); на чистом стенде
-  73/73 на `c81` и `c85` (PDFMaker нет — 1 пропущен) и сценарий G 1/1 на каждом; `task privacy`. Снимки карточек и форм
-  1440/1024/768/412 с темой и без — приватный каталог.
-- Пакет: `ModernUI-0.5.0.zip`, 57 файлов, 445 659 байт, SHA-256 `043605525f12fec92df2644fb1fbbc569401f27471dede3c4d4287e0be39cf60`
-  (рабочее дерево этапа до коммита; после коммита SHA пересчитывается `task package`). PACKAGE: чистый стенд — «Update Now» 0.4.0 →
-  0.5.0 на обоих экземплярах (файлы ядра по хэшам без изменений), dev-стенд — `task crm:import-zip` (56 файлов = ZIP), возврат
-  `task crm:link -- --force`.
-- Инструменты: `useLocalBuild()` перенесён в `e2e/support.ts` (`MU_SHOTS_LOCAL_BUILD` для снимков, `MU_E2E_LOCAL_BUILD` для сценариев
-  чистого стенда во время работы); `task test:e2e` и `task test:e2e:clean` включают `records` (`DEVELOPMENT.md`, `README.md`,
-  `AGENTS.md`).
-- Найдено в поведении v7 (не темы, `compatibility.md` §7): открытая inline-правка сохраняется при уходе со страницы; комментарий
-  отправляется `FormData` всей формы карточки; вопрос о копировании адреса после выбора организации; щелчок по e-mail в строке popup
-  открывает окно письма; на изменённой сборке в форме заказа нет строки общей скидки.
-- Не делалось (по плану): прочие экраны и адаптеры расширений (08); вкладки облачной карточки, которых нет в Open Source.
-- Следующий шаг: промпт 08.
-
-### 2026-11-06 — Остальные экраны и адаптеры (этап 08)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; `git status` CRM — 0 путей до, во время и после этапа. Версия модуля
-  0.6.0, схема настроек та же (1): новый ключ `adapters.disabled` укладывается в документы `v:1`, таблицы и ссылки не менялись.
-- Обзор всех экранов (`frontend/e2e/screens.spec.ts`, `task test:screens`, только чтение): каталог собирается на экземпляре — особые
-  экраны ядра (главная, календарь, отчёты и мастера, настройка диаграммы, документы, импорт, поиск дубликатов, корзина, почта, шаблоны,
-  «Мои настройки», редакторы полей, ролей, списков, обработчиков), каждый пункт меню «Настройки» и формы правки, список и первая запись
-  каждого модуля, диалоги и popup; частные экраны — файлом `MU_SCREENS_EXTRA` вне git. Каждый экран открывается в безопасном режиме и с
-  темой: пропавшие и перекрытые действия, новые ошибки, прокрутка, уровень темы.
-- Найдено и исправлено: на страницах календаря полоса модулей темы заменяла полосу видов календаря v7 — «Общий календарь» и «Список»
-  пропадали (покрытие ссылок теперь учитывает представление модуля, `Bootstrap.menu.entries` — адреса по умолчанию); тёмные строки
-  заголовков таблиц v7 (`tr.blockHeader`: отчёты, совместный доступ, профили, настройки расширений) с тёмным текстом темы — нечитаемые
-  названия колонок; ссылки синим на цветных строках и в заголовках; заголовки виджетов панели выходили за виджет; печать браузером несла
-  полосу избранного и кнопки оболочки; на экране v7, чей обработчик `ready` падает (импорт по прямому адресу), оболочка не стартовала
-  (сторож) — теперь стартует после `load`.
-- Реестр адаптеров (`architecture.md` §7.6, A13): `ModernUI_Adapters_Model` — модуль установлен и активен, версия в проверенном
-  диапазоне, файлы, таблицы и поля расширения на месте, администратор не выключил; стили — в таблице токенов (ключ кэша включает набор
-  адаптеров), клиентская часть — отдельный chunk с проверкой DOM и своей областью подписок, правила экранов `skin`/`standard`;
-  «Совместимость» редактора — таблица адаптеров со статусом на этой CRM и выключателем (RU/EN/DE). Адаптер 0.6.0 — `pdfmaker`
-  (PDF Maker 4.x: вкладки редактора шаблона). Особенности конкретной CRM — её профиль настроек ModernUI вне репозитория (`PRIVATE.md`).
-- Новые сценарии: `special` (оба стенда) — адаптеры только активных расширений и их выключение, таблица адаптеров, страницы вне интерфейса
-  (вход, восстановление пароля, установщик, веб-формы, мобильное и портальное API, веб-сервисы, короткие ссылки, `crmtogo`, печать отчёта)
-  без темы, печать без оболочки, тот же запрос и файл экспорта, CKEditor без стилей темы, ручки панелей, перетаскивание событий календаря
-  (на чистом стенде — синтетическое событие с темой и без: тот же запрос `DragDropAjax`), PDF ядра; `extensions.spec.ts` (проект `clean`)
-  — неизвестный модуль `Gizmos` (`tests/fixtures/gizmos`), установленный после ModernUI: меню группы приложения, права ограниченного
-  пользователя и их смена профилем, выключение и включение, удаление (`dev/clean/tools/remove-module.php`) — меню, избранное и страницы
-  работают. Фикстура архивируется сценарием.
-- Проверки: `task test` — PHP 47 × 3, MySQL 26 × 2 и перенос 45, vitest 58, пакет 613; `task lint`; e2e на dev-стенде в DP 61/61 (+4
-  пропущены: только чистый стенд); на `c81` 87/87 (PDF Maker нет — 1 пропущен), на `c85` 86/87 → после исправления сценария календаря (ответ ядра на PHP 8.5) — без
-  падений; с итоговым ZIP — 58/58 на обоих и 47/47 на dev-стенде; обзор экранов — dev-стенд 208/207 (DP) и 97 с итоговым ZIP, `c81` 120,
-  `c85` 120 (только стили — 3 экрана с собственным сбоем v7 или своей оболочкой);
-  `task privacy`. Уровни экранов и итоги по расширениям с версиями — `compatibility.md` §5.7, §8.
-- Пакет: `ModernUI-0.6.0.zip`, 59 файлов, 454 344 байта, SHA-256 `e4096846458bacd0e903448d690350d695b6810b1e23adc6a7bb5f8d002f981c`
-  (рабочее дерево этапа до коммита; после коммита SHA пересчитывается `task package`). PACKAGE: чистый стенд — «Update Now» 0.5.0 → 0.6.0
-  и затем обновления до итоговой сборки на обоих экземплярах (файлы ядра по хэшам без изменений), dev-стенд — `task crm:import-zip`
-  (дважды: промежуточная и итоговая сборка), возврат `task crm:link -- --force`. Найдено в процедуре: окно OPcache после `unlink`
-  длилось дольше 5 с — сценарий импорта повторяет страницу до 45 с (`DEVELOPMENT.md`).
-- Не делалось (по плану): полный аудит и браузеры кроме Chromium (09–10); адаптеры для расширений, которые не установлены или выключены
-  на стендах, не писались — совместимость с ними не заявляется.
-- Следующий шаг: промпт 09.
-
-### 2026-11-06 — Пересмотр плана после визуального аудита (без реализации)
-
-- По просьбе пользователя повторно осмотрены авторизованный облачный образец и dev-стенд через
-  Playwriter: список/меню, запись/форма, системные настройки и редактор ModernUI. Для корректного
-  осмотра восстановлено штатное read-only подключение DEV; активность темы подтверждена.
-- Найдены структурные расхождения: шапка, постоянные боковые области списка, шрифт/роль кнопок,
-  полноэкранная карточка v7, композиция форм и настроек. В облаке внутренние настройки имеют
-  контекстную боковую навигацию; требование убрать все боковые панели было бы ошибкой.
-- Добавлены `ui-audit.md` (факты, причины, границы проверки) и `visual-parity.md` (V/F, V01–V12,
-  замеры, допуски, правила исключений). Прежние ограничения геометрии в PLAN/COMMON/architecture/
-  design пересмотрены; история реализации и проверок 01–08 сохранена.
-- Подготовлены 13 последовательных промптов 09–21. Прежние невыполненные 09/10/11 перенесены
-  в 19/20/21, перед ними — доказательство интеграции, переработка экранов и полная визуальная
-  приёмка. Локальная инструкция запуска `USAGE.md` обновлена.
-- Новые этапы остаются «не начат». Снимки текущего осмотра — предварительные приватные
-  доказательства, не полный принятый baseline; недостающие состояния и прототип — этап 09.
-- Проверки документации: единственный файл на каждый номер 09–21, корректные ссылки PLAN/USAGE,
-  отсутствие старых имён промптов, только документальные изменения; `git diff --check`,
-  `task privacy` — успешно. Код, сборка, установка ZIP и бизнес-данные не менялись; функциональные
-  тесты и PACKAGE в этой сессии не запускались. В git CRM новых изменений нет.
-- Следующий шаг: `prompts/09-reference-and-layout-proof.md`.
-
-### 2026-11-07 — Эталон и доказательство новой компоновки (этап 09)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; после перезагрузки подключений не было — `task crm:link`;
-  `git status` CRM — 0 путей до, во время и после этапа; журнал PHP-FPM — без новых строк. Тема активна (`islands`).
-- **Эталон** (Chrome пользователя через Playwriter, 1440×1000, DPR 1, EN): установлено, почему облако выглядело иначе на
-  осмотре 04 — адреса `index.php?module=…` открывают старый layout v8; целевой v9 — маршруты `/view/…`; системные настройки
-  облака — v8 (эталон своего семейства). Сняты V01–V03, V05–V09, V11 (календарь), проба шрифтов (кириллица рисуется Arial,
-  Poppins загружен 400/600), 1920 и 1024; шум двух повторных снимков — 0 пикселей. В облаке созданы только синтетические
-  записи (3 организации, товар), письма и уведомления не отправлялись. Снимки, замеры и манифест с SHA-256 — приватно;
-  пробелы с владельцами — `visual-parity.md` §5.2.
-- **Дизайн**: `design.md` §13 — измеренные токены, композиция по семействам V01–V12, реестр D01–D30 с этапами; Inter,
-  геометрия v7 и старая палитра в цель не перенесены.
-- **Интеграция** (решение A15, `architecture.md` §7.7): проверены по коду 8.4.0 и dev-стенда шапка/полоса, фильтр и страница
-  списка, открытие строки (`List.js`), штатные overlay-виды ядра и quick preview, Detail/Edit-обработчики, AJAX/CSRF,
-  модальные, делегированные события и teardown; сравнены CSS-перестройка полной страницы, перенос узлов, iframe, своя форма —
-  выбран overlay ядра с перехватом навигации. A2/A6 пересмотрены.
-- **Прототип** (Accounts, `layout.modules`, по умолчанию выключен): `src/modules/ModernUI/models/{Settings,Client,Tokens}.php`,
-  `actions/Tokens.php`, `frontend/src/record/{overlay,target}.ts`, `frontend/src/adapters/v7/record.ts`, `shell/boot.ts`,
-  `skin/_layout.scss`, тексты RU/EN/DE. Найдено и учтено по ходу: параметры `app.request` (`data`), хвост сохранения ядра
-  `registerRelatedRecordSave` (перезагружает связанный список родителя) — вместо него перехват навигации отправки; изменённая
-  сборка отправляет форму `form.submit()` и показывает «Сохранение» до ухода со страницы — перехват по навигации и
-  `hideProgress()`; v7 копит `focusin.modal` и обработчики кнопок модалок — снимаются при уходе вида; `hidden.bs.modal`
-  вложенного popup всплывает до окна — реакция только на своё; восстановление записи — только при `reload`/`back_forward`.
-- **Проверки**: `task lint`; `task test` — PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 63, пакет 613. DEV: `modernui` +
-  `navigation` + `layout` 34/34. ZIP **0.7.0** `621139c45da990554502c8c59f6b3c9152270c79eb96cd0e1fff6c20f2eded81`: чистый стенд
-  «Update Now» на `c81`/`c85`, `layout` 7/7 на каждом (полная и overlay-форма — одинаковые поля, обработчики не растут), хэши
-  ядра — меняются только файлы ModernUI; dev-стенд DP (`crm:import-zip`): `layout` 7/7, сеть 2/2, возврат `crm:link -- --force`.
-  Синтетические организации `MU09-…` удалены.
-- **Инструмент пар**: `dev/visual/states.json`, `dev/visual/compare.py`, `frontend/e2e/pairs.spec.ts`, `task visual:pairs`,
-  `task visual:compare`; пороги — `visual-parity.md` §5.1. На прототипе окно записи и правки совпадает с облаком по x/y/w,
-  оставшееся дерево фильтров проваливает порог начала списка (257 px против 0) — как и должно.
-- Не делалось (по плану): облачная внутренняя компоновка окна, вкладки, действия расширений в окне (13), формы (14), шрифты и
-  токены (10), остальные модули и экраны. Следующий шаг: `prompts/10-visual-foundation.md`.
-
-### 2026-11-07 — Палитра, шрифты и общие компоненты (этап 10)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; подключения на месте; `git status` CRM — 0 путей до, во время и после
-  этапа; журнал PHP-FPM — без новых строк. Перед сценариями записи проверены интеграции стенда (почта в ловушку, cron не запускается).
-- **Эталон состояний** (Chrome пользователя через Playwriter, облако v9, 1440×1000, EN): к замерам 09 добавлены hover/нажатие/фокус/
-  disabled кнопок, значки-кнопки, флажки строки и формы, строки, меню, Select2, вкладки, бейдж, диалог удаления, подложка, шрифты страницы.
-  Найдено: облако не показывает фокус с клавиатуры на кнопках и всплывающих уведомлений при сохранении/создании/подписке/удалении;
-  вторичные кнопки на hover не меняются. В облаке создана и удалена одна синтетическая организация, другая сохранена без изменений.
-- **Токены** (`design.md` §13.4): облачные значения по умолчанию — заливка основных кнопок `#3978fe` (затемнение `#315dff` 01–09 снято,
-  он стал hover), подписи `#7b7f85`, приглушённый `#8e9093`, рамки полей `#dfe1e6`, Select2 `#e5e5e5`/`#aaa`, флажки `#2e81ff`,
-  разрушающая `#f85c75`, звёздочка `#e55907`, тени меню/диалога/блока/записи. Новый настраиваемый токен `primary-check`; правило заливки
-  своим цветом — сам цвет при контрасте белого ≥ 3.9:1 (как у эталона), иначе затемнение до 4.5:1. PHP, предпросмотр и общий набор
-  `tests/fixtures/tokens.json` совпадают; на живой странице сценарий сверяет Bootstrap и таблицу стилей с `tokensFor()`.
-- **Шрифт**: Poppins 400/600 (`@fontsource/poppins` 5.3.0, OFL-1.1) — ровно начертания облака, `font-display: block`; кириллица закреплена
-  семейством `ModernUI Cyrillic` — системный Arial, без него Arimo (`@fontsource/arimo` 5.3.0, OFL-1.1, метрики Arial); Inter остаётся
-  выбором `appearance.font = inter`. Проверено отрисованным шрифтом (CDP): EN/DE — Poppins, RU — Arial, в Chromium без Arial — Arimo;
-  шрифты только с адреса CRM. Лицензии — `THIRD_PARTY_LICENSES.txt`, тест пакета.
-- **Компоненты**: один набор миксинов `frontend/src/styles/_components.scss` для skin v7 и островов (кнопки, поле, ошибка, флажок,
-  радиокнопка, вкладка, меню, бейдж, диалог). Роли по действию: «Добавить запись» (по id действия, класс `.addButton` у v7 есть и у
-  «Импорта») — основная, «Отмена» форм — вторичная кнопка, панель списка — белые кнопки, значки массовых действий — в белом блоке; кнопки
-  шапки записи 36 px, Save/Cancel подвалов 36.5 px; поля окна записи/правки 36 px (30 px остаётся только в малых диалогах v7). Перекрыты
-  значения ядра с `!important`/inline (ссылки списка `#1155cc`, подсветка Select2 сборки, inline-размер флажка формы, белая подложка).
-  Исключения (§13.5): E1 — кольцо фокуса с клавиатуры, E2 — текст успеха; остальное — значения облака с замеренным контрастом.
-- **Настройки**: значение по умолчанию `appearance.font = cloud`; схема та же (1), миграции не нужно: в документах областей хранятся
-  только явно заданные ключи — новая установка и области без ключа получают облачный вид, сохранённые значения (в том числе Inter)
-  update не меняет; сброс ключа возвращает `cloud` (`settings.md` §4). Тексты варианта шрифта — RU/EN/DE.
-- **Проверки**: новый проект `foundation` (`task test:foundation`, входит в `test:e2e` и `test:e2e:clean`; ожидания — `frontend/e2e/
-  foundation-reference.ts`, отчёт `.local/e2e-reports/<стенд>/foundation.json`): токены, шрифты, 50 ролей и состояний на списке,
-  форме, карточке, быстром создании, уведомлениях, загрузке, пустом списке и в редакторе ModernUI, плотности, 200 %, RU/EN/DE.
-  `task lint`; `task test` — PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 63, пакет 695. DEV: полный e2e — функциональные проекты
-  прошли; найдено и исправлено в сценариях: старое ожидание шрифта Inter, зависимость `foundation` от поиска списка, оставленного в сессии
-  v7 другим сценарием (список открывается с `page=1`). ZIP **0.8.0** `d0062c2a7790bdd541b5602924df1eddc54a408504bb9b66dc477417bc876309`
-  (67 файлов, 548 359 байт): dev-стенд DP (`crm:import-zip`, 66 файлов = ZIP) — полный e2e 72 + `navigation`/`foundation` 21/21, `task
-  measure`; чистый стенд — «Update Now» на `c81`/`c85` (хэши ядра: меняются только файлы ModernUI), `c81` 99/99 + 21/21, `c85` — полный набор с `foundation` 102/102; стили 50 ролей одинаковы на dev-стенде, `c81` и `c85`; возврат DEV.
-- **Сходство с облаком** (`task visual:compare`): 47 значений в допуске против 33 у 0.7.0; вне допуска — каркас (D01, D03, D05 сплит, D06
-  высота, D07, D10–D15) и артефакты сопоставления. Реестр: D04, D08 — пройдено, D05/D06 — основа пройдена, структура за 12; новые D31
-  (основа пройдена), D32 (уведомления — эталона нет).
-- Не делалось (по плану): шапка и мега-меню (11), каркас списков и сплит «Добавить» (12), окно записи и формы (13–14), системные и собственные
-  настройки (15–16). Следующий шаг: `prompts/11-cloud-navigation.md`.
-
-### 2026-11-07 — Облачная шапка и навигация (этап 11)
-
-- dev-стенд: Vtiger 8.4.0 (сборка с изменённым ядром), PHP-FPM 8.5; подключения на месте; `git status` CRM — 0 путей до, во время и после
-  этапа; перед сценариями записи проверены интеграции стенда (почта в ловушку, cron не запускается, очередь workflow та же).
-- **Эталон** (Chrome пользователя через Playwriter, облако v9, 1440 × 1000, EN): к V01/V02 этапа 09 добавлены замеры строки шапки
-  (значки, разделители, логотип, аватар), открытого глобального поиска (поле 500 × 36 на месте кнопки), меню пользователя (260 px, радиус
-  6), мега-меню (активное приложение, столбцы модулей, «нет совпадений», подвал), ширин меню на 1024/1920 (75 % / 60 %). Ничего в облаке
-  не создавалось и не менялось; вкладки закрыты.
-- **Шапка** (`architecture.md` §7.8, `design.md` §13.7): избранное 42 px и одна строка 56 px из узлов шапки v7, разложенных CSS
-  (`display: contents` обёрток, порядок, позиционирование; ничего не перенесено и не клонировано): кнопка меню, название модуля,
-  поиск-кнопка (раскрывается в поле v7), значки ядра (линейные Lucide) и расширений в порядке v7, системное меню, логотип с метками,
-  круглый аватар с инициалами. Действия заголовка модуля `#appnav` (в том числе кнопки расширений) — полоса инструментов 52 px под
-  шапкой; без действий у модуля полосы нет. Хлебные крошки после названия не повторяются (кроме «Настроек»). Меню пользователя v7 —
-  панель облака. Место под всё — с первой отрисовки (`:has()`, слот системного меню), сдвигов нет.
-- **Полоса модулей** убрана на всех рабочих экранах (списки, запись, форма, календарь, отчёты, документы) с её отступами; остров
-  `module-rail`, `ModuleRail.vue` и правила `layoutCss()` (09) удалены. Виды календаря и ссылки расширений из полосы — контекстная
-  навигация (`ContextNav.vue`, `contextEntries()`); полоса с элементом без ссылки остаётся; меню «Настроек» не тронуто.
-- **Мега-меню** по геометрии облака: 60 % / 75 % окна от верха строки шапки, без затемнения, тёмная полоса (закрыть слева, поиск 459,
-  «Персонализировать» — личные предпочтения), приложения 86 px, «МОДУЛИ» столбцами по 216 px, «НАСТРОЙКА» («Сервис и настройки»,
-  «Ещё»), подвал («Магазин расширений», «Настройки CRM»/«Предпочтения»), поиск одним столбцом и «нет совпадений». Избранное по облаку
-  (14 px `#595d5d`, разделители, сжатие с многоточием, затем прокрутка). Тексты RU/EN/DE (`context.label`, `menu.modules`,
-  `menu.configuration`, `menu.personalize`, `menu.footer`).
-- Найдено и исправлено по ходу: вложенный `:has()` недопустим (правила полосы молча отбрасывались); свёрнутое поле поиска с отступами
-  было 72 px и уходило под соседний значок; анимация ширины поиска заставляла Chrome вставлять символы в начало поля — убрана; кнопки
-  модуля теряли основную роль «Добавить» в полосе; аватар перекрывался правилом значков; узкий экран — отрицательные поля строки
-  логотипа; кнопки календаря на телефоне — значками; `foundation` мерил вторичную кнопку на «Импорте», ставшем кнопкой панели.
-- **Проверки**: `task lint`; `task test` — PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 66, пакет 695. DEV: полный e2e 77 + `foundation`
-  10/10 после исправления (4 только для чистого стенда пропущены); новые сценарии `navigation` этапа 11 (`verification.md`). ZIP **0.9.0**
-  `03f2f620430c40c80d4becb2333ffc89517f15b4611d53b072bc83476cce2ba5` (67 файлов, 555 101 байт): чистый стенд — «Update Now» на `c81`/`c85`
-  (хэши ядра: меняются только файлы ModernUI), полный набор 104/104 на каждом; dev-стенд DP (`crm:import-zip`, 66 файлов = ZIP) — полный
-  e2e 78/78 (+4 пропущено); возврат DEV (`crm:link -- --force`, регистрация 0.9.0, схема та же). Синтетические записи удалены.
-- **Сходство** (`task visual:compare`, состояния `V01-header`, `V02-menu`, `V02-menu-search-empty`): 117 значений V01–V02 в допуске, 0 вне;
-  1920/1024 — координаты шапки и ширины меню как в облаке; 768/412/200 % — все действия доступны, горизонтальной прокрутки нет (кроме
-  4 px полосы прокрутки календаря v7 — так же без темы). Реестр: D01, D02, D20, D30 — пройдено.
-- Не делалось (по плану): дерево фильтров и полоса управления списком (12, D03, D05–D07), окно записи и действия модуля на записи (13), формы
-  (14). Полоса инструментов с действиями модуля на полной странице записи остаётся до 13. Следующий шаг: `prompts/12-cloud-lists.md`.
-
-### 2026-11-07 — Облачные списки, фильтры и действия (этап 12)
-
-- Эталон V03–V04 повторно снят в Chrome через Playwriter: список организаций, раскрытые фильтры, выбор строк,
-  сортировка, пустое состояние, настоящий skeleton при задержке сети; inventory-список с синтетическим заказом
-  и после его удаления. Размер 1440 × 1000, без trial-баннера. Чужие исходники в пакет не включались.
-- `adapters/v7/lists.ts`, `_cloud-lists.scss`: фильтр в полосе инструментов, исходная панель v7 раскрывается
-  кнопкой; поиск по колонкам раскрывается отдельно; оригинальный «Импорт» доступен через сплит «Добавить».
-  Таблица занимает рабочую ширину, шапка 50 px, строки 40 px; массовые действия заменяют обычные действия
-  при выборе строк. Пагинация, колонки, теги, настройки фильтров и расширения используют прежние узлы и обработчики.
-  AJAX не создаёт второй таблицы или повторных обработчиков; предусмотрены Escape, фокус, полные значения,
-  собственная горизонтальная прокрутка таблицы, узкие экраны и тексты RU/EN/DE.
-- По уточнению пользователя дополнительные счётчики оформлены нейтральными карточками в отдельной области,
-  исходный цвет сохранён левой полосой. Значения, ссылки и смысловые цвета строк сравниваются с той же CRM без темы;
-  адаптер определяет разметку, без названий модулей/полей установки.
-- PDFMaker 4.x: необязательный адаптер добавляет доступное действие выгрузки рядом с выбранными строками,
-  вызывая исходную ссылку расширения. Его окно выбора шаблонов помещается на узком экране. Права, шаблоны,
-  язык, выбранные ID и генерация PDF остаются у PDFMaker; без расширения кнопки и загрузки адаптера нет.
-- По ходу исправлены: сдвиг при старте списка (геометрия резервируется уже загрузчиком), перекрытие пагинации,
-  ложное состояние выбранных строк из-за скрытой кнопки PDF, высота панели фильтров и фон под коротким списком.
-  Тесты обновлены под раскрываемые элементы. Подготовка inventory-сценария выбирает только активные услуги;
-  контекст ограниченного пользователя явно не наследует сессию администратора. Для HTTP 500 проверяется
-  реальный fallback PJAX полной навигацией, а не предположение о сохранении старого DOM.
-- По сообщению пользователя восстановлено избранное: прежние сценарии `modernui` и `foundation`
-  очищали личный документ без восстановления. Исправлены сохранение/возврат и проверка полного документа;
-  это побочный эффект тестов, а не потеря настроек runtime. Инвентарный аудит также выявил несовместимость
-  общей полосы с корзиной: адаптер ограничен контрактом обычного списка, специальные экраны — этап 17.
-- Итоговый аудит дополнительно выявил списки внутри другого вида страницы и таблицу внутри контейнера
-  действий расширения. Для них сохранена штатная компоновка: CSS до старта JS и адаптер теперь проверяют
-  одинаковый контракт. Аудит проверяет фактические ссылки мега-меню, включая нестандартные начальные виды модулей.
-- **Проверки**: `task lint` — PHP 64 файла × 8.5/8.4/8.1, vue-tsc, ESLint без предупреждений, ES5 загрузчика;
-  `task test` — PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 66, пакет 705. DEV: обязательная матрица,
-  списки и PDFMaker. PACKAGE: полный dev-прогон 84 пройдено, 5 пропущено (только чистый стенд), включая
-  генерацию PDF и сохранение личного документа; на чистых исходный полный прогон — по 108 пройдено,
-  исправлена ошибка подготовки restricted-теста, затем по 51 проверке основной регрессии. Полный dev-прогон
-  предшествует завершающим правкам пустого состояния и контракта списка; они проверены отдельно ниже.
-- **Окончательный ZIP 0.10.0**: `3a81333a6bdde28fef2f46010562796ddff3ed7308b0305c7dc8272cb7377668`,
-  68 файлов, 567 732 байта. Установлен штатными менеджерами модулей на dev-стенде и чистых PHP 8.1 в корне /
-  PHP 8.5 в подкаталоге. На этом ZIP: `test:lists` — dev 6 пройдено + 1 пропущено, чистые по 7;
-  `MU_SCREENS=list: task test:screens` — все 53/28/28 списка без потери/перекрытия действий, новых ошибок
-  и лишней прокрутки. `visual:pairs/compare` — шесть состояний, по 156 значений в допуске, 0 вне,
-  0 без эталона; пары просмотрены. Манифест, снимки и подробные отчёты сохранены приватно.
-- 67 установленных файлов dev совпали с ZIP; 12 923 файла ядра на каждом чистом экземпляре неизменны,
-  git CRM без изменений, PHP-FPM без новых строк, в журналах чистых экземпляров нет сообщений из ModernUI.
-  Все 50 синтетических записей этого этапа удалены; синтетический заказ облака также удалён.
-  Возвращён DEV (`crm:link -- --force`, read-only подключения, регистрация 0.10.0), пять избранных пунктов
-  подтверждены после reload. Документация, частный журнал и локальный порядок запуска обновлены;
-  `git diff --check` и `task privacy` пройдены. Этап 13 не запускался.
-
-### 2026-11-07 — Слои меню, пагинация и прокрутка списков (исправление этапа 12)
-
-- По снимкам пользователя воспроизведены три ошибки: пагинация поверх профиля, несогласованные размеры
-  поля/кнопки перехода и две горизонтальные полосы прокрутки. Все три проверки падали на прежнем CSS.
-  Панель списка и её фон перенесены ниже глобальных меню; переход оформлен общими токенами компонентов;
-  скрыты только дублирующие полосы perfectScrollbar. События плагина и floatThead сохранены.
-- Дополнительно исправлено перекрытие кнопок на 768–1100 px: первая строка больше не центрируется по
-  высоте обеих строк панели. В тестах проверяются границы кнопок, вся площадь профиля, переход по номеру,
-  прокрутка колесом до последней колонки и совпадение смещения закреплённой шапки с таблицей.
-- Chrome/Playwriter: облачный профиль и dev до/после; снимки пагинации, прокрутки и панели 1024 px.
-  Проверка функций — против той же CRM без темы. Личный Chrome возвращён к обычной ширине.
-- **ZIP 0.10.1**: `72e2c55591e722c6ffcf11fbcc118e429963ec1fa99d31f0b7aacda270f2e6b7`,
-  68 файлов, 568 214 байт; штатный импорт на dev и оба чистых экземпляра. PACKAGE dev: списки и два
-  сценария шапки — 10 пройдено, 1 пропущено (restricted проверен на чистых); чистые — по 9 пройдено.
-  RU/EN/DE, 1440/1024/768/412/720 CSS px и профиль 1920 px; `task lint`, повторный frontend lint,
-  пакет 705 проверок. Полные наборы предыдущей записи повторно не запускались.
-- Все 67 установленных файлов dev совпали с ZIP; на чистых по 12 923 файла ядра неизменны.
-  При отключении DEV возникла известная кратковременная ошибка доступности обработчика ссылки;
-  повтор штатного импорта успешен, после установки новых строк PHP-FPM нет. Возвращён DEV,
-  личные настройки и избранное сохранены. Журнал и документация обновлены; следующий этап не запускался.
-
-### 2026-11-07 — Облачная карточка записи (этап 13, промежуточная запись)
-
-- В Chrome через Playwriter повторно осмотрены Summary, Details, Updates и Documents облачной
-  карточки; сохранены приватные снимки и замеры окна, шапки, вкладок, навигации секций и полей.
-- Добавлено представление ModernUI, вызывающее штатные проверку доступа, обработчик Detail и
-  шаблоны текущего модуля. Vue управляет только своими кнопками, overflow вкладок, поиском и
-  навигацией секций. Штатные поля, действия, вкладки и сохранения остаются в исходном DOM.
-- Первые проверки DEV подтвердили открытие/закрытие, Back/Forward, сохранение списка и прямую
-  ссылку. Исправлено накопление обработчиков штатной загрузки файлов при повторных открытиях.
-  Продолжаются проверки редактирования, связанных данных, расширений, ширин и прав. PACKAGE и
-  итоговое сравнение V05–V06 ещё не выполнены; этап не объявляется завершённым.
-
-### 2026-11-07 — Облачная карточка записи (этап 13, завершён)
-
-- **Результат:** Summary, Details, история и связи открываются в большом окне поверх исходного
-  списка. `Record.php` вызывает штатные проверку доступа и Detail текущего модуля; `Record.tpl`
-  включает его оригинальные шаблоны. Поля, действия, JS/CSS и сохранения принадлежат CRM.
-  Собственные Vue-контейнеры управляют кнопками оболочки, overflow вкладок и навигацией/поиском
-  уже разрешённых полей. Нет iframe, копии ядра или второго API записей.
-- **Жизненный цикл:** восстановление метаданных и контроллера Detail, исключение конфликта hidden
-  IDs фонового списка с related-list, очистка подписок/таймеров загрузки документов. Закрытие,
-  Back/Forward и reload сохраняют URL/фильтр/страницу/прокрутку; после сохранения список обновляется.
-  Строки связанных записей открывают исходный Detail/Edit в новой вкладке, сохраняя родителя
-  (единственный overlay ядра). Ошибка запроса или JS оставляет доступной прямую штатную карточку.
-- **Вид:** шапка 69 px, вкладки 52 px, Summary 2:1, Details с секциями 272 px и поиском/значениями
-  40 px; реальные история, комментарии и документы. Исходные действия расширений доступны;
-  PDF Maker инициализируется при открытии окна и сохраняет две кнопки, шаблоны и язык.
-  Особенности прямого Detail и отличия возможностей Open Source перечислены в `design.md` §13.9.
-- **V:** в Chrome через Playwriter повторён облачный цикл и сняты пять состояний. На dev и обоих
-  чистых PACKAGE-экземплярах по пять просмотренных пар и 58 замеров в допуске, 0 вне/без эталона.
-  Прямой Detail проверен парой вручную; его дополнительные действия модуля/строка тегов не включены
-  в автоматическую геометрию. Материалы, «до» этапа 09 и манифест хэшей — приватно.
-- **F:** финальный ZIP, `layout` + `cloud-records`: dev — 14 пройдено, 1 пропущен (restricted только
-  на чистом стенде); чистые PHP 8.1 в корне и PHP 8.5 в подкаталоге — по 15 пройдено. Проверены
-  Accounts, inventory, Documents и custom modules; inline/комментарий с реальным сохранением;
-  создание/выбор/удаление связи, пагинация/сортировка/поиск, исходные действия и поля, 403/500,
-  задержка, недоступный JS, удалённая/чужая запись; RU/EN/DE, 1440/1024/768/412 и 200 %.
-- **Дополнительно на финальном PACKAGE dev:** 5 проверок native карточек/сохранения/PDF и 3 проверки
-  создания/правки/quick create/динамических полей обязательного расширения, включая вход.
-  PDF одной записи (off/on/overlay) и двух выбранных заказов: запросы, шаблоны, язык, ID и текст
-  скачанных файлов совпадают с v7; действия доступны на 412 px. Внешнее подписание не выполнялось.
-- **Артефакт:** `ModernUI-0.11.0.zip`, 70 файлов, 578089 байт, SHA-256
-  `2d83c89f650a789baa30e9586d3310b61708cd79144255fc7cbf0364eb53bc34`.
-  Один ZIP импортирован штатным менеджером всех трёх CRM; по 69 установленных файлов совпадают.
-  12 923 файла ядра каждого чистого экземпляра неизменны; отслеживаемые файлы dev CRM не менялись.
-- **Проверки:** `task package` (PHP 8.5/8.4/8.1, vue-tsc, ESLint без предупреждений, ES5, build),
-  `task test` (PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 66, пакет 725), завершающий frontend
-  lint. Во время разработки три ошибочных related-list запроса дали ошибки ядра; конфликт исправлен.
-  При снятии подключений перед импортом — один известный временный сбой LinkHandler, штатный повтор
-  успешен. После финального импорта и прогонов новых строк PHP-FPM нет; в чистых логах сообщений
-  из файлов ModernUI нет, предупреждения самого ядра учитываются отдельно.
-- **Завершение:** собственные синтетические записи удалены, настройки и избранное восстановлены,
-  DEV возвращён штатным `crm:link -- --force`; `task privacy` и `git diff --check` пройдены.
-  Обновлены карта адаптеров, архитектура, дизайн, матрицы V/F, инструкции и частный журнал.
-  Полная форма сохраняет механизм 09; этап 14 не запускался. Коммит и push не выполнялись.
-
-### 2026-11-08 — Облачные формы и товарные позиции (этап 14, завершён)
-
-- **Результат:** Create/Edit/duplicate открываются поверх исходного списка; большая форма содержит
-  контекстные секции, поиск, карточки блоков, две колонки и закреплённое сохранение. Quick Create
-  имеет собственную компактную композицию. Прямая ссылка Edit сохраняет штатные действия модуля.
-  Новые `Form.php`/`Form.tpl` вызывают настоящие Edit, авторизацию, шаблоны и зависимости модуля;
-  `forms/presentation.ts` и Vue управляют только собственными элементами представления.
-- **Контракт:** исходные ID/name, CSRF, поля, зависимости, disabled/required и native validator
-  сохранены. Поиск не раскрывает условно скрытые поля и снимается перед валидацией. Ошибки показаны
-  рядом с полем и переводят к нужной секции; popup, Select2, календарь, rich text и файлы доступны.
-  Save использует исходный FormData и обработчик CRM, ожидает фактический редирект; специальный
-  сценарий модуля сохраняется. Pending блокирует повторное сохранение и закрытие; HTTP 500 оставляет
-  значения для повтора. Отмена и Back подтверждают потерю изменений; фокус возвращается в контекст.
-- **Inventory:** настоящая таблица и расчёты CRM, горизонтальная прокрутка внутри формы, доступные
-  налоги/скидки и итоги. Синтетический каталог получает налоги через native формы. Проверены товары
-  и услуги, добавление/удаление/перестановка, количество/цена, две строки с налогами 5/12 % и разными
-  скидками, валюта, доставка и корректировка. Запросы, сохранённые строки и итоги OFF/ON совпадают;
-  серверный пересчёт при повторном открытии сравнивается с v7, а не с несохранённым итогом браузера.
-- **V:** Chrome/Playwriter — Create/Edit/Quick Create, reference picker, ошибки, отмена и inventory
-  с popup. Шесть пар `dev/visual/forms.json` на каждом PACKAGE-экземпляре: 148 значений в допуске,
-  0 вне и 0 без эталона, изображения просмотрены. По изображениям исправлены слой подтверждения,
-  порядок кнопок и скругления. Одинаковый шаг выбора секции выявил прокрутку внешнего контейнера:
-  `scrollIntoView` заменён прокруткой только области полей, заголовок и подвал остаются на месте;
-  проверка падала до исправления. Внешняя оболочка использует `overflow: clip`, чтобы пустой
-  штатный modal placeholder не добавлял прокрутку при фокусе/навигации. В конце области полей
-  выделяется последняя секция с заголовком; безымянный блок итогов не сбрасывает выделение
-  (регрессия воспроизведена на высоте 1000 px и проверена после исправления). Дополнительно
-  проверены direct Edit, 1920 px и узкий inventory. Отличия набора полей, native qtip, дополнительных
-  действий/столбцов и высоты Quick Create описаны в `design.md` §13.10; пиксельное равенство не заявляется.
-- **F / границы прогонов:** первый PACKAGE dev — 36 пройдено, 5 clean-only пропущено (`records`,
-  `layout`, `cloud-forms`). После усиления налоговых данных повторная регрессия dev — 13 пройдено,
-  включая Save full/overlay, PDFMaker одной записи и batch, виджеты и узкие экраны. На чистых
-  первоначально пройдены карточки, четыре inventory-модуля и layout; исправлены ошибки подготовки
-  тестов: нормализация общего каталога и поиск текста отказа в скрытом словаре переводов native HTML.
-- **На окончательном ZIP:** `test:cloud-forms` — dev 8 пройдено / 1 clean-only пропущен, чистые PHP 8.1
-  в корне и PHP 8.5 в подкаталоге — по 9 пройдено. Native регрессия перед финальной правкой
-  прокрутки на чистых — по 13 пройдено / 2
-  пропущено (PDFMaker отсутствует): Save, overlay, виджеты, валидация, повтор, inline, cancel, права,
-  файлы/комментарии, RU/EN/DE и узкие экраны. Повтор сохранения и очистки комментариев на PHP 8.5 —
-  3 пройдено. Native/PDF-прогоны предшествуют последним правкам прокрутки секций и скругления подтверждения;
-  запросы и обработчики сохранения после них не менялись. Полный общий E2E повторно не запускался.
-- **Артефакт:** `ModernUI-0.12.0.zip`, 72 файла, 584958 байта, SHA-256
-  `af177f95cda130d183329e1ab8686bf95213562f3f80c399f7383bd35765cd95`.
-  Один ZIP штатно импортирован во все три CRM; 71 установленный файл совпадает с архивом.
-  На каждом чистом экземпляре 12 923 файла ядра неизменны; отслеживаемые файлы dev CRM не менялись.
-- **Статика:** `task package` — PHP 66 файлов × 8.5/8.4/8.1, vue-tsc, ESLint без предупреждений,
-  ES5 и production build. `task test` — PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 66, пакет 745;
-  он предшествует завершающим правкам представления. Финальные frontend lint и `test:package` — чистые.
-  Найденный сбой предварительной проверки самого dev-модуля воспроизведён без темы и с темой одинаково;
-  ядро не менялось. В итоговых runtime-прогонах сообщений PHP из файлов ModernUI нет; предупреждения ядра
-  учитываются отдельно. При одном переходе DEV → PACKAGE были два временных отказа загрузки
-  LinkHandler из OPcache; предусмотренный повтор импорта прошёл. Последующие прогоны чистые.
-- **Завершение:** собственные записи и комментарии удалены, настройки/избранное восстановлены,
-  возвращён DEV через `crm:link -- --force`. Приватный манифест содержит снимки, замеры и хэши.
-  Обновлены спецификации, матрицы V/F, инструкции и журналы; `task privacy` и `git diff --check` чистые.
-  Этап 15 не запускался. Коммит и push не выполнялись.
-
-### 2026-11-08 — публикация этапа 14
-
-- По отдельной просьбе пользователя подготовлена публикация этапа 14 в `main`: формы,
-  inventory, RU/EN/DE, проверки и документация. Состав изменений проверен; перед фиксацией
-  повторно пройдены `task privacy` и `git diff --check`.
-- Код после приёмки не менялся; действуют результаты и границы проверок из записи выше.
-  Runtime-проверки повторно не запускались. Этап 15 не запускался.
-
-### 2026-11-08 — Системные настройки CRM (этап 15, завершён)
-
-- **Результат:** семейство страниц с боковой навигацией настроек v7 получает каркас настроек облака (layout v8):
-  строка 53 px «← Назад в CRM» (остров `settings-back`, последняя страница CRM вкладки или главная) и полоса пути
-  47 px `#f5f5f5` — штатный заголовок модуля настроек с путём и действиями страницы; избранного и кнопки мега-меню
-  нет, значки CRM/расширений, системное меню, логотип и пользователь остаются. Главная — облачный каталог: плитки
-  штатной сводки, поиск 300×32, группы в четыре колонки. Каталог — CSS-компоновка штатного меню настроек (права и
-  расширения установки, переводы и адреса CRM, штатный поиск instaFilta, пины ярлыков); ярлыки v7 — после каталога.
-  Внутренние страницы: закреплённая навигация 180 px `#263238`, Open Sans, таблицы/вкладки/кнопки/поля/диалоги v8,
-  дерево ролей, карточки полей редактора, таблица значений списка; акцент — токены `settings-primary/settings-link`.
-  Собственная страница ModernUI — только каркас (её редактор — этап 16). `architecture.md` §7.12, `design.md` §13.11.
-- **Восстановление:** без скриптов, после сбоя shell, в стандартном виде и при печати — настройки v7 (затвор шапки);
-  проверено блокировкой chunk shell, контекстом без JavaScript и `modernui=off`.
-- **V:** облако повторно осмотрено в Chrome через Playwriter (главная, поиск с совпадениями и без, Users, Roles,
-  Profiles, Layouts & Fields, Picklists с диалогом, Workflows, Module Manager); снимки фоновой вкладки — CDP с
-  эмуляцией фокуса. `dev/visual/settings.json` — 11 состояний; на PACKAGE dev и двух чистых экземплярах по 266
-  значений в допуске, 0 вне и 0 без эталона; пары просмотрены, по ним исправлены строка заголовка группы, отступ
-  пустого результата, корневая роль, вкладки, подписи/ширина таблицы списка, карточки полей, флажки модулей.
-- **F:** `test:cloud-settings` — каталог = меню и сводка v7, те же совпадения поиска, собственный пустой результат
-  RU/EN/DE, Tab из поиска к первой настройке, «Назад в CRM»/навигация/путь, семь страниц с теми же действиями,
-  drag/drop и переключателями, диалоги без сохранения, 1024/768/412/200 %, восстановление; на чистом стенде —
-  ограниченный пользователь и реальные изменения MU15 (роль → пользователь роли → поле → значение списка →
-  обработчик без задач: создание, изменение, проверка эффекта в формах и списках, штатное удаление; пользователь —
-  навсегда с переносом записей, роль — с переносом на CEO; ничего не отправлялось). `test:screens` всех пунктов меню
-  настроек с темой и без: dev 66 экранов без пропавших/перекрытых действий, ошибок и прокрутки.
-- **Попутно:** аудит экранов не считает действиями исходные `select` Select2 (clip) и страницу позади открытого
-  диалога (симметрично для v7 и темы); прямые формы настроек под полосой и справа от навигации; навигация секций форм
-  с заголовками блоков `h4`; цвет неактивной вкладки карточки при наведении (наследие этапа 13, основа зелёная);
-  шаблон проекта `settings` больше не захватывает `cloud-settings.spec.ts`.
-- **Унаследованное:** `navigation` «filter → sort» падает одинаково с кодом этапа 14: на dev-стенде (временный откат
-  изменений этапа) и на чистом `c81` (временная установка ZIP 0.12.0, затем возврат 0.13.0); поведение расширения
-  раскраски строк при переключении фильтров с темой и без одинаково. Разбор — этап 20.
-- **Артефакт:** `ModernUI-0.13.0.zip`, 76 файлов, 658562 байта, SHA-256
-  `b888463f1da94bf2cbf8893ad8de69bbfc5bd0318e8351fe26adb664536d98c6`; штатный импорт на dev и два чистых
-  экземпляра; 75 установленных файлов dev = ZIP; ядро чистых экземпляров неизменно (новые только подписи значений
-  списка в `languages/*/custom/` — их пишет штатный редактор списков). Open Sans 5.3.0 (OFL-1.1) — `dependencies.md`.
-- **Проверки:** `task package`, `task test` (PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 72, пакет 786);
-  dev PACKAGE: `cloud-settings` 8 + 7 только для чистого, регрессия 62 пройдено / 2 только для чистого / 1 унаследованный.
-  Чистые PHP 8.1 в корне и PHP 8.5 в подкаталоге: полный e2e по 140 пройдено / 2 пропущено / 2 сбоя — унаследованный
-  `navigation` «filter → sort» (так же с ZIP этапа 14 на `c81`) и зависящий от оставленного им фильтра `records`
-  (отдельно проходит); `cloud-settings` 14/14 с реальными изменениями; аудит 51 пункта меню настроек; 75 файлов = ZIP,
-  ядро неизменно.
-- **Завершение:** записи сценариев удалены, личные настройки и избранное сохранены, фильтр Chrome возвращён,
-  свои вкладки закрыты, DEV возвращён `crm:link -- --force`, Git CRM неизменен; `task privacy`, `git diff --check`.
-  Коммит и push не выполнялись. Этап 16 не запускался.
-
-### 2026-11-08 — публикация этапа 15
-
-- По отдельной просьбе пользователя подготовлена публикация этапа 15 в `main`: системные настройки CRM
-  в компоновке настроек облака, токены и шрифт семейства, сценарии и визуальный контракт V09, документация.
-  Перед фиксацией повторно пройдены `task privacy` и `git diff --check`.
-- Код после приёмки не менялся; действуют результаты и границы проверок из записи выше.
-  Runtime-проверки повторно не запускались. Этап 16 не запускался.
-
-### 2026-11-09 — Настройки ModernUI и личные предпочтения (этап 16, завершён)
-
-- **Результат:** страница «Настройки → ModernUI» — одна страница в каркасе настроек этапа 15: серверный заголовок с сохранённым
-  состоянием темы, ссылкой «Мои предпочтения» и личным языком; разделы Включение · Оформление · Меню · Пользователи и роли ·
-  Совместимость · Перенос настроек и отдельно «Обслуживание» (серверный блок состояния, немедленных переключателей, восстановления и
-  проверки браузера — тот же, что без JavaScript); полоса «Настройки для» (все пользователи / профиль роли с поиском / «только для меня»)
-  до любого изменения; карточки и строки полей окна правки облака с происхождением каждого значения; закреплённый подвал; компактный
-  закреплённый предпросмотр рядом с формой. Редактор меню — композиция «Personalize» облака (группы слева, плитки, поиск модуля,
-  добавление из каталога, перенос перетаскиванием на группу и меню плитки, клавиатура, пустые и неизвестные модули, предпросмотр в
-  отдельном окне). Личные предпочтения — та же система: «только для вас», «как задал администратор / ваше значение», избранное-плитки,
-  полный заголовок без пустой полосы v7. `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13.
-- **Черновик и восстановление:** смена области с черновиком — диалог «Остаться / Не сохранять / Сохранить и перейти»; вкладка хранит
-  несохранённый черновик в `sessionStorage` и предлагает его после перезагрузки; конфликт ревизии переносит изменения на актуальную
-  версию («Применить мои изменения к актуальной версии») кроме прежних «Загрузить актуальные» и «Перезаписать»; подтверждения — диалоги
-  темы. Права, приоритет областей, действия сервера и схема (1) не менялись; миграции нет.
-- **Шрифты:** рамка страницы ModernUI теперь в Open Sans, как остальные страницы настроек (этап 15 исключал её целиком); содержимое —
-  рабочее семейство компонентов этапа 10 по токену шрифта темы. Контрольные пары V09 после изменения — 266 в допуске.
-- **V:** Chrome/Playwriter: Configuration Editor, Customer Portal, My Preferences, окно записи и правки, подтверждение, панель списка,
-  «Personalize» и «Add modules» облака (ничего не сохранено). Облачной страницы модуля нет — компонентные пары той же роли
-  `dev/visual/modernui.json` (8 состояний): на PACKAGE dev и двух чистых экземплярах по 118 значений в допуске, 0 вне, 0 без эталона.
-  По первой итерации исправлены подложка полосы области, плитка избранного, подпись «Избранное», «Добавить модули», панель выбора
-  модулей, высота кнопок подвала; по снимкам 1024/768/412/200 % — подвал в одну строку, «Сбросить» в полосе области, предпросмотр после
-  формы, вкладки одной прокручиваемой строкой. Заявления «pixel-perfect страница облака» нет.
-- **F:** новый `test:settings-page` (13 сценариев: композиция, наследование, предпросмотр/отмена/сброс, смена области, конфликт с переносом,
-  перезагрузка, редактор меню и настоящее мега-меню, предпочтения, U на чистом стенде, RU/EN/DE × 5 ширин × 7 разделов, клавиатура, без JS);
-  прежние `settings`, `modernui`, `foundation`, `cloud-settings`, `clean` (U, G, A2, неизвестный модуль) адаптированы к «Обслуживанию» и
-  диалогам темы. Dev PACKAGE: 55 пройдено, 8 только для чистого стенда; аудит 66 пунктов меню настроек — без отличий. Чистые PHP 8.1 в корне
-  и PHP 8.5 в подкаталоге (`clean`, `modernui`, `settings`, `foundation`, `cloud-settings`, `settings-page`): по 84 пройдено. Итоговый ZIP
-  отличается от проверенного полным набором только текстом метки состояния пилота: на нём повторены `settings-page` + `settings` +
-  `modernui` (dev 39 + 1 только для чистого, чистые по 40), пары V10 и сверка файлов. Все сценарии вернули настройки (общие, профили
-  ролей, личные с избранным).
-- **Артефакт:** `ModernUI-0.14.0.zip`, 76 файлов, 678620 байт, SHA-256
-  `96c68876000beda479a61d07b050c91381abf97a44341996741b96d10534d00d`; штатный импорт на dev и два чистых экземпляра; 75 установленных файлов =
-  ZIP на каждом; ядро чистых неизменно (вне ModernUI — только подписи значений списка от штатного редактора списков в `cloud-settings`).
-- **Проверки:** `task package`, `task test` (PHP 49 × 3, миграции 26 × 2, перенос 45, vitest 76, пакет 786), `task privacy`, `git diff --check`.
-  На dev при переходе DEV → PACKAGE — известный временный отказ LinkHandler из OPcache (две записи), повтор импорта прошёл.
-- **Завершение:** DEV возвращён `crm:link -- --force`, Git CRM неизменен, свои вкладки Chrome закрыты. Коммит и push не выполнялись.
-  Этап 17 не запускался.
-
-### 2026-11-09 — публикация этапа 16
-
-- По отдельной просьбе пользователя подготовлена публикация этапа 16 в `main`: страница ModernUI в каркасе настроек, личные
-  предпочтения, редактор меню, черновик/конфликт/восстановление, RU/EN/DE, сценарий `settings-page`, компонентные пары V10, документация.
-  Перед фиксацией повторно пройдены `task privacy` и `git diff --check`.
-- Код после приёмки не менялся; действуют результаты и границы проверок из записи выше.
-  Runtime-проверки повторно не запускались. Этап 17 не запускался.
-
-### 2026-11-10 — страницы входа, восстановления и общая надпись
-
-- По прямому запросу пользователя добавлены страницы входа, восстановления и задания нового пароля по ссылке
-  в оформлении облачного Vtiger. Оригинальный SVG-фон и локальные шрифты; RU/EN/DE, клавиатура, без JavaScript,
-  мобильная компоновка. Сохранены штатные обработчики, имя пользователя, почта и проверка нового пароля.
-- Логотип: загрузка темы → организация → стандартный Vtiger при отсутствии файла. Используется существующая
-  загрузка с перекодированием до 600×200. Общие `branding.noticeEnabled` и `branding.notice` управляют надписью
-  под логотипом шапки и на всех трёх публичных формах; текст по языкам, без HTML, по умолчанию выключен.
-  Новые ключи добавлены в схему 1 без миграции; личные и ролевые значения запрещены.
-- По отдельному разрешению пользователя добавлена кнопка «Применить страницы входа» в «Обслуживании».
-  Она атомарно заменяет только два шаблона Users, предварительно сохраняя оригиналы; исходная разметка
-  остаётся fallback. Соседняя кнопка восстанавливает оригиналы побайтно. Конфликт файлов/копии останавливает
-  перезапись; неполную установку можно завершить/вернуть. Установка ZIP автоматически шаблоны не меняет.
-  При отключении модуля или безопасном режиме возвращается исходное оформление, удаление модуля сначала
-  восстанавливает файлы. `AGENTS.md` и [описание механизма](auth-pages.md) фиксируют узкое исключение.
-- **V:** облачные страницы просмотрены через Chrome/Playwriter, без отправки форм. Сверены поля и кнопки
-  300×38, восстановление шириной 510, положение полей, Poppins 16, заголовок 24/500, синий и зелёный акценты.
-  Проверены снимки RU/EN/DE, ширины 1440/1024/768/412/360 и уменьшенный viewport для 200 %, логотип и надпись
-  в шапке при 1024. Фон нарисован заново; второй обязательный ввод восстановления — почта штатной 8.4.
-- **F:** PACKAGE `modernui` + `settings` + `settings-page` + `auth-pages`: dev 46 пройдено / 2 только для
-  чистого стенда; чистые PHP 8.1 в корне сайта и PHP 8.5 в подкаталоге — по 48. Настоящий новый вход,
-  неверный пароль, восстановление без JS, выбор/смена логотипа, условная надпись, языки, безопасный режим,
-  применение/возврат, CSRF и права. На чистых: письмо в изолированную ловушку, ссылка, подтверждение,
-  сброс на прежний пароль синтетического пользователя и новый вход; отключение/включение модуля.
-  Общие и личные настройки, включая избранное, восстановлены; шаблоны чистых стендов исходные.
-- Проверка журнала выявила предупреждения Smarty о незарегистрированных `class_exists` и статическом
-  вызове в обёртке. Исправлено на зарегистрированный Vtiger `method_exists` и штатный синтаксис Smarty
-  с переменной класса (имя фиксировано установщиком). На окончательном ZIP повторены `auth-pages`:
-  dev 8 + 1 только для чистого, чистые по 9; новых предупреждений компилятора от темы нет. Штатный
-  `FPLogin.tpl` чистой 8.4 предупреждает об отсутствующем `ERROR`; на PHP 8.5 есть также прежние сообщения
-  ядра (ShortURL, GuardedArray, настройки). Код этих обработчиков не менялся; сценарий сброса успешен.
-- **Артефакт:** `ModernUI-0.14.1.zip`, 84 файла, 693603 байта, SHA-256
-  `1c25ebf50a6e4b183e8fcddaeb88fd4b1e7e72cf37119f4073e0eb4d7914d015`. Штатный импорт на все три экземпляра;
-  по 83 установленных файла совпали с ZIP. `task package`, `task test` (PHP 53 × 3, миграции 26 × 2,
-  перенос 45, vitest 76, пакет 866), финальные `test:php`/`test:package`, `task privacy`, `git diff --check`.
-- DEV возвращён через `crm:link -- --force`. На dev кнопкой применены новые страницы и включена
-  перенесённая надпись; остальные настройки сохранены. Вне ModernUI изменены ровно два разрешённых
-  шаблона, резервная копия сохранена. Полный набор остальных экранов не перезапускался; этап 17 не начат.
-  Коммита и push нет.
-
-### 2026-11-10 — публикация страниц авторизации
-
-- По отдельной просьбе пользователя подготовлена публикация версии 0.14.1 в `main`: страницы входа,
-  восстановления и смены пароля, логотип организации/темы, управляемая общая надпись, кнопки
-  применения и возврата шаблонов, RU/EN/DE, проверки и документация.
-- Код после приёмки не менялся; результаты PACKAGE и runtime-проверок приведены в записи выше.
-  Перед фиксацией повторно пройдены `task privacy` и `git diff --check`. Этап 17 не запускался.
-
-### 2026-11-11 — Остальные экраны и расширения (этап 17, завершён)
-
-- **Результат:** семейства, которые после списков, карточек и форм ещё возвращали каркас v7, получили облачную компоновку над
-  исходными узлами и обработчиками (`skin/_cloud-special.scss`, `adapters/v7/special.ts`; `design.md` §13.13, `architecture.md` §7.14):
-  календарь (панель «Мои календари» 238 px с флажками цвета календаря, полоса календаря облака, светлая сетка; виды — переключатель вида;
-  общий календарь — те же строки пользователей и групп), главная (вкладки и «Ещё»/«Добавить виджет» в полосе инструментов, виджеты —
-  карточки радиус 12), отчёты (список в контракте этапа 12 с панелью папок; результат — строка 64 px, карточки условий и данных; мастера
-  отчёта и диаграммы — окно с шагами-шевронами и подвалом), окна `fc-overlay-modal` (импорт, экспорт, массовое изменение, слияние) —
-  диалог облака, корзина и шаблоны писем — облачный список, поиск дубликатов — без постоянной колонки, менеджер почты — карточка.
-  Цвета событий, календарей, пользователей, приоритетов, строк отчётов и списков, внутренности FullCalendar, gridster, jqPlot, CKEditor
-  не меняются.
-- **Попутно исправлено:** название модуля в шапке пропадало при выборе строк облачного списка (этап 12) и обрезалось v7 до 160 px;
-  на 768–1100 px контекстная навигация календаря перекрывала «Добавить событие» (этап 11) — виды уходят во вторую строку полосы; на
-  прямых формах подвал страницы закрывался окном формы (этап 14); хлебные крошки отчётов и корзины в шапке. Узкие экраны особых
-  семейств: панель календаря над сеткой (< 992 px), вкладки панели — строка под заголовком (< 768 px), перенос шапки отчёта и шагов.
-- **V:** облачные Calendar, Reports (список, результат, условия, Add Report), New Import, Dashboard, Recycle Bin, Email Templates, Inbox,
-  Actions, Events, Find Duplicates и окно Add Event осмотрены и сняты в Chrome/Playwriter (ничего не сохранялось). Набор
-  `dev/visual/special.json` (12 состояний): на PACKAGE dev и двух чистых экземплярах по 181 значению в допуске, 0 вне, 0 без эталона;
-  пары просмотрены (по ним исправлены рамка шага мастера, подвал мастера, высота окна импорта, порядок кнопок подвала окон).
-  Контрольные наборы `lists` 156, `records-states` 58, `forms` 148, `settings` 266, `modernui` 118 — без изменений на всех трёх.
-  Отличия, которые остаются, с причинами — §13.13 (полоса страницы над календарём, кнопки видов, подписи действий отчёта, мастер-страница).
-- **F:** новый `test:special-screens` (календарь, главная, отчёты, мастер, импорт, корзина, дубликаты, шаблоны, почта против v7; 1024/768/412,
-  200 %, RU/EN/DE, без JavaScript; на чистом стенде — неизвестный модуль Gadgets и добавленный виджет панели); прежние `special`, `lists`,
-  `navigation`, `records` (dev, с частной матрицей), аудит экранов `core:`/`list:`/`overlay:` (dev — с экранами расширений). Устаревшие
-  ожидания сценариев (страницы входа 0.14.1, запись поверх найденного списка, гонка обработчика выбора организации) приведены к
-  действующим контрактам; аудит экранов раскрывает свёрнутый поиск шапки и читает мега-меню до открытия окна. Унаследованный сбой
-  `navigation` «filter → sort» (с этапа 15) не трогался.
-- **Артефакт:** `ModernUI-0.15.0.zip`, 84 файла, 705168 байт, SHA-256
-  `37219a7d2964cdf9030a1b17ff8824066dbf71f5e0ef32d927587420b9ea9da9`; штатный импорт на dev и два чистых экземпляра, по 83 установленных
-  файла = ZIP; хэши кода чистых экземпляров (13 167 / 13 168 файлов) вне файлов ModernUI не изменились. Схема настроек не менялась (1), новых серверных действий и миграций нет; новый ключ
-  перевода `lists.panel` (RU/EN/DE).
-- **Проверки:** `task package`, `task test` (PHP 53 × 3, миграции 26 × 2, перенос 45, vitest 76, пакет 866), `task privacy`, `git diff --check`.
-  Итоги по экземплярам — `verification.md` «Этап 17».
-- **Завершение:** DEV возвращён `crm:link -- --force`, Git CRM без изменений от темы (два разрешённых шаблона входа — как до этапа),
-  свои вкладки Chrome закрыты. Коммит и push не выполнялись. Этап 18 не запускался.
-
-### 2026-11-11 — публикация этапа 17
-
-- По отдельной просьбе пользователя подготовлена публикация этапа 17 в `main`: облачная компоновка календаря, главной, отчётов,
-  мастеров, окон импорта/экспорта, корзины, шаблонов писем, поиска дубликатов и менеджера почты; исправления шапки, списков и прямых
-  форм; сценарий `special-screens`, пары V11, обновлённые сценарии и документация. Перед фиксацией повторно пройдены `task privacy` и
-  `git diff --check`.
-- Код после приёмки не менялся; действуют результаты и границы проверок из записи выше. Этап 18 не запускался.
-
-
-### 2026-11-12 — Полная визуальная приёмка (этап 18, завершён)
-
-- Версия 0.16.0. Отчёт `docs/visual-acceptance.md` связывает все V01–V12 с закреплёнными источниками
-  09 и 12–18, результатами и конкретными ограничениями. Исходный manifest и 65 файлов эталона
-  проверены повторно, хэши неизменны. Текущее облако 9.26.10.2 осмотрено в Chrome/Playwriter,
-  включая RU/DE; исходный язык профиля восстановлен. Снимки облака/dev остаются приватными.
-- Исправлены D31–D35: пустой результат меню занимает всю рабочую область; пустой поиск настроек
-  центрируется в явной колонке; на телефонной ширине название модуля не перекрывается фильтром;
-  строка названия карточки вмещает line-height 30 px без дробной базовой линии; панель дубликатов
-  помещается в viewport, Create List не перекрывается Close. Сохранены native-узлы,
-  действия и серверная логика. Новых исключений из визуального контракта нет.
-- Итоговый `ModernUI-0.16.0.zip`: 84 файла / 705516 байт, SHA-256
-  `16f76421e0576d9b10a54d64c17389c75523947cbeb7737e0e8d5284447f340c`. Один ZIP импортирован штатным
-  менеджером на PACKAGE dev и оба чистых экземпляра; по 83 установленных файла равны ZIP. На каждом
-  58 пар и 1137 сравнений в допуске, без отсутствующих источников. Пары/overlay/diff не масштабируются;
-  разные модели данных проверяются структурно, без ложного общего pixel-score. Полные наборы
-  выполнены после D34, после D35 повторены затронутые V11 и расширенный контроль 50 областей;
-  ZIP отличается только skin CSS и его записью в manifest.
-- Принято 50 синтетических baseline из новой чистой CRM после просмотра. Две PHP-платформы и повтор —
-  по 50 PASS. Максимальный шум 0.082816 %, порог 0.1 % при RGB > 16; нет масок и автопринятия.
-  Смена браузера, пропуск/сдвиг области и контрольная порча снимка блокируются. Восстановление общих,
-  личных настроек и избранного проверяется; аварийный backup требует явного восстановления.
-- Добавлен `.github/workflows/visual.yml`: сборка ZIP, штатный installer/seed, импорт, сравнение на
-  PHP 8.1/8.5, синтетические артефакты ошибок; Actions закреплены SHA. Процесс воспроизведён локально
-  на отдельных пустых томах; свежие зависимости и тот же SOURCE_DATE_EPOCH дают идентичный ZIP.
-  Hosted run не запускался: commit/push не запрошены.
-- F после соответствующих исправлений: dev `navigation` — 6 PASS; чистые `cloud-settings` — 15 PASS,
-  `settings-page` — 13 PASS, `foundation` — 10 PASS; дополнительные `navigation`/`cloud-settings` —
-  6 PASS. `lists` после D33: dev 8 PASS + один clean-only, чистые по 9 PASS. `cloud-records` после D34
-  на чистых — по 4 PASS с auth; на итоговом ZIP dev Summary/Details, языки/ширины/zoom и обязательная
-  матрица карточек пройдены. Для повторяемости previous/next сохранены фильтр и стабильная native-сортировка,
-  проверка ссылок не исключалась. D35: dev и чистые `special-screens` — по 2 PASS с auth;
-  V11 — по 181 PASS на всех трёх. Адресный аудит 14 экранов, включающий все 8 замечаний прохода 111,
-  — 14 PASS. Расширенный диагностический проход 207 не выдаётся за полный F-pass; профильные проверки
-  отдельно подтверждают замену свёрнутых действий карточек. Подробные границы — `docs/verification.md`.
-- `task package`: PHP 8.5/8.4/8.1, vue-tsc, ESLint, ES5, build; `task test`: PHP 53×3, миграции 26×2,
-  перенос 45, vitest 76, пакет 866. После последней CSS-правки повторены lint/build и 866 проверок
-  пакета; визуальные инструменты — 8 контролей. Сообщений PHP из файлов ModernUI на чистых нет;
-  предупреждения ядра не выдаются за исправленные.
-- Завершение: DEV возвращён `crm:link -- --force`; read-only подключения, регистрация 0.16.0 и HTTP 200
-  проверены. Статус Git CRM совпадает с исходным, настройки и избранное восстановлены, pending backup нет,
-  собственные вкладки Chrome закрыты. `task privacy` и `git diff --check` пройдены.
-  Открытых P0/P1 в области этапа нет. Полный F/lifecycle остаётся этапу 20; этап 19 не запускался.
-  Коммит и push не выполнялись.
-
-
-### 2026-11-12 — публикация этапа 18
-
-- По отдельной просьбе пользователя подготовлены commit/push этапа 18 в `main`: исправления D31–D35,
-  принятые синтетические baseline, инструменты сравнения и workflow GitHub Actions. Перед фиксацией
-  повторены `task privacy` и проверка staged diff; частные материалы и ZIP остаются вне Git.
-- Код после приёмки не менялся; результаты и границы локальных проверок — в записи выше и
-  `visual-acceptance.md`. Первый hosted-прогон запускается публикацией workflow в `main`.
-  Этап 19 не запускался.
-
-### 2026-11-12 — воспроизводимость шрифтов в hosted CI этапа 18
-
-- Первый push запустил Actions: сборка, unit-проверки, штатная установка двух CRM, seed и импорт ZIP
-  прошли. Сняты все 50 областей первой платформы, но 15 сравнений превысили порог; геометрия совпала.
-  Отличия сосредоточены в кириллице, системных символах и native-контролах. Второй capture не запускался
-  после ошибки первого сравнения.
-- Локальный эталон использует системные Arial и Noto Sans, а workflow их не устанавливал.
-  Добавлены пакеты шрифтов и проверка семейств/хэшей файлов до съёмки; окружение записано в manifest.
-  PNG, CSS продукта и порог 0.1 % не менялись. Локальная проверка шрифтов и отказ при неверном хэше,
-  восемь контролей визуальных инструментов, vue-tsc и ESLint пройдены; hosted-подтверждение выполняется
-  после push.
-
-### 2026-11-12 — ожидание готовности установщика в CI этапа 18
-
-- Hosted-проверка четырёх системных шрифтов прошла; следующая попытка остановилась на переходе
-  установщика между шагами, до capture. На отдельном пустом стенде задержка native-скрипта на 3 с
-  воспроизвела причину: видимая кнопка имеет 0 обработчиков и клик не отправляет форму.
-- Сценарий установки теперь ждёт привязку native jQuery click перед работой с шагом; повтор с той же
-  задержкой проходит. Кнопки нажимаются штатно, формы не отправляются обходным способом; ядро и ZIP
-  не менялись. Проверка выполнялась в изолированной копии опубликованного кода с этой правкой.
-
-### 2026-11-12 — закрепление fallback символов в CI этапа 18
-
-- После исправления установщика hosted-прогон прошёл setup/build/install/seed/import и снял обе
-  платформы: 99 из 100 сравнений прошли. Оставшийся заголовок отличается на 100 пикселей: 20 у стрелки
-  возврата и 80 у стрелки открытия полной карточки; остальные пиксели и геометрия совпадают.
-- CDP подтвердил Noto Sans Math для правой стрелки в эталонном окружении. Отдельный пример DejaVu Sans
-  воспроизвёл hosted-символ точно; это выбор другого fallback, а не основание увеличивать допуск.
-  Для capture закреплён порядок Arial/Noto Sans → Noto Sans Math через отдельный Fontconfig;
-  проверяется пятый файл шрифта и выбор U+2197. Правило проверено и при исходном приоритете DejaVu Sans.
-  Системные настройки машины, CSS, принятые PNG и порог 0.1 % не менялись.
-- Окончательная конфигурация проверена на всех 50 областях: 50 PASS, максимум 80 пикселей только
-  у стрелки возврата (в исходном допуске). Правые стрелки совпадают. Проверки пяти шрифтов, отказ
-  при неправильном SHA, vue-tsc, ESLint и восемь контролей визуальных инструментов пройдены.
-
-### 2026-11-12 — контроль полного набора шрифтов браузера в CI этапа 18
-
-- Hosted-повтор с одним порядком fallback всё ещё выбрал DejaVu Sans для правой стрелки: две
-  области вышли за допуск, остальные 47 совпали побитно. Теперь процесс capture видит только семь
-  принятых системных начертаний; preflight проверяет каждый доступный файл по SHA. CDP проверяет
-  фактически отрисованные шрифты стрелок карточки и календаря. Изображения, CSS и допуск не менялись.
-- В минимальном браузерном примере до ограничения выбирается DejaVu Sans, после — Noto Sans Math;
-  добавление постороннего файла в inventory реально отклоняется. Полный локальный прогон выявил
-  ещё два нужных начертания: Courier New bold для FullCalendar и DejaVu Sans Mono для значений
-  цветов. После их закрепления затронутые календарь и настройки совпали побитно.
-- Итоговый полный повтор на двух PHP-платформах: 100/100 PASS, 99 PNG совпали побитно;
-  у оставшегося 32 пикселя контура кнопки отличаются максимум на 2 RGB (допуск 16).
-  Геометрия совпадает, настройки восстановлены. Проверки семи файлов шрифтов, отрицательный
-  контроль постороннего файла, vue-tsc, ESLint и восемь контролей визуальных инструментов пройдены.
-  Все 51 хэша принятых PNG/measurements сохранились; hosted-проверка повторяется после push.
-
-### 2026-11-12 — запрос Chromium без семейства в CI этапа 18
-
-- Hosted CDP обнаружил DejaVu Sans Mono у правой стрелки до сравнения PNG; проверки семи файлов,
-  build/install/seed/import прошли. По исходнику Chromium выяснено, что общий fallback строится
-  из запроса с локалью, но без семейства. Порядок конкретных семейств не покрывал этот запрос.
-- Перед загрузкой системных alias добавлено правило именно для пустого семейства; запросы
-  Arial, Segoe UI, monospace и Courier New не меняются. Воспроизведённый браузерный пример
-  с приоритетом DejaVu Sans Mono после правила использует Noto Sans Math. Добавлены проверки
-  запросов без семейства для EN/RU/DE; набор файлов, изображения и допуск прежние.
-- Полный повтор: 50/50 PASS на каждой платформе, максимум 0.082816 % у стрелки возврата
-  в ранее принятом допуске; правые стрелки совпадают. CDP, 10 запросов к семи закреплённым
-  файлам шрифтов и восемь контролей визуальных инструментов прошли, настройки восстановлены.
-
-### 2026-11-12 — GitHub CI отключён по прямому указанию мейнтейнера
-
-- Текущий hosted-запуск отменён, workflow выключен в GitHub. Триггеры push и pull request удалены;
-  сохранён только ручной вход в отключённое описание. Не включать и не запускать его без нового
-  прямого запроса. Дальнейшая отладка hosted-окружения прекращена.
-- Локальные проверки и принятые baseline сохранены; последний полный повтор — 100/100 PASS.
-  Успешный hosted-run не заявляется и больше не является условием завершения этого этапа.
-
-
-### 2026-11-12 — Зависимости, безопасность и качество (этап 19, не завершён)
-
-- **Зависимости:** обновлены совместимые версии не моложе 7 дней (vue 3.5.45, vue-i18n 11.4.18, @lucide/vue 1.69.0, vite 8.3.6,
-  vitest 5.1.0), добавлен axe-core 4.14.0 (тесты), `minimatch` 11.0.5 через `overrides` — `npm audit` 0. Значки темы в lucide не
-  изменились; Playwright оставлен на 1.63 (браузер принятых снимков). Цель CSS — браузеры с `:has()`: skin 634 → 449 КБ, вычисленные
-  стили 18 состояний совпали. Карта глобальных библиотек хоста и блокеры миграции — `dependencies.md` §6.1–8.
-- **Безопасность:** все actions/views модуля проверены по коду и отдельными запросами (`test:quality`): POST + токен CSRF +
-  Referer ядра для каждого изменения, права администратора, личные ключи из сессии, параметризованный SQL, ошибки без утечек,
-  загрузки логотипа (полиглот, SVG, HTML, размеры), импорт, обход путей. Обхода прав, CSRF или выполнения кода не найдено
-  (`settings.md` §11). Повреждённые документы настроек — тест на MySQL.
-- **Найдено и исправлено:** после сбоя оболочки плавающая шапка списка закрывала первую запись (загрузчик посылает `resize`);
-  окно записи удерживало каждый закрытый вид (цикл mCustomScrollbar каждые 60 мс, ~720 узлов), оставляло live-регионы Select2,
-  меню автодополнения и подписки пагинации связанных вкладок; гонка Back → Forward; доступность (имена «⋮» и кнопки списка,
-  подчёркивание ссылок в тексте — исключение E4, подписи Summary, роли каталога настроек, reduced motion); стили — `:has()`
-  с `[style*=…]` и «кнопки только со значком» перестилизовали весь документ (пересчёт на dev-списке 1,85 → 0,68 с, на чистом
-  0,54 → 0,18 с; `verification.md` «Этап 19»).
-- **Проверено (PACKAGE):** кандидат `f26b8223…` — c81/c85 по 102 PASS (quality, stability, Chromium/Firefox/WebKit, layout, lists,
-  cloud-records, cloud-forms, cloud-settings, modernui, settings-page), dev 76 PASS + 14 только для чистого. Окончательный ZIP
-  0.17.0 `6d55954faa807808bc3f81da38b8c9e87001ebe5d6f10248b32d8a25fc6762e7` (84 файла, 702 939 байт) — затронутые проекты, браузеры
-  и замеры на трёх экземплярах (по 83 файла = ZIP); бюджеты скорости на обоих чистых выполнены. CSP без `'unsafe-eval'` — тема
-  не добавляет нарушений; axe — 0 новых нарушений; 40 циклов окна записи — без роста узлов, слушателей и запросов.
-- **Не завершено:** (1) на dev-стенде списки остаются медленнее v7 на 0,4–0,9 с и дают CLS 0,87–0,89 — ядро выводит загрузчик в
-  конце `<body>`, медленная страница успевает отрисоваться в виде v7; нужна резервация облачной компоновки с первой отрисовки без
-  загрузчика (отдельная таблица стилей полного уровня или признак уровня в ссылке токенов) и снижение стоимости пересчётов skin;
-  (2) после этого — повтор визуальных проверок этапа 18 (8 наборов пар × 3 экземпляра) и регрессии 50 областей на свежем
-  засеянном экземпляре: на основных чистых после функциональных прогонов 35/36 из 50 PASS, остальные отличаются только порядком
-  синтетических записей.
-- **Команды:** `task lint`, `task test` (PHP 53×3, миграции 33×2, перенос 45, vitest 76, пакет 870 с бюджетами), `task package`,
-  `task test:quality|stability|browsers`, `task measure`, `task visual:regression`, `task privacy`.
-- **Завершение сессии:** DEV возвращён `crm:link -- --force` (ro в обоих PHP-FPM, 0.17.0), статус Git CRM совпадает с исходным,
-  настройки и избранное dev без изменений. Промежуточный коммит и push сделаны по запросу пользователя; этап остаётся в работе.
-  Этап 20 не запускался.
-
-### 2026-11-13 — Регрессия и lifecycle (этап 20, в работе)
-
-- Пользователь разрешил независимые проверки при незавершённом этапе 19. Его ограничения скорости
-  и визуальной регрессии остаются; этап 21 не запускался. Hosted CI остаётся выключенным по
-  прямому указанию мейнтейнера; результаты этого этапа локальные.
-- Кандидат 0.18.0: `484faf766cd71c19306c8c20cc0e93732126921a71a1d8cb769cb3963cf75dae`, 84 записи,
-  703 882 байта. Исходная ревизия `af905ee` плюс незакоммиченные изменения. На трёх экземплярах
-  PACKAGE все 83 установленных файла совпадают с ZIP.
-- Воспроизведён дефект: прерванное обновление с прежним номером схемы не выключало тему, а
-  postupdate после тайм-аута блокировки ошибочно очищал признак сбоя. Исправлены активация,
-  lifecycle и восстановление; безопасный код ошибки и серверное сообщение переведены RU/EN/DE.
-- Настоящий цикл 0.6.0 → кандидат на обоих чистых экземплярах прошёл: пилот, все области
-  настроек, disable/enable, идемпотентная регистрация, прерывание и занятая MySQL-блокировка,
-  восстановление, отсутствие asset, uninstall/reinstall. DEV проверен отдельно: девять сценариев
-  изменения исходников и синтетическая запись через unlink/link с последующим удалением.
-- Полная регрессия трёх PACKAGE, расширенный аудит экранов и визуальные пары продолжаются.
-  Единый отчёт и runbook: `docs/regression-lifecycle.md`; подробности и продолжение — частный журнал.
-
-### 2026-11-13 — Регрессия и lifecycle, повтор кандидата и завершение независимых проверок
-
-- Текущий ZIP 0.18.0: `aa9cdc35554bd7bdb88d7784b7aa81da203e6344eeabb1b0d3c9c3b3de6a25bd`,
-  85 записей / 705600 байт; 84 установленных файла совпали на трёх PACKAGE. Инвентаризация
-  исходников и полный отчёт V/F — `docs/regression-lifecycle.md`. Промежуточный ZIP выше — другой кандидат.
-- Кроме recovery update исправлены запуск штатных Conditional Layouts в окне карточки,
-  высота раскрытого заголовка и действия почтовых шаблонов. Три inline-изменения правил и
-  сохранение двух подписей OFF/ON, включая Edit в окне, прошли с повторным открытием записи.
-- Полная матрица чистых PHP 8.1/8.5: по 196 PASS, три пропуска пояснены в отчёте; почтовый reset
-  отдельно повторён PASS. Dev: 137 PASS первого прохода, три устаревших ожидания тестов исправлены;
-  полные затронутые наборы и fault-case повторены. Штатный инструмент CRM OFF/ON, обе роли,
-  строгая матрица дополнительных карточек и раскрытия действий/связей прошли.
-- Аудитор после исправления идентичности DOM-узлов и ожидания floatThead: 207 экранов dev,
-  по 120 на чистых; отрицательные проверки отсутствующих действий и вкладок по-прежнему FAIL.
-  Lifecycle реальным ZIP 0.6.0 → кандидат, три профиля, uninstall/reinstall, перенос dev → clean → dev,
-  полный backup/restore в отдельный пустой экземпляр и новый вход admin/restricted — PASS.
-- V: Chrome пользователя через Playwriter; восемь наборов облачных пар на каждом из трёх стендов,
-  по 1137 проверок геометрии без отказов; свежая синтетическая регрессия 100/100. Пересмотрены
-  ровно две области с ручной проверкой и объяснением; пороги прежние. Профили — 42 снимка,
-  ручная выборка покрывает все семейства экранов и профилей.
-- PHP54×3, MySQL40×2, transfer45, vitest79, package880, visual-tools8, frontend typecheck/lint — PASS.
-  Чистые экземпляры проходят stability, три браузера и скорость. Dev остаётся FAIL: скорость/CLS
-  списков, 13 запросов темы при лимите 12 и таймер BootstrapSwitch, удерживающий удалённую карточку.
-  Новый JS-файл адаптера — дополнительная стоимость кандидата; её не относим к прежним дефектам хоста.
-- DEV отдельно: 9 PASS, исходники/build восстановлены, синтетическая запись прошла unlink/link и
-  удалена. 20 112 файлов CRM и Git status совпали со снимком перед DEV. Ядро обоих чистых
-  экземпляров неизменно; свои генерируемые переводы удалены штатным API. Настройки и избранное
-  всех экземпляров восстановлены; итог dev — read-only подключения исходников 0.18.0.
-- Project ID `vtiger-modern-ui` проверен по origin и импортированному графу, внесён в `AGENTS.md`.
-  Устойчивые факты общей памяти актуализированы в существующих сущностях и проверены чтением.
-  Коммита/push/hosted CI нет; CI выключен пользователем. Этап 21 не запускался. Этап 20 **не завершён**:
-  обязательные условия качества 19 остаются открыты, продолжение — по этому отчёту и журналу.
-
-### 2026-11-13 — Согласованные бюджеты и передача исправлений в новую сессию
-
-- Пользователь разрешил промежуточные commit/push выполненной работы этапа 20 и запросил отдельный
-  промпт исправлений. Подготовлен `docs/prompts/20-quality-fixes-and-closure.md`: устранить скорость/CLS
-  dev и удержание закрытых карточек, собрать новый ZIP и подтвердить завершение; этап 21 не запускать.
-- Согласованы пределы: открытие карточки ≤ v7 +250 мс, CLS списков ≤0,20, запросов темы ≤13.
-  `measure.spec.ts` и `DEVELOPMENT.md` согласованы. Прежний отказ 13>12 больше не является блокером;
-  прежние результаты прогонов сохраняются как исторические. Остальные бюджеты, включая время
-  полного пути туда/обратно и отсутствие нарастающих узлов/слушателей, не меняются.
-- Изменён тест порогов и документы; runtime/ZIP не пересобирались. Исходники продукта совпадают
-  с проверенным кандидатом; старые числа не объявляются свежим прогоном. Статусы 19/20 остаются
-  «в работе». Hosted CI не включается и не запускается по этому разрешению на push.
-- После согласования бюджетов frontend typecheck и ESLint — PASS; `task privacy` — 409 публичных
-  файлов без частных данных, `git diff --check` — PASS. Инвентаризация подтверждает единственное
-  изменение кода/тестов после регрессии: пороги `measure.spec.ts`; runtime/ZIP прежние.
-
-### 2026-11-14 — Исправления качества и закрытие этапов 19/20
-
-- Выполнен `prompts/20-quality-fixes-and-closure.md`; этап 21 не запускался. Конечный ZIP 0.18.0:
-  `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b`, 90 записей / 836369 байт.
-  Исходная ревизия `0a49b2323adb4d80395152d8243a154ea078beeb` + исправления, перечисленные в инвентаризации;
-  SHA-256 инвентаризации 373 файлов: `48f38c6e22176950687b26e5dcfbf5fe885377aa42f0e956373d1354ea30972b`.
-- Первый кадр списков резервируется выбранным сервером skin; дорогие структурные `:has()`
-  заменены проверяемыми DOM-атрибутами с прежней специфичностью. Сохранены OFF, отказ shell,
-  отсутствие JS, checked/indeterminate и локальные состояния CSS. Убраны лишний fade и повтор skin;
-  узкий RecordCounts сохраняет штатные права и освобождает сессию только базового чтения.
-- Скрытый BootstrapSwitch завершает свой приватный initializer в невидимой измеримой области
-  перед удалением; живые переключатели, значения и сериализация сохранены. Исправлены совпадающий
-  PJAX истории и поздние переходы быстрых кликов двух строк; native inline double-click сохранён.
-- На одном конечном ZIP последовательно выполнены `task measure` и `task test:stability` на всех
-  трёх PACKAGE: пять повторов, 40 циклов, бюджеты не менялись. Dev CLS 0.005/0.009;
-  OFF/ON, мс: карточка 906/822, назад 268/29, другой список 463/627, настройки 89/151; полный путь 1174/851.
-  После прогрева DOM/слушатели не растут; heap dev/c81/c85 +2.58/0.76/0.75 МБ при пределе 5 МБ.
-- Полная F-матрица: dev 163 PASS / 22 объяснённых пропуска; чистые — по 201 PASS / 7 пропусков;
-  0 отказов/0 flaky в матрицах. Расширения, реальный conditional inline и подписи — PASS.
-  Аудитор хоста: по 111 одинаковых страниц OFF/ON под двумя ролями. Аудит экранов: 207/120/120.
-  Три браузера, реальный lifecycle и восстановление пароля в ловушке — PASS на обоих чистых.
-- V: живое облако/dev через Playwriter; 8 наборов × 3, по 1137 проверок; свежая синтетическая
-  регрессия 100/100, профили 42 снимка/21 вручную просмотренный. Только V08-items пересмотрен
-  после A/B настоящих ZIP: геометрия прежняя, изменилось сглаживание после удаления fade;
-  прочие 49 PNG, шрифты, маски и порог прежние. Потеря фокуса поиска при перестановке native thead
-  воспроизведена на предыдущем ZIP и исправлена; по три повтора фокуса и полного захвата
-  списка прошли на всех трёх стендах. Исходные отказы сохранены в отчёте.
-- PHP55×3, MySQL40×2, transfer45, vitest84, package930, visual-tools8, typecheck/ESLint/ES5,
-  аудит lockfile — PASS. Перенос конфигурации и восстановление полной БД/файлов с повторным
-  входом admin/restricted доказаны на конечном ZIP.
-- DEV отдельно: 9 PASS и собственная запись через unlink/link; исходники/build восстановлены.
-  По 89 установленных файлов ZIP совпали на всех PACKAGE; 20112 файлов/Git dev и по 12939 файла
-  чистых CRM неизменны. Настройки/избранное восстановлены, свои записи удалены, dev оставлен
-  в read-only DEV, два временных проекта удалены. `task privacy` и `git diff --check` — PASS.
-- Единый отчёт — `regression-lifecycle.md`, сырые данные — `.local/stage20/closure/`, частное —
-  `PRIVATE.md`. Shared-memory обновлена в существующих сущностях и проверена чтением.
-  Коммит/push разрешены отдельной командой пользователя; hosted CI остаётся выключенным. Этапы 19 и 20 завершены локально.
-
-### 2026-11-14 — этап 20: замечания к меню и ясный статус заданий
-
-- После основной приёмки исправлены показанные пользователем дефекты меню действий: перекрытие
-  вкладкой «Ещё», пустая область вложенного списка, горизонтальная прокрутка и неподписанные
-  previous/next. Причины — контекст слоёв заголовка, native float и отступы кнопок. Сохранены узлы,
-  обработчики, права и disabled; подписи добавлены на RU/EN/DE с восстановлением aria при очистке.
-- ZIP дополнения 0.18.0: `8f4882e5f2c2e6fa675e8f37e2a91052cf86a3b452c8a5da41632a50f4e5707f`.
-  Основа — опубликованный `7f8a12ac71e9f53db304a13ead07f35886517a15` плюс рабочее дерево;
-  инвентаризация 373 файлов: `10bda0bf002222c1bf359051241f217d21dc9fcd659c8c22314fdc8c173ee489`.
-- PACKAGE: 89 файлов совпали на каждом из трёх стендов. Карточки: dev 10 PASS / 2 объяснённых
-  пропуска, чистые по 11 PASS / 1; три браузера на обоих чистых — по 4 PASS, без неожиданных
-  отказов/flaky. Регрессия меню проверяет два состояния × страницу/overlay × четыре ширины;
-  DEV отдельно — 2 PASS с входом. PHP lint 72×3, typecheck/ESLint/ES5, frontend 84, package 930 — PASS.
-- V: облако и окончательное меню dev просмотрены в Chrome через Playwriter; F: та же CRM OFF.
-  Исходные настройки/избранное совпали после тестов, свои записи удалены; 20112 файлов/Git dev
-  неизменны, read-only DEV восстановлен. Результаты дополнения — `.local/stage20/menu-fix/`.
-  Полная основная приёмка, скорость, 40 циклов и lifecycle по-прежнему привязаны к `e5f558ff…`,
-  их результаты не объявлены повторным прогоном нового ZIP; единый отчёт — `regression-lifecycle.md`.
-- Основной промпт 20 появился 2026-11-06, continuation — 2026-11-13 для скорости и утечки;
-  оба выполнены 2026-11-14. В файлах явно указан завершённый статус, повторные команды убраны
-  из локальной инструкции. Новые промпты/этапы не добавлялись; 19/20 завершены, 21 не запускался.
-  На момент завершения проверок дополнение ещё не публиковалось; hosted CI остаётся выключенным.
-- Shared-memory: уточнены существующие RecordOverlay и Stage20, проверено обратным чтением.
-  `task privacy` (417 файлов) и `git diff --check` — PASS.
-- Последующей командой пользователь разрешил коммит и push исправлений меню вместе с документацией.
-  Перед публикацией исходники и ZIP сверены с сохранённой приёмкой; CI и этап 21 не запускаются.
-
-
-### 2026-11-14 — этап 21: релиз 1.0.0, начало приёмки
-
-- Продолжены завершённые 19/20; следующий этап не запускается. Отдельная команда пользователя
-  разрешила публикацию ZIP/исходников/SHA-256 в GitHub Releases; hosted CI остаётся выключенным.
-- Версия 1.0.0, отдельный source allowlist и `task release`: два новых временных каталога,
-  lockfile, нормализованные ZIP, сравнение обоих архивов целиком, SHA-256 и отчёты файлов.
-  Runtime отличается от дополнения 0.18.0 только манифестом версии.
-- Первый кандидат: `4c1d7ac97819802105229f9506a6a1abaf9c7517371bf7e9b2c7fecec3933dbb`.
-  Он импортирован через менеджер модулей на dev и в ещё одну новую официальную установку
-  на каждом из PHP 8.1/8.5. Базы/volumes созданы заново, ядро не правилось, исходники не подключались.
-- Lint, PHP 55×3, MySQL 40×2, frontend 84 и package 930 — PASS; npm audit — 0.
-  Проверка 1912 достижимых Git-объектов/1216 blobs не обнаружила частных шаблонов/секретов.
-  V/F и восстановление DEV продолжаются; до их окончания этап не закрыт.
-
-### 2026-11-14 — этап 21: приёмка релиза 1.0.0 завершена
-
-- Конечный ZIP `4c1d7ac97819802105229f9506a6a1abaf9c7517371bf7e9b2c7fecec3933dbb`:
-  837202 байта, 90 файлов/89 payload. На dev и двух новых официальных 8.4.0 импортирован
-  штатным менеджером модулей; все установленные файлы совпали, исходники в PACKAGE не подключены.
-- V01–V12: по 58 состояний/1137 проверок на трёх стендах; принятая синтетическая регрессия
-  по 50/50 на чистых. Живое облако, чистая CRM и dev осмотрены через Chrome/Playwriter,
-  включая узкие экраны. Baseline/пороги/маски сохранены; новых runtime-правок не потребовалось.
-- F против той же CRM OFF: dev 171 PASS/22 объяснённых пропуска, чистые по 221 PASS/7 пропусков.
-  Включены шесть RU/EN/DE CRUD на каждом и 12 браузерных сценариев на каждом чистом.
-  После SIGTERM обёрток выполнены оставшиеся группы; полный список ожидаемых тестов сверён,
-  дублей/потерянных сценариев нет. Ошибки подготовки и исходные логи сохранены отдельно.
-- PHP lint 72×3, unit 55×3, MySQL 40×2, transfer45, frontend84, package930,
-  typecheck/ESLint/ES5 — PASS, npm audit — 0. Установочный и исходный ZIP воспроизводятся
-  побайтово из двух чистых сборок, затем из распакованного source ZIP без Git; PHP lint там работает.
-  Allowlist архивов, приватные шаблоны/секреты и достижимая Git-история проверены.
-- DEV восстановлен: 9 PASS, watcher и сборка без остаточных правок. Исходные настройки/избранное
-  восстановлены, свои фикстуры удалены; Git и 20112 файлов dev-CRM, по 12923 файла чистого ядра
-  неизменны. Редактор, предпочтения и серверное восстановление доступны, тема включена.
-- Итоговые инструкции, платформы/расширения и границы проверки — `release.md`, README и
-  `compatibility.md`; `ui-audit.md`/`visual-parity.md` обновлены. Старые скорость/40 циклов/lifecycle
-  сохраняют привязку к предыдущему ZIP, их результаты не выданы за новый прогон.
-- Публикация установочного ZIP, исходников и SHA-256 в Releases разрешена отдельным ответом
-  пользователя; hosted CI остаётся выключенным. Этап 21 завершён, следующий этап не запускался.
-
-
-### 2026-11-14 — README для пользователей, скриншоты и лицензия
-
-- По отдельному запросу после завершения этапа 21 README расширен для обычных пользователей:
-  описание темы, таблица возможностей, требования, установка, личные/общие настройки,
-  обновление и возврат стандартного вида. Инструкции разработчика сохранены; длинный справочник
-  команд свёрнут. Проверены подписи интерфейса и актуальное поведение карточек по исходникам.
-- В `docs/images/` добавлены шесть настоящих снимков чистого стенда: список, меню, карточка,
-  форма, оформление и редактор меню. Четыре — неизменённые копии принятой синтетической
-  baseline, два — снимки чистой установки при приёмке 1.0.0. Видимые значения сверены с seed,
-  PNG проверены визуально и по метаданным; частных данных нет. Источники описаны рядом.
-- Выбрана MIT для собственного кода и документации: полный `LICENSE`, описание области
-  действия в README, тот же текст в `license/inline` манифеста. Лицензии Vtiger и зависимостей
-  сохранены отдельно. Source allowlist включает лицензию и изображения; DEVELOPMENT обновлён.
-- Проверки: `task test:package` — 930/930; XML лицензии совпадает с LICENSE; временный source ZIP
-  содержит лицензию и все изображения; установочный ZIP отличается от принятого 1.0.0 только
-  манифестом, 89 runtime-файлов неизменны. Ссылки, подписи картинок и структура таблиц проверены;
-  локальный Markdown-предпросмотр на 1280/412 px загружает все изображения без переполнения страницы.
-  `task privacy` и `git diff --check` — PASS. Новая установка в CRM и полная функциональная регрессия
-  для этой документационной правки не запускались; опубликованные release-артефакты не заменялись.
-- Статусы этапов не меняются: 21 завершён ранее; это отдельное дополнение документации.
-
-### 2026-11-14 — статья для пользовательского блога
-
-- Подготовлены русская, английская и немецкая версии статьи о ModernUI: повседневные
-  сценарии, ссылка на публичный репозиторий и обращение за обновлением CRM. Поисковые
-  заголовки, описания, адреса страниц и ключевые фразы включены в единый Markdown-файл.
-- Сделаны шесть новых английских снимков чистой установки 1.0.0 с вымышленными данными,
-  включая одинаковый список сделок со стандартным интерфейсом и с темой. PNG просмотрены;
-  WebP сохраняют те же пиксели. Галерея README и принятые визуальные эталоны не заменялись.
-- Общие и личные настройки тестового пользователя восстановлены и сверены; созданные
-  для съёмки записи удалены штатным API. Материалы остаются вне публикуемого дерева.
-- Код модуля и статусы этапов не менялись; проверены ссылки, состав материалов и приватность.
-
-### 2026-11-24 — 1.0.1: кнопки заголовка карточки
-
-- Запрос пользователя рабочей CRM: кнопки собственного модуля в карточке заказа раньше были в шапке,
-  а в теме ушли в «⋮». Причина: skin показывал в шапке только «Изменить» и прятал остальные кнопки
-  `DETAILVIEWBASIC`, хотя тип ссылки CRM уже задаёт место действия (`DETAILVIEW` — меню «Ещё»).
-- Исправлено обобщённо, без привязки к установке: кнопки `DETAILVIEWBASIC` остаются в шапке теми же
-  узлами в исходном порядке; не поместившиеся рядом с названием сворачиваются с конца в «⋮»
-  (`record/actions.ts`, юнит-тест расчёта). При открытом «⋮» кнопки удерживаются на местах,
-  в панели остаются подписка, свёрнутые кнопки, «Ещё» и навигация; «ⓘ» не сдвигает кнопки.
-- По замечаниям пользователя к выравниванию: на прямой странице скин ядра давал строке
-  `min-height: inherit` (кнопки на 17 px ниже PDF и меню) и кнопкам `margin: 1px !important`;
-  строка тегов стояла у левого края под шапкой. Сброшено в теме; теги, как в окне, — под «ⓘ».
-- Проверки и границы — `release.md` «Приёмка 1.0.1»: новый e2e шапки (dev и оба чистых),
-  `cloud-records`/`cloud-forms`/`layout`/`records`, свежая официальная 8.4.0 в отдельном проекте,
-  регрессия вида (4 области шапки приняты заново, `visual-acceptance.md`), облачные пары, PACKAGE на
-  dev, `task test`. Полная матрица 1.0.0 не повторялась. Синтетические записи удалены, настройки
-  восстановлены, временный проект удалён. Версия 1.0.1, схема настроек без изменений.
-
-### 2026-11-30 — 1.1.0: поиск в списках всегда открыт (настройка)
-
-- Отзыв пользователей рабочей CRM: строку поиска по колонкам приходится каждый раз открывать лупой. Добавлен
-  ключ `layout.listSearch` (bool, по умолчанию `false`, общие настройки и профиль роли) и галочка
-  «Оформление → Списки → Всегда показывать поиск по колонкам» (RU/EN/DE).
-- Первый кадр: таблица токенов при включённом ключе задаёт `--mu-list-search: table-row`, скин показывает строку
-  сразу (без сдвига таблицы); адаптер списка держит `data-mu-list-search` и прячет лупу. Поиск — по-прежнему `List.js`.
-- Обновление поверх старой версии: значение по умолчанию в коде, документы `v:1`, миграции нет. Проверено настоящим
-  «Обновить» 1.0.1 → 1.1.0 менеджера модулей на обоих чистых стендах (поле есть и выключено) и шагом обновления
-  0.6.0 → кандидат в `lifecycle.spec.ts` (новая проверка: значения по умолчанию в редакторе и `Bootstrap`).
-- Проверки: PHP 8.1/8.4/8.5 (новые тесты схемы и токенов), vitest (адаптер списка, проверка `Bootstrap`),
-  `task test` (930 проверок пакета), новый e2e `lists` (галочка → первый кадр без загрузчика → поиск → Standard view);
-  `lists` + `settings-page` на dev и обоих чистых, `settings` на dev, `lifecycle` на обоих чистых. Регрессия вида,
-  облачные пары и полная матрица не повторялись: по умолчанию ключ выключен, вид не меняется.
-- Выпуск 1.1.0 (по просьбе пользователя): `task release` — два одинаковых clean build, установочный ZIP
-  `91566706…6fee85d9` по содержимому равен проверенному `1ee9bc66…`; тег `v1.1.0`, GitHub Release, `release.md` «Приёмка 1.1.0».
-
-### 2026-12-02 — 1.1.1: теги в панели «ⓘ» карточки
-
-- Сообщение пользователя рабочей CRM: в панели «ⓘ Информация о записи» щелчок по «✕» тега, «Добавить Тег» и «ещё N»
-  только закрывал панель. Причина: `record/presentation.ts` закрывал панель на `pointerdown` вне `.detailview-header`,
-  а теги лежат рядом с шапкой (в окне — в `.detailview-header-block`, на прямой странице — в `.row > .col-*` после
-  шапки) и вместе с панелью скрывались CSS до штатного `click` (`Vtiger_Detail_Js.registerTagEvents`). Сервер исправен.
-- Исправлено: теги записи — часть панели (оба варианта разметки); окна, которые открывают их штатные элементы
-  (`.modal`, не содержащий карточку: MassTag, «все теги»), и `.popover` редактора тега панель не закрывают; Escape в тегах
-  закрывает только панель. Щелчок в другом месте и Escape в шапке — как раньше; меню «⋮» закрывается вне шапки, как раньше.
-- Вторая причина, найдена новым e2e: в окне поверх списка `Detail.js` после удаления тега и сохранения MassTag берёт
-  `getComponentInstance('Vtiger_Tag_Js')`, а компоненты контроллера окна не инициализировались (на полной странице это
-  делает `application.js`) — обновление обрывалось ошибкой, счётчик «ещё N» и шапка не менялись. `startCloudDetail` даёт
-  окну экземпляр `Vtiger_Tag_Js` без `registerEvents` (глобальные обработчики тегов уже зарегистрировал контроллер списка).
-- Проверки и границы — `release.md` «Приёмка 1.1.1»: новый e2e `cloud-records` с настоящими щелчками (синтетическая
-  организация MU13, собственные теги удаляются штатными `TagCloud` delete/remove) падал на 1.1.0 и проходит; юнит-тест
-  happy-dom логики панели (6 из 8 сценариев падают на старом коде); `cloud-records` целиком, `layout`, `stability`, PACKAGE
-  на dev и обоих чистых («Обновить» 1.1.0 → 1.1.1). Схема настроек без изменений, вид не меняется.
+| 00 | Preparation: repository, documentation and link to the development instance | Complete 2026-11-01 | Journal below, `task crm:status`. |
+| 01 | Architecture and specification | Complete 2026-11-01 | `architecture.md`, `settings.md`, `design.md`, `dependencies.md`, `compatibility.md`, `environments.md`, `verification.md` and the journal below. |
+| 02 | Installable package, build and registration on the development instance | Complete 2026-11-01 | ZIP 0.1.0 (SHA-256 in the journal), `task test`, `task test:e2e` 9/9, `verification.md` §3 and the journal below. |
+| 03 | Clean 8.4, ZIP installation and development cycle | Complete 2026-11-01 | `environments.md`, `verification.md` §2–3, `task clean:verify` (report: PASSED), PACKAGE on the development instance, `task test:devcycle` and the journal below. |
+| 04 | Theme and shared runtime | Complete 2026-11-03 | ZIP 0.2.0 (SHA-256 in the journal), `task test`, e2e `modernui` 17/17 (development in DEV and DP), `clean` + `modernui` 27/27 (`c81`, `c85`), `task test:devcycle` 9/9, `task measure`, `verification.md` §2.3, §3 and the journal below. |
+| 05 | Theme and menu settings, RU/EN/DE selection | Complete 2026-11-04 | ZIP 0.3.0 (SHA-256 in the journal), `task test`, e2e `modernui` + `settings` 28/28 (development in DEV and DP), `clean` + `access` + `modernui` + `settings` 44/44 (`c81`, `c85`), `settings.md` §13, `verification.md` §3 and the journal below. |
+| 06 | Navigation and lists | Complete 2026-11-05 | ZIP 0.4.0 (SHA-256 in the journal), `task test`, e2e `modernui` + `settings` + `navigation` 39/39 (development in DEV and DP), `clean` + `access` + `modernui` + `settings` + `navigation` 56/56 (`c81`, `c85`), `task measure`, `design.md` §10, `architecture.md` §7.1, §7.5, `verification.md` §3 and the journal below. |
+| 07 | Record views and forms | Complete 2026-11-06 | ZIP 0.5.0 (SHA-256 in the journal), `task test`, e2e `modernui` + `settings` + `navigation` + `records` 53/53 (development in DP, same scenarios in DEV). `clean` + `access` + `modernui` + `settings` + `navigation` + `records` 73/73 (`c81`, `c85`; 1 skipped because PDFMaker is absent), plus user G scenario 1/1. Development acceptance tool compared 27 modules with/without theme and found 0 differences. See `design.md` §11, `compatibility.md` §2, §5, §7, `verification.md` §3 and the journal below. |
+| 08 | Other screens and adapters | Complete 2026-11-06 | ZIP 0.6.0 (SHA-256 in the journal), `task test`, e2e `modernui` + `settings` + `navigation` + `records` + `special` on development (DP). On `c81` and `c85`: `clean` (including `extensions`) + `modernui` + `settings` + `navigation` + `records` + `special`. `task test:screens` on development (DEV and DP), `c81` and `c85`. See `compatibility.md` §5.7, §6–8, `architecture.md` §7.6, `design.md` §12, `verification.md` §3 and the journal below. |
+| 09 | [Reference and proof of the new layout](prompts/09-reference-and-layout-proof.md) | Complete 2026-11-07 | V01–V12 reference and manifest (private), `design.md` §13, `visual-parity.md` §5.1–5.2, `architecture.md` A15/§7.7. ZIP 0.7.0 (SHA-256 in the journal), `task test`, e2e `modernui` + `navigation` + `layout` 34/34 (DEV), `layout` 7/7 (DP, `c81`, `c85`), `task visual:pairs/compare` and the journal below. |
+| 10 | [Colors, fonts and components](prompts/10-visual-foundation.md) | Complete 2026-11-07 | `design.md` §13.4–13.6 (cloud/ModernUI tokens and states, exceptions E1–E2), `settings.md` §4 (new defaults and saved values). ZIP 0.8.0 (SHA-256 in the journal), `task test`, `foundation` and full e2e (development in DEV and DP, `c81`, `c85`), `task visual:compare`, `task measure` and the journal below. |
+| 11 | [Cloud navigation](prompts/11-cloud-navigation.md) | Complete 2026-11-07 | `design.md` §13.7 (V01–V02 cloud/ModernUI, D01/D02/D20/D30), `architecture.md` §7.8, `visual-parity.md` §5.4. ZIP 0.9.0 (SHA-256 in the journal), `task test`, full e2e (development in DEV and DP, `c81` and `c85`), `task visual:compare` (V01–V02: 117 within tolerance, 0 outside) and the journal below. |
+| 12 | [Cloud lists](prompts/12-cloud-lists.md) | Complete 2026-11-07 | V03–V04: `design.md` §13.8, `architecture.md` §7.9. ZIP 0.10.0 and fix 0.10.1 (SHA-256 in the journal). `task lint/test`, PACKAGE on development and both clean instances, `test:lists`, list audit 53/28/28. Six visual pairs and 156 in-tolerance measurements on each instance. See the journal for the fix checks. |
+| 13 | [Cloud record view](prompts/13-cloud-records.md) | Complete 2026-11-07 | V05–V06, D10–D14: ZIP 0.11.0 (SHA-256 in the journal), `task lint/test`, PACKAGE on development and both clean instances, `layout` + `cloud-records`, native/PDF/dynamic fields. Five pairs and 58 in-tolerance measurements on each instance. See `design.md` §13.9, `architecture.md` §7.10. |
+| 14 | [Forms and line items](prompts/14-cloud-forms.md) | Complete 2026-11-08 | V07–V08, D15–D19: ZIP 0.12.0, PACKAGE on development and both clean instances, native Save/SaveAjax, inventory and extensions, `cloud-forms`. Six pairs / 148 measurements on each instance. See `design.md` §13.10, `architecture.md` §7.11. |
+| 15 | [CRM system settings](prompts/15-cloud-crm-settings.md) | Complete 2026-11-08 | V09, D23–D24: ZIP 0.13.0 (SHA-256 in the journal), PACKAGE on development and both clean instances, `cloud-settings`, audit of all settings menu entries and real changes on a clean instance. 11 pairs / 266 measurements on each instance. See `design.md` §13.11, `architecture.md` §7.12. |
+| 16 | [ModernUI settings and personal preferences](prompts/16-modernui-settings-experience.md) | Complete 2026-11-09 | V10, D25: ZIP 0.14.0 (SHA-256 in the journal), PACKAGE on development and both clean instances, `settings-page` and `settings`/`modernui`/`foundation`/`cloud-settings`/`clean` regression, audit of 66 settings menu entries. 8 component pairs / 118 measurements on each instance. See `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13. |
+| 17 | [Special screens and extensions](prompts/17-special-screens-and-adapters.md) | Complete 2026-11-11 | V11–V12, D26/D27/D29: ZIP 0.15.0 (SHA-256 in the journal), PACKAGE on development and both clean instances, `special-screens`, `special`, `lists`, `navigation`, audit of `core:`/`list:`/`overlay:` screens and extensions. 12 pairs / 181 measurements on each instance. Control pairs from stages 12–16 were unchanged. See `design.md` §13.13, `architecture.md` §7.14, `compatibility.md` §10. |
+| — | [Sign-in, recovery and shared notice](auth-pages.md) | Complete 2026-11-10 | Addition explicitly requested by the user: ZIP 0.14.1, PACKAGE on development and both clean PHP 8.1/8.5 instances, `auth-pages` and regression checks for settings and shell. See journal below. |
+| 18 | [Full visual acceptance](prompts/18-visual-acceptance.md) | Complete | 0.16.0: V01–V12, D31–D35, PACKAGE on development and both clean instances, 50 accepted baselines. CI disabled by the maintainer. Report in visual-acceptance.md. |
+| 19 | [Dependencies and quality](prompts/19-quality-and-dependencies.md) | Complete 2026-11-14 | Requirements closed in the continuation of stage 20 on ZIP 0.18.0: performance/CLS and 40 cycles on all three PACKAGE instances, security/CSP/accessibility, three browsers, V and dependencies all passed. See `regression-lifecycle.md`. |
+| 20 | [Full regression and lifecycle](prompts/20-regression-and-lifecycle.md) | Complete 2026-11-14 | ZIP 0.18.0 `e5f558ff…6ae00b`: full F/V, lifecycle from 0.6.0 to the candidate, profiles, transfer/backup/restore, separate DEV cycle and integrity. Menu follow-up `8f4882e5…4e5707f` verified separately. Local verification, no hosted CI. See `regression-lifecycle.md`. |
+| 21 | [Release and installation](prompts/21-release.md) | Complete | 1.0.0: installable/source ZIPs, reproducible build without Git, fresh PACKAGE V/F acceptance; DEV restored. The user authorized publication of this release. Report in release.md. |
+
+**Maintenance after 1.1.1.** The [current plan entry](#list-locale-header-plan) links the three behavior specifications, their pending acceptance checks and the version proposal.
+
+## Documents produced during the stages
+
+- architecture.md — extension points, DOM boundaries, package structure, solutions.
+- design.md — visual guidelines and acceptance criteria for screens.
+- visual-parity.md — The current visual similarity contract, the V01–V12 matrix, and related allowances.
+- ui-audit.md — Actual discrepancies after version 08, reasons, and guidelines for re-inspection.
+- compatibility.md – The core, PHP/DB, languages, roles, routes, public extensions, and known limitations.
+- settings.md — a configuration scheme that includes priorities, permissions, as well as import/export and update functionality.
+- environments.md — reproducible deployment environment for testing purposes (DEV, version 8.4 without any private data).
+- verification.md — contains baseline metrics and results for various scenarios (in anonymous format; private data is stored in `PRIVATE.md`).
+- dependencies.md — Versions, licenses, and various details regarding the global host libraries.
+- release.md — Detailed information on artifacts, SHA-256 hashes, installation, updates, deactivation, and restoration procedures.
+
+The initial mandatory contracts are already in place: `COMMON.md`, `DEVELOPMENT.md`, `I18N.md`. It is perfectly acceptable not to have the future document prepared until the corresponding stage is reached. Leaving these placeholders empty does not constitute completion of that stage.
+
+## Final acceptance criteria
+
+- The same release ZIP file was used by the official installer to install both the new official version 8.4 and the development version on the test environment, without including any source code. The final package was then rechecked on a new, clean installation base.
+- The new design includes task lists, cards, forms, navigation elements, and basic functional screens. There are no longer any inactive buttons, decorative settings, or hidden options.
+- V01–V12 have been verified according to `visual-parity.md`: the cloud composition, measured colors/texts/geometry, as well as the methods of opening and the resulting states have all been confirmed through comparison. There are no P0/P1 issues, and no discrepancies exceeding acceptable limits; functional testing does not replace visual inspection.
+- The settings are preserved and remain valid after a restart; they are correctly allocated according to users/roles. The menu does not grant additional permissions or lose any new modules.
+- Rights, retention, dynamic fields, product positions, related calculations, associated lists, documents, and external actions have all been verified against the matrix; there are no unexplained discrepancies.
+- Installation → enabling → disabling → re-enabling → updating → uninstalling → re-installing – all these steps have been tested. The settings are preserved during updates; the core is not changed; and no third-party data is deleted.
+- The issue with the frontend not loading properly and the emergency switch to the standard display mode have been verified.
+- ZIP does not require Node/Phinx/CLI on the server and does not contain any client data, secrets, or third-party commercial code. It comes with the source code, a lockfile, instructions, and a reproducible build process.
+- PHP, Smarty, Vue/CSS updates and translations can be viewed directly on the development dashboard, without the need for manual copying or re-zipping.
+- The theme’s interface and settings have been thoroughly tested in Russian, English, and German, including fallback options, personal language settings, and localized menu labels; there are no missing keys or empty translations in the UI.
+- Theme development left the tracked files, configuration and Git state of the development CRM unchanged.
+- The published files and Git history contain no private information (`task privacy`).
+
+## Log
+
+### 2026-10-29 — Preparing prompts
+
+- The expansion points and packaging have been verified in both the installation code and the official 8.4.0 tag.
+- A general contract has been established, along with a sequence of 11 steps and criteria for installation and acceptance.
+- The settings for the theme/menu as well as a mandatory test during a fresh installation of Vtiger have been taken into account.
+- Implementation, installation of dependencies, and modification of the database were not carried out.
+
+### 2026-10-29 — Independent repository and RU/EN/DE
+
+- The theme was moved into its own isolated project instead of a CRM branch.
+- The multilingual contract in Russian/English/German has been added to all layers and the acceptance process.
+- At that time, it was planned to use a private CRM runtime and to change the location of the instance; this plan was cancelled on 2026-11-01.
+
+### 2026-11-01 — Preparation (Stage 00)
+
+- A new local repository was created (`git init -b main`, without any remote repositories or commits), and the documents were moved there. `README.md` contains the developer’s instructions in English; the sequence of commands to be executed is specified in the local `USAGE.md` file. `COMMON.md`, `DEVELOPMENT.md`, `PLAN.md`, and all 11 command prompts have been rewritten: stage 01 no longer creates a repository, and the DEV prompt now directs users to connect to the development environment.
+- Connection to the test rack: `dev/crm-link.sh` (`task crm:link|unlink|status|smoke`), map file `dev/crm-mounts.txt`, registration status `dev/crm-info.php`, `task lint`.
+- Tested on the development environment (Vtiger 8.4.0, PHP 8.5 FPM) using a test module; temporary files have been removed.
+  - Simlinks are excluded: `checkFileAccessForInclusion()` compares `realpath()` with the root of the CRM.
+  - Bind mount: PHP-FPM sees the files; `realpath()` operates within the root directory. Changes to the PHP configuration take effect after a restart, while changes made using rename are immediately visible.
+  - In the PHP-FPM namespace (`ProtectSystem=full`) the bind mount initially appears writable. After `nsenter … remount,ro`, writes from PHP return “Read-only file system”.
+  - Language stubs: `Vtiger_Language_Handler` returned strings from the repository files (RU and DE).
+  - `--force` moves the ZIP copy to `.local/crm-replaced/`; duplicate link/unlink operations are idempotent.
+  - `git status` shows that the CRM folder remains unchanged at all times, with the exception of files listed in its `.git/info/exclude` file.
+- The repository is public: private files are specified in `PRIVATE.md` (added to `.gitignore`) and `.env`; `dev/crm-link.sh` does not assume any specific machine by default; `task privacy` checks the published files against the patterns defined in `PRIVATE.md`.
+- Next step: prompt 01.
+
+### 2026-11-01 — Architecture and specifications (Stage 01)
+
+- Environment: the repository has its own `.git`. Neither the history nor the working tree contained CRM code, `.env`, vendor files or dumps. The maintainer configured the `origin` remote (AGENTS.md was updated). Development instance: Vtiger 8.4.0, HTTP 200, `task crm:smoke` passed, and CRM `git status` was clean. ModernUI paths were not mounted (there were no source files yet), and the module was not registered. `PRIVATE.md` records the branch and SHA.
+- The name “`ModernUI`” is not reserved or used in any of the following components: `vtiger_tab`, `vtiger_links`, `vtiger_settings_field`, tables, or catalog categories within the interface; it is also not included in the version tag “`8.4.0`” or in the public documentation related to the Vtiger Marketplace. Therefore, there is no need to rename it.
+- The compatibility checks were performed using the tag `8.4.0` and the code from the test framework (sequences such as `getHeaderScripts/getHeaderCss`, `Vtiger_Link::getAllByType` with its handler, link permission filtering, `PackageImport/PackageUpdate/Unzip`, lifecycle events and their order, `vtlib_addSettingsLink`, language settings, menus, PJAX, and csrf-magic). The following issues were identified: in version 8.4.0, the `import_CustomLinks` function loses its link handling mechanism; resources from disabled admin modules are still displayed; during an update, files are extracted up to the `preupdate` state; the `fetch` function does not automatically obtain the CSRF token; and the installer creates a database in `utf8` format. Solutions have been proposed in `architecture.md` §1.
+- The prototype loader (Vite 8.3.5, Vue 3.5.44, headless Chromium) uses the following sequence: `text/javascript` → manifest.json → `<script type="module">`. This configuration works in the root directory and the `/vtigercrm/` subdirectory, with the query parameter `?v=8.4.0`. However, issues with the `manifest.json`, entry.js, or chunk.js files cause the loader to use version v7 instead.
+- The Cloud reference was measured in a signed-in, read-only Leads session using Playwriter. The review covered tokens, the mega menu that takes the place of a sidebar, the favorites bar and density. `design.md` records the departures required for AA accessibility and compatibility. Screenshots are private.
+- The component library was selected through experimentation: 4 candidates were considered, with the final choice being CSS v7, based on 29 evaluation criteria covering aspects such as keyboard accessibility, size, and licensing. The selected libraries are Reka UI 2.11.0 along with its own `Mu*` suite; PrimeVue 5 (with a commercial license); PrimeVue 4 (used when setting `html{font-size:10px}`); Naive (due to its limited accessibility features); and Element Plus (as a backup option). It was also confirmed that the `@layer` and `outline` styling techniques are not suitable for use on the v7 version of the page.
+- The registry of DOM/JS-dependent extensions for the extension framework (read-only): the public extract and the core event catalog are stored in `compatibility.md`, while the private data is stored in `PRIVATE.md`.
+- Maintenance team’s decision: Strict TypeScript mode (requirement 12).
+- `dev/crm-mounts.txt` matches the designed structure without any changes. `DEVELOPMENT.md`, `README.md`, and `AGENTS.md` have been updated.
+- Not done (as required): registering the module in the instance’s database, entering the package code, and performing the assembly. The open-source checks include `architecture.md` §14 (Q1–Q12) for stage 02–03 and 04–10.
+- Next step: prompt 02.
+
+### 2026-11-01 — Installable package, build and registration (stage 02)
+
+- The `ModernUI` extension routes `vtlib_handler` events to `ModernUI_Lifecycle_Model` (postinstall, enabled, disabled, preupdate, postupdate, preuninstall). The operations are idempotent and touch only the extension’s own links, settings entry and tables. Two `tabid=0` links use `ModernUI_LinkHandler_Model::filter`. The registered skin URL deliberately points to a nonexistent file so the link is omitted if its handler is unavailable.
+- Settings: tables `vtiger_modernui_meta`/`_settings` (database collation), migration runner for `GET_LOCK`, migration process for `0001`, specification of keys for the 1 schema with validation features, merging of scope levels from default → global → role → user, optimistic locking for revisions; JSON data is stored in ASCII format.
+- Pages without JS: “Settings → Other → ModernUI” (options including “Enable/Disable for me”, “Disable for all”, safe mode “`?modernui=off`”, “Restore” = migrations + links), and “ModernUI Preferences” (theme language, default appearance, manual enablement, reset). The text content is handled by my own plugin `{mu_t}`: theme language → en_us → key; dictionaries in RU/EN/DE.
+- Frontend: Vite 8.3.5, Vue 3.5.44, strict TypeScript, vue-i18n 11 (precompiled messages, without the compiler), Reka UI, Lucide and Inter (4 subsets). Entries `shell`, `settings` and `skin` share the `common` chunk. The build uses `base: './'`, swaps the manifest atomically, removes obsolete files and verifies the licenses in `THIRD_PARTY_LICENSES.txt`. The ES5 loader `loader.js` reads the manifest, loads CSS for the entry and its imports, then loads the module script. It has a 15 s watchdog and a token cache. The shell checks the `Bootstrap` response at runtime, verifies the build and activation status, and applies tokens. A system-menu island in its own `#navbar` container provides preferences, standard view (immediately removes the theme without a reload), safe mode and settings. On any failure the shell unmounts and sets `data-mu-failed`. The settings page includes a frontend probe island. The stage 02 skin contains only default tokens. Screen styling follows in stage 04.
+- Commands: `fe:install`, `build`, `dev`, `package`, `crm:install|update|uninstall|enable|disable`, `lint` (PHP 8.5/8.4/8.1 in Docker with digest, vue-tsc, ESLint, ES5 loader), `test`, `test:e2e`; CLI scripts `dev/crm-vtlib.php` (same functions as `Vtiger_Package::import/update`, `Vtiger_Module::delete`, `vtlib_toggleModuleAccess`), `dev/crm-links-for.php` (read-only).
+- Package: `packaging/build-zip.py` + allowlist; 43 files, `ModernUI-0.1.0.zip`, 307 601 bytes, SHA-256 `218a43cbef46ec9664b0a975c021491434fbc451740045dfcd85b9c14a5b9946` (the tarball was created before the commit; the ZIP file was generated after the last commit, and the SHA value was recalculated afterward using the `task package` command). Rebuilding the same tarball from the source code results in an identical file.
+- Tested on the development environment: Vtiger 8.4.0, PHP-FPM 8.5, MySQL 8.4, default website root directory. Tested commands: `task crm:install` (standard import process; extracted files were placed in the `src/` directory); self-inclusion mode; loading of skin, loader, and shell files; navigation through the system menu using mouse and keyboard; text themes in Russian, English, or German available for selection; safe mode enabled. Even if there are errors related to entry, manifest, or `Bootstrap` (e.g., 500 error), the v7 version remains functional. Standard appearance; option to “disable this theme for me” available (Playwright 9/9). Other administrators and users without permission cannot access this theme via CLI. Enabling/disabling the module simply removes/restores the corresponding links. Updates from 0.1.0 to 0.1.1 and back preserve all settings without creating duplicates. Uninstallation retains database tables; reinstallation removes the theme with a notification. Changes to PHP configuration take effect immediately without the need for reinstallation. Rebuilding the watch files updates the manifest atomically. `git status` shows no changes to the CRM code. The PHP log contains no messages from ModernUI, except for the fixes mentioned below.
+- Without CRM: PHP tests 24 × (8.5.12, 8.4.27, 8.1.34); migrations/blockings/conflicts/reinstallations/data removal on temporary MySQL 8.4 – 26 × (utf8mb4, utf8); vitest 18; total of 453 tests, including decompression ZIP files using the `PackageImport`/`PackageUpdate`/`Unzip` commands for version 8.4.0 (import and update operations).
+- Findings and fixes: `WebUI.php` reserves `mode=reset` (csrf-magic is absent, so POST fails). The personal-settings reset mode is called `clear`, with a test for reserved parameters. The v7 header uses `z-index: 1095 !important`, not 1030. Theme overlays are mounted at the root on layer 1097. An `<input>` in the `<head>` of `Header.tpl` moves HEADERCSS to the start of `<body>`, still ahead of the content. The current page's module translates the settings menu label, so the entry is named “ModernUI.” `flatten()` was losing `locale.default`, the schema version cache could not be reset, and the ZIP path in Taskfile ignored `MU_VERSION`. Updated documentation: `architecture.md`, `settings.md` §7, `dependencies.md`, `compatibility.md`, `verification.md`, `DEVELOPMENT.md`, `README.md` and `AGENTS.md`.
+- Nothing was done (according to the task and plan): cleaning up the interface and setting up the `/vtigercrm/` subdirectory (stage 03), redesigning the v7 screens (stage 04), developing the configuration and menu editors, implementing a role-based interface pilot system, handling import/export functions, adding a logo, and implementing a delete button (stage 05, 10). `axe-core` and `vue-draggable-plus` have not been installed yet.
+- Next step: prompt 03.
+
+### 2026-11-01 — Clean 8.4, ZIP installation and development cycle (stage 03)
+
+- Development environment: Vtiger 8.4.0 (with a modified core), PHP-FPM 8.5; `git status` for the CRM system shows no changes before, during, or after this process. After restarting the machine, the connection was reestablished using the `task crm:link` command (branch and SHA are specified in `PRIVATE.md`).
+- Clean instances: `dev/clean/` (Compose; all images are based on the digest); MySQL 8.4.13 (`sql_mode` for installation purposes); Apache + PHP 8.1.34 (`c81` – the main website server); PHP 8.5.12 (`c85`, `/vtigercrm/`, `imap` from PECL); mailpit; nginx as the sole gateway to `127.0.0.1`; web servers located within the internal network and not connected to the Internet. The source code comes from the `vtigercrm8.4.0.tar.gz` release archive (SHA-256, `9f903946…c500b3`, SHA-1, and MD5 values matched those on SourceForge); this code set is equivalent to the “`8.4.0`” tag, except for `vendor/`, `composer.lock`, and `install-composer-deps.sh`. The “`vendor/`” tag is not included in this code set – the error related to the use of the “01” tag has been corrected.
+- Installation: The standard web installer (Playwright) is used; the database is created by it automatically (`utf8mb3_general_ci`). The first login process is guided through; a strict PHP log is enabled using the default file `config_override.dev.php`. For testing purposes, the following settings are used: the script `dev/clean/tools/seed.php` (only available via the core API); private access is enabled; user roles are set to “MU Restricted” or “MU View All”; users with roles A2, U, and G are involved in the testing; records containing Cyrillic characters and umlauts are allowed; product orders are processed; email functionality is tested using a dummy system; and a test entity module named “`Gadgets`” is imported via the module manager. All these settings can be applied with just one command: `task clean:verify`, which also removes any temporary data generated during the installation process.
+- Original behavior without a theme (`task baseline`, metrics without content): On both clean instances, A: 17 screens, U: 6 screens and 5 blocked URLs resulting in failures; G: all records were displayed; 0 JS errors or failed requests; core errors were recorded in the PHP log (`verification.md` §2). On the development instance: 15 screens, 0 errors, and no new entries in the log. Hashes of 12 923 code files from the clean CRM version were removed before import.
+- The ZIP was imported through Settings → Module Manager → Import on both clean instances. No core files changed and 43 module files were added. Database checks found the module, 2 `tabid=0` links with a handler, a ModernUI entry under Other Settings, 2 tables using the database collation, and core `profile2tab` rows. The theme was initially off for everyone. Only A had “Enable for me.” In a per-user pilot, U received the theme on core and `Gadgets` screens without regenerating privileges (Q2), while G and A2 were unaffected. Other checks covered the role pilot, RU/EN/DE with only `en_us` installed in the CRM (“as in CRM” fell back to English), U being unable to open or submit admin page actions, module disable/enable in Module Manager, standard view and safe mode for U. All requests went to the CRM origin, with no development URL. The same ZIP was reapplied using “Update Now.” Removal through the vtlib console and removal of module files preserved tables and left pages working. Reinstallation started with the theme off, showed a notice and retained the pilot. There are no logs from the ModernUI files in the PHP log files. (In PHP 8.5, a core warning is generated in the `Settings_Vtiger_Module_Model::getInstance()` method on any configuration page, including ours.)
+- On the development instance: `crm:unlink` → Use the module manager to “Update” the same ZIP file → The CRM files match those in the ZIP; there are no missing files or dev URLs → E2E communication works fine on 11/11; the theme-related screens display correctly without any errors; the log file shows no new entries; the git repository for CRM hasn’t changed either → `crm:link -- --force`.
+- `task test:devcycle` verified real edits and their rollback. PHP took 1.2 s, Smarty 0.26 s, the PHP dictionary 1.1 s, CSS 0.9 s and Vue 0.8 s. On a compilation error the watcher wrote nothing, so the page continued serving the previous build. Fixing the error took 0.5 s. Rollback restored the original build ID. Smarty and OPcache see modification times to the nearest second and can miss a second write in the same second. See `DEVELOPMENT.md`.
+- With the theme enabled, the native calendar form created a synthetic task only in the test database. The task was subsequently deleted. CRM and repository files did not change. The mounted directories were `ro` in the PHP-FPM namespace. ModernUI added only its own registrations and tables to the development database.
+- Module code: On the settings page, there are HTML forms for adding/removing users or roles; the `Toggle` function switches between the `pilotAdd*`/`pilotRemove*` modes; the model used is `ModernUI_Pilot_Model`, and the text is available in RU/EN/DE formats; a PHP test is also included. ZIP file version 0.1.0, containing 44 files; SHA-256 hash: `17119c3cfb0903f14e647e93bddb53951e58464619cabe9a7952fcc8175909e3` (source code before committing). Additional tools: CLI scripts `dev/crm-*.php` utilize `vendor/autoload.php` for initialization (just like `index.php` in version 8.4.0).
+- The Playwright scripts are located in `frontend/e2e/` (`MU_E2E_TARGET=dev|c81|c85`; passwords for the staging environment are generated in `.local/`): `install`, `import`, `modernui` (+ network connectivity checks), `clean`, `baseline`, `devcycle`, `devrecord`. Relevant commands include: `task clean:*`, `task test:e2e:clean`, `task baseline`, `task test:devcycle`, `task test:devrecord`, `task crm:import-zip`. The tests comprise: `task test` (PHP versions 26 × 8.5/8.4/8.1; database migrations 26 × 2; vitest 18; package size 463), `task lint`, `task privacy`.
+- Core 8.4.0 behavior (`compatibility.md` §3): the vtlib console has no autoloader (workaround: `php -d auto_prepend_file=vendor/autoload.php`, removal syntax `--remove=ModuleName`). `vtws_create` fails for documents with line items. After module removal, the manager offers only “Update.” The core issues warnings on PHP 8.5.
+- Not done (according to the plan): reformatting of screens (04), editor for settings and menus, transferring JSON data (05), updating with the new migration version and adding a delete button (10), as well as testing the core language packs on a clean environment (not mandatory).
+- Next step: prompt 04.
+
+### 2026-11-03 — Pre-commit checks for stage 03
+
+- At the request of a user, changes for Stage 03 have been prepared and ready for commit: a clean test environment, browser test scenarios, pilot control functionality, and relevant documentation. The status of these phases remains unchanged.
+- We ran `task lint` and `task test` again: For PHP, there were 26 tests for each of the versions 8.5/8.4/8.1; for the migration process, there were 26 checks for each of the two temporary databases; for Vitest, there were 18 tests; and for the package, there were 463 checks. We also verified the syntax of `dev/clean/clean.sh`, `git diff --check`, and `task privacy` (for a total of 152 files).
+- The browser scenarios and ZIP installation were not rerun. Their results are recorded under stage 03. The development CRM’s tracked files were unchanged.
+
+### 2026-11-03 — Theme and shared runtime (Stage 04)
+
+- Development environment: Vtiger 8.4.0 (with a modified core), PHP-FPM 8.5; `git status` for the CRM system shows no changes before, during, or after this process. After restarting the machine, the connection was re-established using the `task crm:link` command; the e2e session was updated by executing the corresponding script.
+- Tokens (measurement solution, `architecture.md` A11, §5.1): Previously, the cached tokens in `localStorage` would display default values 100–230 milliseconds after the initial rendering (RTT of 100 ms); these values would be updated after any configuration changes, module updates, or on each page when the storage was disabled. Now, the implementation uses `ModernUI_Tokens_Model` (with revalidation, `primary-strong` contrast ratio ≥ 4.5:1, options for `hover`, `soft`, density, size, and font), along with `ModernUI_Tokens_Action` (CSS rules like `html:root:not(.mu-off){--mu-…}`), `immutable` settings for matching keys, `no-store` for other cases, and an empty configuration when no active theme is selected. Additionally, there’s a third reference link `HEADERCSS` for `ModernUITokens` with the same processing logic; the token settings are stored in `Bootstrap` (`appearance.tokens`), and the shell checks these settings against templates and inserts them inline. The cache key includes the role and its source setting. The calculations in TypeScript (for previewing stage 05) are verified against the PHP test set `tests/fixtures/tokens.json`. The personal preferences page also includes fields for “Density” and “Text Size” in Russian, English, and German without relying on JavaScript.
+- Skin (`frontend/src/skin/`, `design.md` §9): Complete set of tokens (`_tokens.scss`): backgrounds, text, accents, borders, semantic colors, spacing, radii, shadows, layers, densities, durations; the Inter font, as well as elements for v7 pages; buttons, fields, labels, groups of fields, Select2 3.x, tabs, blocks and panels, tables, messages, `.vt-notification` notifications (displayed based on icon type), qtip, tooltip/popover, drop-down menus, modal windows, datepicker, daterangepicker, timepicker, autocomplete, headers (colors, search, focus) – only visual changes, no DOM alterations; `display`, sorting, and click areas; rules for “bare” elements under `:where()` (do not override core or icon classes); a default focus ring with no specific properties; semantic colors, inline text colors, as well as disabled/readonly/error states are preserved. The geometry of the v7 skin layout remains unchanged (stage 06). Issues found and resolved:   - The quick creation panel was being overlapped by a form; within modal windows, the geometry used was v7, while the quick creation panel itself used scrolling.   - The labels of related tabs were overlapping (with a padding of 13 px, similar to v7).   - The settings menu had dark text on a dark background; this coloring has been removed.   - The `.fa` icons inside `<strong>` tags were removed, as well as the color of links in the module bar (which were controlled by `:where()` rules).
+- Runtime (`frontend/src/boot/runtime.ts`, `architecture.md` § 7.3): `IslandRuntime` with `place()` (capability checking), within the range of `listen/onAppEvent/timeout/interval/observe/onDispose`; reassembly after redrawing (one `MutationObserver`, checked once per frame without scanning); limited by the range of 5 for reassembly; using tokens `data-mu-replaced`/`data-mu-islands`; shell protection to prevent repeated execution (`data-mu-runtime`); levels `data-mu-level` (`islands`/`skin`); complete teardown, including token tables. Loader that does not use a token cache and does not include the `r` parameter. The module configuration page uses the same runtime.
+- Tests: `task lint`; `task test` — PHP 31 × 3 versions, database migrations 26 × 2 instances, vitest 28 (tokens, `Bootstrap` validation, runtime using `happy-dom`), package 483; e2e `modernui` 17/17 on the dev environment for both DEV and PACKAGE builds (new features: tokens generated from the first render without using the shell or cache, PJAX-based list reloading, redesigned header layout, second loader/entry element, keyboard and focus ring functionality for lists and forms, quick creation interface, JavaScript-free implementation, fixes for skin/rendering issues with tokens). `task test:devcycle` 9/9 (CSS and Vue updates via watchers, without using ZIP files). `clean` + `modernui` 27/27 on environments `c81` and `c85`.
+- Screenshots (`task shots`): 18 screens and open controls (Quick Create, Select2, calendar, validator error, notifications and menu) at 1440/1024/768/412 px with the theme on and off, 200% at 1280 px, and island labels in ru-RU/de-DE. The clean instance stores captures in `.local/shots/` and the development instance uses a private directory. The Cloud reference was checked using Playwriter (signed-in, read-only session). Cloud’s appearance had changed since 2026-11-01. The `design.md` specification was unchanged (`design.md` §9).
+- Package: `ModernUI-0.2.0.zip`, 46 files, 323 787 bytes, SHA-256 `3bc99acfdfd04cd203ffdf7b627d0fefc9ed282e3548546ff268b930ab1ef3f0` (the stage's working tree before commit. After the commit, `task package` recalculates the SHA). PACKAGE: “Update Now” upgraded both clean instances from 0.1.0 to 0.2.0. Core files were unchanged, 27/27 scenarios passed, and the PHP log contained no messages from ModernUI files. On the development instance, `task crm:import-zip` (“Update”) installed 45 CRM files matching the ZIP. E2e was 17/17, 15 themed screens had no errors and the PHP-FPM log had no new lines. `task crm:link -- --force` restored development mode.
+- Measurements (`task measure`, `verification.md` §2.3): with the theme, FCP rose by +4…20 ms and load by +15…47 ms, with +8 requests and +152 KB on a cold load (the total was lower because the v7 OpenSans fonts were not loaded), and 0.3 KB on a warm load. CLS ≤ 0.048, the same as with the theme off. `Bootstrap` took ≈ 5 ms and returned 304 in 10/10 cases (Q9). The first frame was already themed (Q8, to be repeated with the favorites bar in stage 06).
+- Commands: `task shots` and `task measure` (`DEVELOPMENT.md`, `README.md`, `AGENTS.md`). Development dependency: `happy-dom` 21.0.4 (`dependencies.md`). `dev/crm-links-for.php` also displays the token link. Module version: 0.2.0.
+- Deferred as planned: theme shell and navigation, the favorites bar and lists (06), appearance and menu editors (05), and complete record views and forms (07). The development extension matrix spans stages 06–10. Stage 04 covered regression checks and screenshots of baseline screens.
+- Next step: prompt 05.
+
+### 2026-11-04 — Theme and menu settings, selection of RU/EN/DE (Stage 05)
+
+- Dev environment: Vtiger 8.4.0 (with modified core), PHP-FPM 8.5; `git status` CRM – unchanged from the original theme; any external modifications made during this phase were merged into the CRM development; for details, see `PRIVATE.md`. After restarting the machine, the configuration became `task crm:link`. Registration settings: `task crm:update` → 0.2.0 → 0.3.0 (the configuration scheme remained the same as in 1: new keys were added to the documents in `v:1`; tables and links were not altered). All previous settings and tests were preserved.
+- Server (`settings.md` §4, §6.2, §8, §9, §13): keys `branding.logo`, `branding.title`, `navigation.groups`, `navigation.hidden`; validation of labels (RU/EN/DE/`*`; 1–60 characters, no special characters, `<>`, or script URLs); menu structure (only known fields; route format: module/view/4 parameters; URL generation by the server); error logging for each failure. `ModernUI_Menu_Model`: candidate items are determined strictly based on Vtiger permissions (`getAllVisibleModules()` + custom screens outside applications; items hidden in the CRM menu editor are also hidden). `assemble()` method: groups new modules either into the application’s main groups or into the “Other Modules” category; hiding is only applied to the menu visible based on user permissions; label validation follows §6.2, item 8. `Bootstrap`: menus, branding settings, `locale.default`, `personal.inherited`. Administrator actions: `Data`, `Save` (`save`, `previewMenu`, `deleteRole`, `resetUser`), `Logo`, `Transfer` (`export`, `preview`, `apply` with `fingerprint` verification and transaction handling). Personal preferences: favorites include only the user's accessible modules. An optional revision detects conflicts between tabs. GD re-encodes the logo as a PNG named `modernui_<sha1>.png` in `test/logo/`, served by `public.php?type=logo`. Unused logos are removed after one day and when module data is deleted. Page forms opened without the editor return to the same page (`&editor=off`).
+- The frontend settings editor (`src/settings/`) covers Appearance, Menu, Users and roles, Compatibility, and Import and export. Global and role scopes inherit per key. It provides a live token preview, server-rendered menu previews in RU/EN/DE, Cancel, Save and Reset section, and a conflict dialog that compares versions before reloading or overwriting. Menu editing supports `vue-draggable-plus`, buttons, `Alt+↑/↓`, `Enter`, `Delete` and undo. The editor also handles icons, logo uploads and import reports. The preferences editor (`src/preferences/`) changes the theme language without losing a draft and controls density, text size, policy-allowed colors, ordered favorites, compact and standard views, tab conflicts and reset. The `navigation` shell island handles the user menu, favorites and compact view. The `brand` island overlays the v7 logo with the theme logo and name only when a custom logo is set. Editor dictionaries live under `i18n/locales/editor/*`. Editor code and text are in the `editor` chunk, which the shell does not load (`common` is 33 KB gzip). Vue did not track `hasOwnProperty.call()` on the reactive proxy, so the preview stopped updating after the first key edit. An `in` check and a regression test fixed it.
+- Checks: `task test` ran PHP 39 × 3 versions, MySQL 26 × 2, transfer 45, vitest 37 and package 593. `task lint` also ran. E2e passed 28/28 on the development instance in DEV and PACKAGE, and 44/44 on each clean instance, `c81` and `c85` (users U/G/A2: denial of administrator actions, personal keys and another user's ID, menu permissions, scope precedence, role changes and conflicts between two administrators). JSON was transferred between instances in both directions, with unknown users and roles listed in the report. `task measure` ran in DP (`verification.md` §3). PACKAGE: the same ZIP was applied with “Update Now” on the clean instances (core hashes unchanged, no ModernUI messages in the PHP log) and “Update” on the development instance after `crm:unlink` (56 files matching the ZIP). `crm:link -- --force` restored DEV. One procedural issue surfaced: immediately after `crm:unlink`, PHP-FPM's OPcache still reported that a file existed. During that window one page failed on `require_once` for the link handler. `task crm:import-zip` waits 5 s (`DEVELOPMENT.md`).
+- Package: `ModernUI-0.3.0.zip`, 57 files; SHA-256: `8b1de34a8b510e1e35780dc70bea37b6b6d760411e77be44752ef6ef666932c5` (this is the hash of the code before it is committed; after committing, the SHA is recalculated by the `task package` process). New dependencies include `vue-draggable-plus` 0.6.1 and `sortablejs` 1.15.7 (MIT license, see `dependencies.md`). New tools added: e2e-related files `settings` and `access.spec.ts` in the `clean` project, as well as `dev/clean/tools/set-role.php` (allows changing the role of a synthetic user via the core API; used in `clean.sh php`).
+- On the development environment, the staff did not have access to these settings (their passwords were unknown and not changed): user authentication tests with different permissions were conducted on a clean test environment; on the development environment, an administrator used a browser along with the `dev/crm-menu-for.php` file (with read-only access) to test the menus and settings for two non-administrators with different roles, using the same code as `Bootstrap`. Each option was verified against the corresponding user permissions (the code for these checks is included in the ZIP file). The issue was identified and fixed: lines containing the `vtiger_app2tab` variable with an empty application value (which were generated by certain extension installers) caused modules that did not exist in the v7 menu (such as “`Events`” and modules without a display screen) to appear under “Other Modules.” These modules are now hidden until an administrator decides to include them.
+- It wasn’t implemented (according to the plan): a mega-menu instead of the v7 app menu, a selected-item bar above the header, a module search function (stage 06 – the menu data and settings are already the same), and a module deletion button (stage 10).
+- Next step: prompt 06.
+
+### 2026-11-05 — Navigation and Lists (Stage 06)
+
+- Dev environment: Vtiger 8.4.0 (with modified core), PHP-FPM 8.5; `git status` CRM → 0 for pre-, during-, and post-phase tasks (the CRM system has been migrated to another parallel development branch for details see `PRIVATE.md`); after the machine is restarted, use `task crm:link`. Registration process: `task crm:update` → 0.3.0 → 0.4.0 (configuration scheme remains the same as 1; tables and links also remain unchanged).
+- Server: `Bootstrap` – `menu.groups[].app` (application v7 group), `menu.modules` (all modules that the user can open, including hidden ones); a system menu item `users` for administrators; the token table – `--mu-favorites-bar` (`ModernUI_Tokens_Model::layout()`, `settings.md` §7).
+- Frontend islands: `mega-menu` (Reka Dialog: module search handles ё/ß/umlauts. Sections use `role=tablist` with hover, click and arrow-key navigation, show modules in the selected section and include “Service and settings.” “More” contains v7 menu links absent from the theme. At ≤ 768 px, the menu uses the full screen and an accordion), `favorites` (star to add or remove the current module, customize, tabs, compact view and scrolling), and `module-rail` (modules in the page’s section according to the menu settings). The stage 05 `navigation` island was removed. Adapters: `adapters/v7/page.ts` (`_META` and CRM links under a subdirectory) and `adapters/v7/appMenu.ts` (parses the app menu and v7 rail). At runtime the decision to replace the original is made on mount. `setReplaced()` handles later changes. Skin: `_shell.scss` (reserves rail space and offsets fixed v7 layers below the header; Duplicated in the CSS shell): `_lists.scss` (background for list pages, list sidebars, action panels, and pagination; 18 × 18 icons, sorting labels; link labels using the text color except for those with inline color specifications; empty lists, and a loading indicator in the center). Texts and `aria-label` tags are in RU/EN/DE.
+- Issues found and fixed. The shell loaded the editor chunk because the `editor` group pulled in its dependencies (`includeDependenciesRecursively: false`, `architecture.md` §7.5). At 768–991 px the system-menu button did not fit in `#navbar`. The v7 icons wrapped onto a second line and the header covered the start of the page. The menu moved to the favorites bar and is hidden in `#navbar` at those widths. The same items are available in the mega menu. The 50 px system-menu container and the theme’s line metrics (13/1.5 versus 12/1.4 in v7) made the stock 8.4 header 1.7–3.5 px taller than the `#page` offset. The icon row now uses a height of 42 px and the v7 metrics. On narrow screens, v7 header rows begin to the left of the viewport even with the theme off. The favorites bar is anchored to the viewport and the mega-menu button moves into view. The shell CSS also supplies the geometry so the bar cannot cover the header if the skin fails to load.
+- Tests: `task test` – PHP 41 × 3, MySQL 26 × 2, and migration of 45 items; vitest 52 cases, 593 test packages; `task lint`: e2e tests 39/39 on the dev environment in DEV and DP; 56/56 cases on `c81` and `c85` (new project `navigation` and navigation validation in `access.spec.ts`; see `verification.md` §3); measurement of `task measure` in DP (Q8 – no deviation from the standard range); image resolutions: 1440/1024/768/412, 200% scale (dev environment images stored in private catalog; clean environment images in `.local/shots/c81/`). The required dev environment template for headers and lists is `PRIVATE.md`.
+- Package: `ModernUI-0.4.0.zip`, 57 files, SHA-256 `651aa9efd41994a6604b36f7f06716d74ca7c2b40b846b5c922aa45a1127a20b` (the repository tree before the commit; after the commit, the SHA is recalculated by `task package`). For the production environment: “Update Now” is applied to both instances (the core remains unchanged in terms of hash values); for the development environment: use `task crm:import-zip` (56 files = ZIP format), followed by `task crm:link -- --force`.
+- Discovered during testing: Browser scripts on the same instance cannot be executed concurrently—the administrator’s session must remain active, and the secure mode (`DEVELOPMENT.md`) must be enabled; Reka adds an “out-of-band click” mechanism to the dialog box, which triggers at the next possible moment after the page is opened.
+- Deferred as planned: record views and forms (07), other screens and extension adapters (08), the 56 px Cloud header height (deviation [A], `design.md` §10) and a “New interface” entry in the v7 user menu. Preferences were accessible from the system menu, mega menu and favorites bar.
+- Next step: prompt 07.
+
+### 2026-11-06 — Record views and forms (stage 07)
+
+- Development ran Vtiger 8.4.0 with a modified core and PHP-FPM 8.5. CRM `git status` showed 0 paths before, during and after the stage. `task crm:link` was used after a machine reboot. Registration stayed on schema 1, module version 0.5.0. Before scenarios that write records, the instance integrations were checked: mail went to a catcher, cron did not run and SMS was disabled. No email was recorded during this stage.
+- Decision: the record detail view and form remain full v7 pages (A6). There are no new islands and no imitation of Cloud blocks absent from Open Source. Only the skin changed (`design.md` §11): `_records.scss` covers metadata in key header fields, wrapping summary values instead of unnecessarily truncating them at 13 px, line items, comments and history. In `_forms.scss`, date/time/currency/percentage fields have one border on the `.input-group.inputElement` wrapper, focus styling via `:focus-within` and errors via `:has(> .input-error)`. It also styles the check and cross for inline editing. `_navigation.scss` sets related tabs to 12 px and label weight to 500.
+- Screen checks led to four fixes. The white save checkmark for an inline edit was invisible because the theme background covered the green v7 background. Date, time and currency inputs showed two borders because the theme styled an inner field already framed by a v7 wrapper. The first related tab’s label overlapped the second because 13 px Inter at weight 600 is wider than the 12 px OpenSans-Semibold used by v7. Summary values were clipped.
+- Acceptance compares the same page in the same CRM in safe mode, independently of the theme's own screenshots. The new e2e `records` project (`frontend/e2e/records.spec.ts`, helpers in `records-support.ts`, both instance types) covers record Summary, Details and history: header/extension buttons, tabs, blocks, widgets, values and inline-edit pencils; tab labels must not overlap more than in v7. It checks create/edit/quick-create forms in DOM order: submit payload, value, cell/field visibility, required, disabled/read-only and label for each control. Changing picklists/multipicklists must produce the same sequence of visible/hidden/required fields (on development, Conditional Layouts for the instance module, `MU_E2E_FORM_MODULES`). SalesOrder/Quotes/Invoice/PurchaseOrder tests cover product/service popups, quantity, v7 line-discount popover, global discount, tax mode, adjustment, line removal/reordering, totals and serialized form. Saving an organization, contact or order with lines must produce the same request body and the same values/rows after reopening. It also compares PDFMaker template text, reference autocomplete/calendar/CKEditor widgets, one Save request (none on Enter, one on double click), validation (visible error, no submission, input retained), inline edits (`PreAjaxSaveEvent`/`PostAjaxSaveEvent`, v7 message on server rejection, expired session by logging out in another tab), cancellation, RU/EN/DE (same form and payload), and 1024/768/412 px. Clean instances cover U's hidden/read-only fields and another user's record, G's view-only access to another user's record, a document with attachment and a comment. Tests create and delete synthetic `MU07-<mode>-<run>` records; development orders contain services only.
+- The tool used for testing the dev environment (which simulates the “user’s perspective” but only performs read operations; the tool itself remained unchanged)—both without a theme and with a theme—consisted of 27 modules, with 0 differences found (`verification.md` §3).
+- `task test` covered PHP 41 × 3, MySQL 26 × 2, transfer 45, Vitest 52 and package 593. `task lint` ran. E2E on development passed 53/53 in DP. The same DEV scenarios had one transient shell entry-load failure at project startup and a clean rerun. The clean `c81` and `c85` instances each passed 73/73 (1 PDFMaker check skipped because it was absent) and scenario G passed 1/1 on each. `task privacy` ran. Record and form screenshots at 1440/1024/768/412, with and without the theme, are private.
+- Package: `ModernUI-0.5.0.zip`, 57 files, 445 659 bytes; SHA-256: `043605525f12fec92df2644fb1fbbc569401f27471dede3c4d4287e0be39cf60` (this is the hash of the code before committing; after committing, the SHA is recalculated by the `task package` process).   For the production environment: Update both instances from 0.4.0 to 0.5.0 using the Update Now option; the core files remain unchanged based on their hashes. For the development environment: Use the command `task crm:import-zip` (56 files, in ZIP format), followed by `task crm:link -- --force` to apply the changes.
+- Tools: The `useLocalBuild()` function has been moved to `e2e/support.ts` (`MU_SHOTS_LOCAL_BUILD` for screenshots, `MU_E2E_LOCAL_BUILD` for clean-room test scenarios); the `task test:e2e` and `task test:e2e:clean` commands now include processing of the `records` files (`DEVELOPMENT.md`, `README.md`, `AGENTS.md`).
+- Observed in version v7 (not in the documentation, but in `compatibility.md` §7): The inline edits made while on a page are retained when the user leaves the page; comments are sent via the `FormData` associated with the entire form; there is a prompt asking whether to copy the organization’s address after selecting it; clicking on the email address in the popup opens an email window; in the modified version of the form, there is no field for applying a general discount.
+- Not done (according to the plan): other screens and expansion adapters (08); the tabs for the cloud card, which are not available in open-source versions.
+- Next step: prompt 08.
+
+### 2026-11-06 — Other screens and adapters (Stage 08)
+
+- Development environment: Vtiger 8.4.0 (with a modified core), PHP-FPM 8.5; `git status` shows 0 changes before, during, and after this step. The module version is 0.6.0, and the configuration scheme remains the same (1): a new key `adapters.disabled` has been added to the `v:1` documentation files; tables and links have not been changed.
+- The read-only screen survey (`frontend/e2e/screens.spec.ts`, `task test:screens`) builds an inventory from each instance: native special screens (home, calendar, reports and wizards, chart setup, documents, import, duplicate search, recycle bin, mail, templates, My Preferences, and field, role, picklist and workflow editors), every Settings menu entry and its edit forms, each module’s list and first record, dialogs and popups. Private screens come from `MU_SCREENS_EXTRA` outside Git. Each screen opens in safe mode and with the theme to compare missing or obscured actions, new errors, overflow and theme level.
+- Fixes from screen checks: on calendar pages, the theme’s module bar had replaced the v7 view selector and hidden Shared Calendar and List. Link coverage now accounts for the module view, with default URLs in `Bootstrap.menu.entries`. Dark v7 table headings (`tr.blockHeader` in reports, sharing, profiles and extension settings) were unreadable with the theme’s dark text. Blue links on colored rows and headings, dashboard widget titles overflowing their container, and the favorites bar and shell buttons appearing in browser printouts were also corrected. When v7’s `ready` handler failed (Import reached by direct URL), the shell watchdog prevented startup. The shell now starts after `load` in that case.
+- Adapter registry (`architecture.md` §7.6, A13): `ModernUI_Adapters_Model` – The module is installed and active; the version falls within the verified range. The relevant files, tables, and fields are in place, and the administrator has not disabled it. The styles are stored in the token table (the cache key contains a list of adapters). The client-side components consist of a separate chunk that performs DOM validation and has its own subscription area; the screen rules are defined by the `skin`/`standard` settings. The editor’s “Compatibility” information is provided in the adapter table, along with an toggle switch for Russian/English/German languages. Adapter 0.6.0 is `pdfmaker` (PDF Maker 4.x: used for template editor tabs). Specific CRM system requirements are detailed in its ModernUI configuration profile, which is stored outside the repository (`PRIVATE.md`).
+- New scenarios: “`special`” (for both instances) – adapters for only active extensions and their disabling, the adapter table, pages outside the main interface (login, password recovery, installer, web forms, mobile and portal APIs, web services, short links, “`crmtogo`”, report printing) without a theme, printing without a wrapper, the same request and export file, CKEditor without theme styles, panel sliders, dragging events in the calendar (on the `clean` instance – a synthetic event with and without a theme: the same “`DragDropAjax`” request), PDF core; “`extensions.spec.ts`” (for the “clean” project) – an unknown “`Gizmos`” module (“`tests/fixtures/gizmos`”), installed after ModernUI: application group menus, limited user permissions and profile changes, disabling and enabling, removal (“`dev/clean/tools/remove-module.php`”) – the menu and selected pages still function. The fix is archived using the scenario.
+- Tests: `task test` – PHP 47 × 3, MySQL 26 × 2, and the migration of 45; vitest 58, the 613 package; `task lint`; e2e on the development environment at DP 61/61 (+4 are skipped: only the pure test environment is used); on `c81` and 87/87 (PDF Maker is not available – so 1 is skipped), on `c85` 86/87 → after fixing the calendar script (the response from the server in PHP 8.5) – no crashes occurred; with the final ZIP file, both 58/58 and 47/47 are available on the development environment; screen inspections: development environments 208/207 (DP) and 97 with the final ZIP file, `c81` 120, `c85` 120 (only regarding the styles of the screens – 3 shows the screen with its own bug v7 or its own wrapper); `task privacy`. Screen levels and results for various extensions across different versions: `compatibility.md` §5.7, §8.
+- Package: `ModernUI-0.6.0.zip`, 59 files, 454 344 bytes, SHA-256 `e4096846458bacd0e903448d690350d695b6810b1e23adc6a7bb5f8d002f981c` (the branch before the commit; after the commit, the SHA is recalculated by `task package`).   For a clean installation: Update from 0.5.0 to 0.6.0 and then apply further updates to both systems (the core files remain unchanged based on their hashes).   For the development environment: Use `task crm:import-zip` twice (for the intermediate and final builds), followed by `task crm:link -- --force`.   Observation: After executing `unlink`, the OPcache cache clearing process took longer than 5 seconds; the import script reloaded the page up to 45 times (`DEVELOPMENT.md` details).
+- It was not done (according to the plan): a full audit was not conducted, and browsers other than Chromium were not tested (during phases 09–10); additionally, adapters for extensions that were not installed or were disabled on the test devices were not taken into consideration—compatibility with such extensions was not claimed.
+- Next step: prompt 09.
+
+### 2026-11-06 — Plan revision following the visual audit (planning only)
+
+- At the user's request, the authenticated Cloud reference and the development instance were reinspected with Playwriter: list/menu, record/form, system settings and the ModernUI editor. The usual read-only DEV mounts were restored before inspection and the theme was confirmed active.
+- Structural differences were identified in the following aspects: the header, the permanent side panels of the list, the font/color scheme of the buttons, the full-screen v7 card layout, as well as the composition of forms and settings. In the cloud-based interface, the internal settings feature contextual side navigation; therefore, requiring the removal of all side panels would be a mistake.
+- Added `ui-audit.md` (facts, reasons, scope of the audit) and `visual-parity.md` (V/F, V01–V12, measurements, tolerances, exception rules). Previous restrictions regarding geometry in the PLAN/COMMON/architecture/design sections have been revised; the implementation history and test results for versions 01–08 have been retained.
+- The 13 sequence of prompts 09–21 has been prepared. The previous unfinished 09/10/11 tasks have been moved to 19/20/21; before them, there are steps for verifying integration, screen modifications, and a complete visual inspection. The local instructions for launching `USAGE.md` have also been updated.
+- The new phases remain “unstarted.” The images from the current inspection serve as preliminary private evidence, not a complete and finalized baseline; the missing components and prototypes correspond to Stage 09.
+- Documentation checks confirmed one file for each stage number 09–21, correct PLAN/USAGE links, no obsolete prompt names and documentation-only changes. `git diff --check` and `task privacy` passed. Code, build, ZIP installation and business data were unchanged. Functional tests and PACKAGE runs were not performed in this session. The CRM Git tree had no new changes.
+- The next step is `prompts/09-reference-and-layout-proof.md`.
+
+### 2026-11-07 — Reference and proof of the new layout (stage 09)
+
+- Development environment: Vtiger 8.4.0 (with a modified core), PHP-FPM 8.5; after a restart, no connections were established – `task crm:link`; `git status` for the CRM showed 0 changes before, during, or after the process; the PHP-FPM log contained no new entries. The theme is active (`islands`).
+- **Reference.** Read-only inspection in the user’s Chrome session via Playwriter (1440×1000, DPR 1, EN) established why Cloud looked different in the stage 04 review. `index.php?module=…` opens the older v8 layout. The target v9 uses `/view/…`, while Cloud system settings still use v8, the reference for that screen family. V01–V03, V05–V09 and V11 (Calendar) were captured along with 1920 and 1024 widths and a font sample (Cyrillic rendered in Arial, Poppins 400/600 loaded). Two repeat captures differed by 0 pixels. Only synthetic records were created in Cloud (3 organizations and a product). No emails or notifications were sent. Screenshots, measurements and the SHA-256 manifest are private. `visual-parity.md` §5.2 assigns owners to gaps.
+- **Design**: `design.md` §13 – Measured tokens, composition by families V01–V12, registry D01–D30 with stages; Inter, geometry v7, and the old palette are not transferred to the target.
+- **Integration** (Solution A15, `architecture.md` §7.7): Tested via code version 8.4.0 and the dev environment for the header/bar, filter, and list page components; functionality related to opening rows (`List.js`), default core overlay styles, and quick preview features were also verified. Additionally, the Detail/Edit handlers, AJAX/CSRF mechanisms, modal dialogs, delegated events, and teardown processes were tested. Comparisons were made regarding CSS layout adjustments, node repositioning, iframe integration, and the use of a custom form; in this case, an overlay style for the core was chosen to intercept navigation events. Solutions A2/A6 were revised accordingly.
+- **Prototype**: (Accounts, `layout.modules`; disabled by default): `src/modules/ModernUI/models/{Settings,Client,Tokens}.php`, `actions/Tokens.php`, `frontend/src/record/{overlay,target}.ts`, `frontend/src/adapters/v7/record.ts`, `shell/boot.ts`, `skin/_layout.scss`; texts in RU/EN/DE. Identified and addressed during development: parameters `app.request` (`data`), the `registerRelatedRecordSave` callback for saving parent records (reloaded instead of intercepting the form submission); the modified code now calls `form.submit()` and displays the “Save” button before navigating away from the page; navigation events are intercepted along with the `hideProgress()` function; version v7 copies the `focusin.modal` property and modal button handlers, which are removed when the modal is closed; the `hidden.bs.modal` class of the nested popup is applied only to that popup, ensuring it doesn’t affect other elements; record restoration is only possible via `reload`/`back_forward` actions.
+- **Checks**: `task lint`. `task test`: PHP 49 × 3, migrations 26 × 2, transfer 45, vitest 63 and package 613. DEV: `modernui` + `navigation` + `layout` passed 34/34. ZIP **0.7.0** `621139c45da990554502c8c59f6b3c9152270c79eb96cd0e1fff6c20f2eded81`: the clean instances used “Update Now” on `c81`/`c85`. `layout` passed 7/7 on each. The full and overlay forms had identical fields, and handler counts did not grow. Core hash checks showed that only ModernUI files changed. On development DP (`crm:import-zip`), `layout` passed 7/7 and network checks 2/2. `crm:link -- --force` restored development mode. Synthetic organizations `MU09-…` were removed.
+- **Paired visual checks.** `dev/visual/states.json`, `dev/visual/compare.py`, `frontend/e2e/pairs.spec.ts`, `task visual:pairs` and `task visual:compare` use the thresholds in `visual-parity.md` §5.1. The prototype’s record and edit dialogs matched Cloud in x, y and width. The remaining filter tree correctly failed the list-start threshold at 257 px versus 0.
+- Didn’t do it (according to the plan): cloud-based internal window layout, tabs, actions of extensions within the window (13), forms (14), fonts and tokens (10), as well as other modules and screens. Next step: `prompts/10-visual-foundation.md`.
+
+### 2026-11-07 — Palette, fonts and shared components (stage 10)
+
+- Development instance: Vtiger 8.4.0 (a distribution with a modified core), PHP-FPM 8.5. Mounts were in place. CRM `git status` reported 0 changed paths before, during and after the stage. The PHP-FPM log had no new lines. The instance integrations were checked before write scenarios: mail went to the mail sink and cron was not running.
+- ** – Standard states. ** (Chrome user via Playwriter, cloud v9, 1440×1000, EN): To the measurements of 09 have been added hover/click/focus disabled buttons, icon buttons, checkboxes for rows and forms, rows, menus, Select2, tabs, badges, delete dialog boxes, backgrounds, page fonts. It was found that the cloud does not display focus from the keyboard to buttons and pop-up notifications when saving/creating/subscribing/ deleting; secondary buttons do not change when hovered over. One synthetic organization has been created and deleted in the cloud; another has been saved unchanged.
+- **Tokens** (`design.md` §13.4): Cloud defaults are `#3978fe` for primary button fill (the darkened `#315dff` from 01–09 now applies only on hover), `#7b7f85` for labels, `#8e9093` for muted text, `#dfe1e6` for field borders, `#e5e5e5`/`#aaa` for Select2, `#2e81ff` for checkboxes, `#f85c75` for destructive actions and `#e55907` for required-field asterisks, plus shadows for menus, dialogs, blocks and records. The new configurable token is `primary-check`. A custom fill uses its own color if white has ≥ 3.9:1 contrast (as in the reference). Otherwise it is darkened to 4.5:1. PHP, the preview and the shared `tests/fixtures/tokens.json` fixtures agree. On a live page the scenario compares Bootstrap and the stylesheet against `tokensFor()`.
+- **Font**: Poppins 400/600 (`@fontsource/poppins` 5.3.0, OFL-1.1) matches the exact Cloud weights, with `font-display: block`. The `ModernUI Cyrillic` family fixes the Cyrillic fallback to system Arial or, if unavailable, Arimo (`@fontsource/arimo` 5.3.0, OFL-1.1, Arial metrics). Inter remains available via `appearance.font = inter`. The rendered font was verified through CDP: Poppins for EN/DE, Arial for RU and Arimo in Chromium without Arial. Fonts are served only by the CRM. License coverage is recorded in `THIRD_PARTY_LICENSES.txt` and checked by the package test.
+- **Components**: `frontend/src/styles/_components.scss` provides a single set of mixins for the v7 skin and islands (button, field, error, checkbox, radio, tab, menu, badge and dialog). Roles follow the action: “Add record” is primary (selected by action ID because v7 also uses `.addButton` for Import), form Cancel is secondary, list toolbar buttons are white and bulk-action icons sit in a white container. Record header buttons are 36 px, footer Save/Cancel buttons 36.5 px, and record/edit overlay fields 36 px (30 px remains only in small v7 dialogs). The theme overrides core `!important` and inline values: `#1155cc` list links, the distribution's Select2 highlight, the inline form checkbox size and the white background. Exceptions (§13.5) are E1, the keyboard focus ring, and E2, success text. Other values come from Cloud with measured contrast.
+- **Settings.** The default is `appearance.font = cloud`. Schema version 1 stays the same and needs no migration. Scope documents store only explicit keys. New installations and scopes without a font key receive the Cloud appearance. An update preserves saved values, including Inter. Resetting the key restores `cloud` (`settings.md` §4). The font option is labeled in RU/EN/DE.
+- **Checks.** The new `foundation` project (`task test:foundation`, part of `test:e2e` and `test:e2e:clean`, expectations in `frontend/e2e/foundation-reference.ts`, report `.local/e2e-reports/<instance>/foundation.json`) checks tokens, fonts, 50 roles and states across lists, forms, records, quick create, notifications, loading, an empty list and the ModernUI editor, plus densities, 200% zoom and RU/EN/DE. `task lint` and `task test` ran (PHP 49 × 3, migrations 26 × 2, transfer 45, Vitest 63, package 695). The full DEV E2E functional projects passed. Two stale assumptions in the tests were fixed: the former Inter default and a list search retained in the v7 session by another test (`page=1` now opens the list). ZIP **0.8.0** `d0062c2a7790bdd541b5602924df1eddc54a408504bb9b66dc477417bc876309` contained 67 files, 548,359 bytes. On DP, `crm:import-zip` installed 66 files matching the ZIP, with 72 full E2E checks, 21/21 `navigation`/`foundation` checks and `task measure`. On the clean instances, Update Now on `c81`/`c85` changed only ModernUI files. `c81` passed 99/99 plus 21/21, `c85` passed the full suite with `foundation`, 102/102. Styles for all 50 roles matched on the development instance, `c81` and `c85`. DEV was restored.
+- **Cloud visual comparison** (`task visual:compare`): 47 values fell within tolerance, compared with 33 in 0.7.0. Outside tolerance were layout differences (D01, D03, the D05 split, D06 height, D07 and D10–D15) and matching artifacts. Registry: D04 and D08 passed. D05/D06 passed the foundation check with structure deferred to stage 12. New entries were D31 (foundation passed) and D32 (notifications, no reference).
+- Not done (according to the plan): header and mega-menu (11), list frameworks and “Add” split button (12), entry form window (13–14), system and custom settings (15–16). Next step: `prompts/11-cloud-navigation.md`.
+
+### 2026-11-07 — Cloud header and navigation (stage 11)
+
+- Development instance: Vtiger 8.4.0 (a distribution with a modified core), PHP-FPM 8.5. Mounts were in place. CRM `git status` reported 0 changed paths before, during and after the stage. The instance integrations were checked before write scenarios: mail went to the mail sink, cron was not running and the workflow queue was unchanged.
+- **Template** (Chrome user using Playwriter, cloud version v9, 1440 × 1000, EN): For the V01/V02 stage 09, measurements for the header row have been added (labels, separators, logo, avatar). There’s also an open global search field (500 × 36 pixels, located next to the button). The user menu is 260 px wide, with a radius of 6. The mega-menu includes information about active applications, module columns, “no matches found”, and more. The width of the menu menu is 1024/1920 (75% / 60%). Nothing was created or changed in the cloud; the tabs are closed.
+- **Header** (`architecture.md` §7.8, `design.md` §13.7): a 42 px favorites strip and one 56 px row formed from v7 header nodes using CSS (`display: contents` on wrappers, order and positioning; no nodes moved or cloned). It contains the menu button, module name, search button that expands into the v7 field, core icons (Lucide outlines) and extension icons in v7 order, system menu, logo with labels and a round initials avatar. Module header actions in `#appnav`, including extension buttons, use a 52 px toolbar below the header. A module without actions has no toolbar. Breadcrumbs do not repeat after the title except in Settings. The v7 user menu is presented as the cloud-style panel. Space is reserved from first paint (`:has()`, system menu slot), avoiding layout shifts.
+- The **module rail** and its reserved space were removed from every work screen (lists, record detail, form, calendar, reports and documents). The `module-rail` island, `ModuleRail.vue` and stage 09 `layoutCss()` rules were removed. Calendar views and extension links from the rail are now contextual navigation (`ContextNav.vue`, `contextEntries()`). A rail with an item that has no link remains visible. The Settings menu was left intact.
+- **Mega menu.** Cloud geometry places the menu at the top of the header row, spanning 60% / 75% of the viewport with no dimming. Its dark bar has Close on the left, search at 459 and Personalize opening personal preferences. Application entries are 86 px. MODULES uses 216 px columns. CONFIGURATION contains Service and Settings and More. The footer contains Extension Store and CRM Settings/Preferences. Search uses one column and has a no-matches state. Favorites follow Cloud (14 px `#595d5d`, separators, ellipsis then scrolling). RU/EN/DE text uses `context.label`, `menu.modules`, `menu.configuration`, `menu.personalize` and `menu.footer`.
+- Issues were identified and resolved during development: the nested `:has()` syntax was not valid (the tab rules were silently ignored); the collapsed search field had a margin of 72 px, causing it to overlap with the adjacent icon; the animation that changed the width of the search field caused Chrome to insert spaces at the beginning of the field—this animation was removed; the module buttons no longer served their primary function of adding items to the tab bar; the avatar was obscured by the icon layout; on narrow screens, the logo’s text fields appeared too small; and the calendar buttons on mobile devices were displayed as icons instead of normal buttons. Additionally, `foundation` measured the position of the secondary “Import” button incorrectly, causing it to be placed in the panel section instead of its intended location.
+- **Checks.** `task lint` and `task test` ran (PHP 49 × 3, migrations 26 × 2, transfer 45, Vitest 66, package 695). On DEV the full E2E run passed 77 plus `foundation` 10/10 after the fix, with 4 clean-instance-only checks skipped. The new stage 11 `navigation` scenarios are in `verification.md`. ZIP **0.9.0** `03f2f620430c40c80d4becb2333ffc89517f15b4611d53b072bc83476cce2ba5` contained 67 files, 555,101 bytes. Update Now on `c81`/`c85` changed only ModernUI files according to core hashes, and both instances passed 104/104. On DP, `crm:import-zip` installed 66 files matching the archive and the full E2E run passed 78/78, with 4 skipped. DEV was restored (`crm:link -- --force`, registration 0.9.0, same schema). Synthetic records were removed.
+- **Visual parity** (`task visual:compare`, states `V01-header`, `V02-menu`, `V02-menu-search-empty`). All 117 V01–V02 measurements were within tolerance, with 0 outside. At 1920/1024 the header coordinates and menu widths matched Cloud. At 768/412 and 200% zoom all actions were accessible without horizontal overflow, apart from the same 4 px v7 calendar scrollbar seen with the theme off. D01, D02, D20 and D30 passed.
+- Not done (according to the plan): the filter tree and the list control panel (12, D03, D05–D07), the record-taking and action execution window for the module (13), and the forms (14). The toolbar with module action options remains at position 13 on the full record page. Next step: `prompts/12-cloud-lists.md`.
+
+### 2026-11-07 — Cloud Lists, Filters, and Actions (Stage 12)
+
+- The V03–V04 template has been re-recorded in Chrome using Playwriter: including a list of organizations, filters that have been applied, options for selecting lines, sorting functionality, an empty state, and the actual skeleton code in case of network delays. There is also an inventory list showing both a synthetic order and its removal after deletion. The resolution is 1440 × 1000, and no trial banner is included. No external source codes were added to the package.
+- `adapters/v7/lists.ts`, `_cloud-lists.scss`: The filter in the toolbar; the original v7 panel is accessed via a button; column-based searching is available separately; the original “Import” function is still available through the “Add” option. The table occupies the full width of the screen, with a header 50 px wide and rows 40 px high. Batch actions replace regular operations when multiple rows are selected. Pagination, columns, tags, filter settings, and sorting features all use the same existing components and handlers. AJAX is not used to create additional tables or duplicate handlers; support for escaping special characters, focusing on selected elements, displaying full values, custom horizontal scrolling, as well as texts in Russian, English, and German languages are all included.
+- As per the user’s request, additional counters were created using neutral cards in a separate area; the original color was preserved in the left sidebar. The values, links, and semantic colors of these rows are compared with those in the same CRM system without any theme applied. The adapter automatically generates the necessary markings, without requiring the specification of module names or field labels.
+- PDFMaker 4.x: an optional adapter adds the available export action beside the selected rows and invokes the extension's original link. Its template picker fits a narrow screen. PDFMaker retains responsibility for permissions, templates, language, selected IDs and PDF generation. If the extension is absent, there is no button and the adapter is not loaded.
+- Issues that were fixed during the development process include: the shift in the list display when it starts (the layout is already determined by the loader), the issue with pagination, the incorrect state of selected rows due to the hidden PDF button, the height of the filter panel, and the background color for short lists. Tests have been updated to account for these newly implemented features. The inventory scenario now only selects active services; it should be noted that the context of a limited-user account does not inherit the administrator’s session data. For HTTP 500 errors, a proper fallback mechanism using PJAX for full navigation is implemented instead of assuming that the old DOM structure will be preserved.
+- According to the user’s report, the selected settings have been restored. Previously, the “`modernui`” and “`foundation`” themes would clear the user’s document without restoring its contents. The issues related to saving/restoring data and checking the entire document have been fixed; these were merely side effects of the testing process, and no runtime settings were lost as a result. An inventory audit also revealed incompatibility between the main sidebar and the taskbar: the sidebar adapter is limited by the design of the standard taskbar layout, and special screens are affected at stage 17 of the development process.
+- The final audit also identified lists within another type of page and a table inside the extension’s action container. For these elements, the standard layout structure was maintained: CSS is loaded before JS, and both the adapter and the target components now refer to the same contract. The audit verified the actual links in the mega-menu, including those for non-standard initial module types.
+- **Tests:**   `task lint`: PHP 64 files × 8.5/8.4/8.1; vue-tsc, ESLint with no warnings; ES5 loader.   `task test`: PHP 49 tests × 3; migrations 26 tests × 2; code refactoring 45 tests; vitest 66 tests; package testing 705 tests.    DEV: Mandatory matrix tests, list-related tests, and PDFMaker integration.   PACKAGE:   - 84 full dev tests completed, 5 skipped (only pure functional tests); included PDF generation and personal document saving.   - For clean-source scenarios: 108 tests completed; an issue with restricted-test setup was fixed, followed by 51 tests for main regression checks.    The full dev test suite precedes the final checks for empty-state scenarios and list contract validation, which are tested separately below.
+- **Final ZIP 0.10.0.** `3a81333a6bdde28fef2f46010562796ddff3ed7308b0305c7dc8272cb7377668`, 68 files, 567,732 bytes. The native module managers installed it on the development instance and the clean PHP 8.1 instance at the web root and PHP 8.5 instance in a subdirectory. On this ZIP, `test:lists` passed 6 on development with 1 skipped, and 7 on each clean instance. Across 53/28/28 lists, `MU_SCREENS=list: task test:screens` found no lost or overlapping actions, new errors or extra scrolling. For each set of six states, `visual:pairs/compare` found 156 measurements within tolerance, 0 outside and 0 without a reference. The pairs were reviewed. The manifest, screenshots and detailed reports were kept private.
+- 67 installed dev files matched the ZIP archive; 12 923 core files in each clean instance remained unchanged, git CRM was unchanged, PHP-FPM contained no new lines, and the logs of the clean instances showed no messages from ModernUI. All 50 synthetic records from this phase were removed, as well as the synthetic cloud order. The DEV environment was restored (`crm:link -- --force`, read-only connections, version 0.10.0); five selected settings were confirmed after a reload. Documentation, private logs, and local startup sequences were updated; `git diff --check` and `task privacy` commands were executed successfully. Stage 13 was not initiated.
+
+### 2026-11-07 — Menu layers, pagination, and list scrolling (fix for stage 12)
+
+- Three bugs were reproduced from the user's screenshots: pagination over the profile menu, inconsistent sizes for the page-jump field and button, and two horizontal scrollbars. All three checks failed against the previous CSS. The list panel and its background were moved below the global menus. The page-jump controls now use the shared component tokens. Only the duplicate perfectScrollbar bars were hidden. The plugin events and floatThead were retained.
+- The button coverage at screen sizes of 768–1100 pixels has been further refined: the first row no longer aligns vertically with both rows of the panel. Tests are being conducted to verify the button borders, the entire profile area, navigation via page numbers, scrolling to the last column, and the alignment of the fixed header with the table content.
+- Chrome/Playwriter: Cloud profile and developer mode before/after; screenshots of the page layout, scrolling, and the 1024px panel. Functionality testing was done compared to the same CRM without any custom themes. My personal Chrome account was reverted to its normal width.
+- **ZIP 0.10.1.** `72e2c55591e722c6ffcf11fbcc118e429963ec1fa99d31f0b7aacda270f2e6b7`, 68 files, 568,214 bytes. The native importer installed it on the development and both clean instances. On PACKAGE development, the list and two header scenarios passed 10 with 1 skipped (the restricted-user case was verified on clean instances). The clean instances passed 9 each. Coverage included RU/EN/DE, 1440/1024/768/412/720 CSS px and a 1920 px profile. `task lint`, a second frontend lint run and 705 package checks ran. The complete suites from the preceding entry were not rerun.
+- All 67 files installed on development matched the ZIP. All 12,923 core files on each clean instance were unchanged. Disabling DEV briefly triggered the known link-handler availability error. A repeat native import succeeded, with no new PHP-FPM log lines after installation. DEV was restored and personal settings and favorites were preserved. The journal and docs were updated. The next stage was not started.
+
+### 2026-11-07 — Cloud-style record detail view (stage 13, interim entry)
+
+- In Chrome, using Playwriter, the Summary, Details, Updates, and Documents sections of a cloud card were re-examined; in addition, private screenshots and measurements of window borders, tabs, section navigation bars, and form fields were preserved.
+- A ModernUI component that triggers the default access check, a Detail handler, and the templates for the current module have been added. Vue only manages its own buttons, tab overflow, search functionality, and section navigation. The default fields, actions, tabs, and save options remain in the original DOM.
+- Initial tests in DEV mode have confirmed the functionality of opening/closing files, navigating forward/backward, saving lists, and generating direct links. An issue related to the accumulation of file loading handlers upon repeated file openings has been resolved. Further testing is ongoing for editing-related functions, associated data, file extensions, file widths, and permissions. Comparisons between versions V05 and V06 have not yet been conducted; therefore, this phase is not considered complete.
+
+### 2026-11-07 — Cloud-style record detail view (stage 13, complete)
+
+- **Result:** The summary, details, history, and related information are displayed in a larger window above the original list. `Record.php` performs the standard access checks and displays the details of the current module; `Record.tpl` includes the original templates for this module. The fields, actions, JavaScript/CSS code, and save functionality are all managed by the CRM system. Custom Vue components are used to handle the button layout, tab overflow, as well as navigation and searching for existing fields. There are no iframes, copies of the core code, or any additional APIs for record management.
+- **Life cycle:** Restores metadata and the Detail controller, resolves conflicts between the hidden IDs of the background list and the related-list, and clears document loading subscriptions/timers. The Close, Back/Forward, and Reload actions preserve the URL, filter, page, and scroll position; after saving, the list is updated. Related record entries are opened in a new tab within the original Detail/Edit page, while maintaining the parent relationship (as the only overlay layer in the core framework). In case of a request error or JavaScript issues, the direct default card remains accessible.
+- **Appearance:** 69 px header, 52 px tabs, 2:1 Summary layout, Details with 272 px sections and 40 px search/value rows. History, comments and documents are real. Original extension actions remain accessible. PDF Maker initializes when the record overlay opens and retains both buttons, templates and language. Direct Detail specifics and Open Source feature differences are listed in `design.md` §13.9.
+- **V.** The Cloud flow was repeated in Chrome using Playwriter and five states were captured. The development and both clean PACKAGE instances each had five reviewed pairs and 58 measurements within tolerance, with 0 outside tolerance or without a reference. The direct Detail view was checked in a manually reviewed pair. Its additional module actions and tag row are outside the automated geometry checks. The evidence, stage 09 “before” captures and hash manifest are private.
+- **F:** final ZIP, `layout` + `cloud-records`: dev had 14 passes and 1 skip (restricted access tested only on the clean instances). Clean PHP 8.1 at root and PHP 8.5 in a subdirectory each had 15 passes. Coverage included Accounts, inventory, Documents and custom modules, inline edits and comments with actual saves, creating/selecting/removing relationships, pagination/sort/search, original actions and fields, 403/500, delays, unavailable JS, deleted or unauthorized records, RU/EN/DE, 1440/1024/768/412 and 200%.
+- **Additional checks in the final PACKAGE dev stage:** 5 checks for native card creation, saving, and PDF generation; 3 checks for creating, editing, quick creating, and dynamic fields with mandatory extensions. This includes handling PDFs for one record (on/off/overlay) and two selected orders: requests, templates, language, ID, and text of downloaded files all match v7 specifications. Actions are available at 412 px. External signing was not performed.
+- **Artifact:** `ModernUI-0.11.0.zip`, 70 files, 578089 bytes. SHA-256 hash: `2d83c89f650a789baa30e9586d3310b61708cd79144255fc7cbf0364eb53bc34`. One ZIP file was imported by the default manager of all three CRM systems. The 69 installed files are identical. 12 923 core files in each clean instance remain unchanged. The tracked files in the dev CRM system have not changed either.
+- **Checks.** `task package` (PHP 8.5/8.4/8.1, vue-tsc, ESLint without warnings, ES5 and build), `task test` (PHP 49 × 3, migrations 26 × 2, transfer 45, Vitest 66, package 725) and a final frontend lint run. During development, three incorrect related-list requests caused core errors. The conflict was fixed. Unlinking before import triggered the known temporary LinkHandler failure once. A native retry succeeded. The final import and test runs produced no new PHP-FPM lines. Clean logs had no messages from ModernUI files. Core warnings were counted separately.
+- **Closeout.** The stage’s own synthetic records were removed, settings and favorites restored and DEV relinked with `crm:link -- --force`. `task privacy` and `git diff --check` passed. The adapter map, architecture, design, V/F matrices, instructions and private journal were updated. The full form retains the mechanism from 09. Stage 14 was not started. No commit or push was made.
+
+### 2026-11-08 — Cloud-style forms and inventory line items (stage 14, complete)
+
+- **Result:** The “Create”, “Edit”, and “Duplicate” options open on top of the original list; the larger form includes contextual sections, a search function, block cards, two columns, and a built-in save option. “Quick Create” has its own compact layout. The direct link to “Edit” preserves the module’s default functionality. The new `Form.php`/`Form.tpl` files enable access to the actual edit functions, authentication, templates, and module dependencies; meanwhile, `forms/presentation.ts` and Vue only handle the module’s own presentation elements.
+- **Contract:** The original ID/name, CSRF token, fields, dependencies, as well as the disabled/required status and native validation mechanisms are all preserved. During the search process, conditionally hidden fields are not displayed and are removed before validation. Errors are displayed next to the relevant fields and direct the user to the appropriate section. Options such as pop-ups, Select2 components, calendars, rich text editors, and file upload capabilities are available. The Save function uses the original FormData data and the CRM handler; it expects an actual redirect response, and the module’s specific save logic is retained. The Pending state prevents duplicate saves and closes related forms; in the event of an HTTP 500 error, the form values are retained for reattempting the save. Actions like “Cancel” and “Back” confirm that any changes will be lost, and the focus is returned to the previous context.
+- **Inventory:** It’s a real table with CRM-related calculations. There’s horizontal scrolling within the form. Available taxes/discounts and final results are also displayed. The synthetic catalog receives taxes through native forms. Products and services are verified; they can be added, removed, or rearranged. Information includes quantity/price, two rows with 5/12% taxes and different discounts, currency, shipping, and corrections. Saved queries and final results are consistent between OFF/ON states. Server-side recalculations are compared with v7, rather than using the non-saved browser results.
+- **V:** Chrome/Playwriter – Create/Edit/Quick Create functions, reference picker, error handling, cancellation options, and inventory interface with pop-up windows. Six pairs of `dev/visual/forms.json` files exist for each PACKAGE instance: 148 values are within the allowed range, 0 are outside the range, and 0 have no default value; image reviews were conducted. Based on these images, issues with the confirmation layer, button layout, and rounded corners were resolved. The same selection mechanism for sections was found to cause the outer container to scroll; `scrollIntoView` was replaced with scrolling only of the field area, while the header and footer remained in place. This issue was fixed before further testing. The outer wrapper uses `overflow: clip` to prevent the empty default modal placeholder from causing scrolling when focused or navigated. At the end of the field area, the last section with its title is automatically selected; an unnamed summary block does not reset this selection (this regression was reproduced at a height of 1000 px and verified after fixes). Additional tests were conducted on direct editing, 1920 px display resolution, and the narrow inventory interface. Differences in field layout, native qtip functionality, additional actions/columns, and the height of the Quick Create interface are described in `design.md` §13.10; pixel accuracy is not claimed to be guaranteed.
+- **F / run coverage:** the first development PACKAGE run had 36 passes and 5 clean-only skips (`records`, `layout` and `cloud-forms`). After strengthening the tax data, the repeat development regression run had 13 passes, covering full-page/overlay Save, single and batch PDFMaker, widgets and narrow screens. The initial clean runs passed for record detail views, four inventory modules and layout. Test setup fixes normalized the shared catalog and located the rejection message in the native HTML's hidden translation dictionary.
+- **In the final ZIP file:** `test:cloud-forms` – 8 dev versions have been passed, and 1 clean-only version has been skipped. The clean PHP 8.1 version is located in the root directory, while the PHP 8.5 version is located in a subdirectory. A total of 9 versions have been passed. Native regression testing before the final editing was performed on the clean versions – 13 tests were passed, and 2 were skipped (PDFMaker is not available). Tests include saving, overlaying, widgets, validation, reruns, inline operations, cancellation, permissions, files/comments, RU/EN/DE languages, and narrow screens. 3 tests were passed for rerunning the save and comment cleaning process on PHP 8.5. Native/PDF runs precede the final editing of section scrolling and confirmation rounding. The requests and saving handlers remained unchanged after those operations. The full E2E rerun was not performed.
+- **Artifact.** `ModernUI-0.12.0.zip` contains 72 files and is 584958 bytes, SHA-256 `af177f95cda130d183329e1ab8686bf95213562f3f80c399f7383bd35765cd95`. The same ZIP was imported through the native installer into all three CRMs. The 71 installed files matched the archive. All 12,923 core files on each clean instance were unchanged, as were the tracked files in the development CRM.
+- **Static checks:** `task package` covered 66 PHP files × 8.5/8.4/8.1, vue-tsc, ESLint with no warnings, ES5 and the production build. `task test` ran PHP 49 × 3, migrations 26 × 2, transfer 45, vitest 66 and package 745, before the final presentation changes. Final frontend lint and `test:package` were clean. A preflight failure in the development module itself reproduced identically with and without the theme. The core was unchanged. Final runtime runs logged no PHP messages from ModernUI files. Core warnings were counted separately. During one DEV → PACKAGE transition, two transient failures prevented LinkHandler from loading from OPcache. The built-in import retry succeeded and subsequent runs were clean.
+- **Conclusion:** Personal notes and comments were removed; settings and selected options were restored using `crm:link -- --force`. The private manifest contains screenshots, measurements, and hashes. Specifications, V/F matrices, instructions, and logs have been updated; `task privacy` and `git diff --check` show no issues. Stage 15 was not executed, and no commits or pushes were performed.
+
+### 2026-11-08 — Publication of stage 14
+
+- At the specific request of a user, version 14 of the `main` branch has been prepared, including forms, inventory systems in Russian/English/German, validation checks, and accompanying documentation. The list of changes has been verified; before being officially committed, the `task privacy` checks were performed again, as well as `git diff --check`.
+- The code did not change after acceptance; the results and validation limits from the previous record are still in effect. The runtime validation checks were not rerun. Stage 15 was not executed.
+
+### 2026-11-08 — CRM System Settings (Stage 15, completed)
+
+- **Result.** The v7 settings pages with side navigation now use the Cloud settings frame (layout v8). A 53 px “← Back to CRM” row (`settings-back` island) returns to the tab’s last CRM page or the home page. A 47 px `#f5f5f5` breadcrumb bar uses the native settings module heading, path and page actions. Favorites and the mega-menu button are hidden here. CRM and extension icons, the system menu, logo and user remain. The home page is a Cloud-style directory with native summary tiles, a 300×32 search box and groups in four columns. CSS arranges the native settings menu, preserving the installation’s permissions and extensions, CRM translations and URLs, instaFilta search and pinned shortcuts. v7 shortcuts follow the directory. Inner pages have 180 px fixed navigation in `#263238`, Open Sans, v8 tables/tabs/buttons/fields/dialogs, the role tree, editor field cards and the picklist values table. The accents use `settings-primary/settings-link`. Only the frame of ModernUI’s own page is included here. Its editor is stage 16. See `architecture.md` §7.12 and `design.md` §13.11.
+- **Fallback.** With scripts disabled, after a shell failure, in standard view and when printing, the settings pages use v7 via the header guard. This was checked by blocking the shell chunk, using a JavaScript-disabled context and setting `modernui=off`.
+- **V.** Cloud was reexamined in Chrome using Playwriter (home, search with and without matches, Users, Roles, Profiles, Layouts & Fields, Picklists with a dialog, Workflows and Module Manager). Background-tab screenshots used CDP focus emulation. `dev/visual/settings.json` contains 11 states. On PACKAGE development and each clean instance all 266 values were within tolerance, 0 outside and 0 without a reference. Reviewing the pairs led to fixes for the group heading row, empty-result spacing, root role, tabs, picklist table labels and width, field cards and module checkboxes.
+- **F.** `test:cloud-settings` compared the directory with the native v7 menu and summary, including identical search matches, a custom no-results state in RU/EN/DE, Tab from search to the first setting, Back to CRM/navigation/breadcrumbs, seven pages with the same actions, drag and drop and switches, dialogs dismissed without saving, 1024/768/412/200% and fallback. Clean-instance checks covered a restricted user and real MU15 changes: create and edit a role, user with that role, field, picklist value and workflow without tasks, verify their effects in forms and lists, then remove them through the native UI. Permanent user deletion transferred records, and role deletion transferred to CEO. Nothing was sent. `test:screens` covered every settings menu item with the theme on and off. On development, 66 screens showed no missing or obscured actions, errors or overflow.
+- **By the way:** The screen audit does not consider the original `select` and Select2 actions as such actions. It also does not consider the page behind the opened dialog box (this is consistent with v7 and its themes). The direct configuration fields are located below the bar and to the right of the navigation. The navigation in the form sections has headings of type `h4`. The color of the inactive tab when focused is green (this is inherited from stage 13). The `settings` template no longer includes `cloud-settings.spec.ts`.
+- **Inherited:** The `navigation` → “filter → sort” functionality behaves the same as in stage 14. This is true both on the development instance (where changes are temporarily rolled back) and on the clean `c81` instance (where ZIP version 0.12.0 is temporarily installed, followed by a return to version 0.13.0). The behavior of the color extension when switching filters with or without the theme is the same. Analysis: Stage 20.
+- **Artifact:** `ModernUI-0.13.0.zip`, 76 files, 658562 bytes in size. SHA-256 hash: `b888463f1da94bf2cbf8893ad8de69bbfc5bd0318e8351fe26adb664536d98c6`. Default import for dev purposes, along with two clean versions of the artifact. 75 files have been installed; all dev versions are in ZIP format. The core of the artifact remains unchanged. Only new signatures for the list items in `languages/*/custom/` have been added—these are generated by the default list editor. Open Sans 5.3.0 (OFL-1.1) – `dependencies.md`.
+- **Checks:** `task package`, `task test` (PHP 49 × 3, migrations 26 × 2, transfer 45, vitest 72, package 786). Development PACKAGE: `cloud-settings` had 8 passes and 7 clean-only cases. The regression run had 62 passes / 2 clean-only / 1 inherited. On clean PHP 8.1 at root and PHP 8.5 in a subdirectory, each full e2e run had 140 passes / 2 skips / 2 failures: the inherited `navigation` “filter → sort” failure (also present with the stage 14 ZIP on `c81`) and `records`, which depended on the filter left behind and passed in isolation. `cloud-settings` passed 14/14 with real changes. The audit covered 51 settings menu entries. 75 files matched the ZIP and the core remained unchanged.
+- **Closeout.** Test records were removed, personal settings and favorites preserved, the Chrome filter restored and the project’s tabs closed. `crm:link -- --force` restored DEV. The CRM Git state was unchanged. `task privacy` and `git diff --check` ran. No commit or push was made. Stage 16 was not started.
+
+### 2026-11-08 — Publication of stage 15
+
+- At the specific request of a user, a publication detailing the 15 phase within the `main` process was prepared: this publication covers system configurations for CRM within the cloud setup, tokens and fonts from the relevant font family, script guidelines, and the visual design specifications for V09, along with accompanying documentation. Before finalizing the content, the `task privacy` and `git diff --check` phases were reviewed again.
+- The code did not change after acceptance; the results and validation limits from the previous record are still in effect. The runtime validation checks were not rerun. Stage 16 was not executed.
+
+### 2026-11-09 — ModernUI settings and personal preferences (Stage 16, completed)
+
+- **Result.** Settings → ModernUI uses a single page in the stage 15 frame. Its server-rendered header shows the saved theme state, My Preferences and the personal language. Sections cover Activation, Appearance, Menu, Users and roles, Compatibility and Settings transfer. Maintenance is separate and uses the same server-rendered status, immediate switches, recovery and browser check available without JavaScript. Before editing, “Settings for” identifies all users, a searchable role profile or just me. Cloud-style edit cards and field rows show where each value came from. The footer is fixed and a compact sticky preview sits beside the form. The menu editor follows Cloud’s Personalize layout, with groups on the left, tiles, module search, catalog insertion, drag to group, tile menus, keyboard operation, empty and unknown modules and a separate preview window. Preferences use the same design with “only for you”, “administrator setting / your value”, favorites tiles and a full header without an empty v7 bar. `design.md` §13.12, `settings.md` §14, `architecture.md` §7.13.
+- **Drafts and recovery.** Changing scope with a draft opens a “Stay / Discard / Save and switch” dialog. The tab stores its unsaved draft in `sessionStorage` and offers to restore it after a reload. For revision conflicts, “Apply my changes to the latest version” reapplies edits to the current revision, alongside the existing Reload latest and Overwrite choices. Confirmations use theme dialogs. Permissions, scope precedence, server actions and schema version 1 were unchanged. No migration was required.
+- **Font Styles:** The ModernUI page frame now uses Open Sans, just like the other configuration pages (except for Stage 15, which used a different font); the content text uses the font family specified in Stage 10, based on the theme’s font settings. After the change, the V09 font pair now has a weight of 266 within the allowed range.
+- **V:** in Cloud through Chrome/Playwriter, the review covered Configuration Editor, Customer Portal, My Preferences, record and edit overlays, confirmation, the list toolbar, “Personalize” and “Add modules.” Nothing was saved. Cloud has no equivalent module page. Component pairs were compared by role using `dev/visual/modernui.json` (8 states). Development PACKAGE and both clean instances each had 118 values within tolerance, 0 outside and 0 without a reference. The first iteration corrected the scope bar background, favorite tile, “Favorites” label, “Add modules,” the module picker and footer button heights. The 1024/768/412/200% captures led to a one-line footer, “Reset” on the scope bar, a preview after the form and a single scrollable row of tabs. There is no claim of a “pixel-perfect Cloud page.”
+- **F:** new `test:settings-page` (13 scenarios: composition, inheritance, preview/undo/reset, scope changes, transfer after a conflict, reloading, the menu editor and actual mega menu, preferences, U on clean, RU/EN/DE × 5 widths × 7 sections, keyboard and no JS). Existing `settings`, `modernui`, `foundation`, `cloud-settings` and `clean` (U, G, A2 and an unknown module) were adapted to Maintenance and the theme dialogs. Development PACKAGE: 55 passes and 8 clean-only cases. An audit of 66 settings menu entries found no differences. Clean PHP 8.1 at root and PHP 8.5 in a subdirectory (`clean`, `modernui`, `settings`, `foundation`, `cloud-settings`, `settings-page`) each had 84 passes. The final ZIP differed from the ZIP tested with the full suite only in the pilot status label text. The final ZIP was rechecked with `settings-page` + `settings` + `modernui` (dev 39 plus 1 clean-only, each clean instance 40), the V10 pairs and a file comparison. All scenarios restored global settings, role profiles and personal settings including favorites.
+- **Artifact.** `ModernUI-0.14.0.zip` contains 76 files and is 678620 bytes, SHA-256 `96c68876000beda479a61d07b050c91381abf97a44341996741b96d10534d00d`. The native importer installed the archive on the development CRM and both clean instances. All 75 installed files matched the ZIP on each instance. The clean instances retained their core files. The only changes outside ModernUI were picklist value labels written by the native picklist editor during `cloud-settings`.
+- **Verifications:** `task package`, `task test` (PHP 49 × 3, migrations 26 × 2, migration 45, vitest 76, package 786), `task privacy`, `git diff --check`. During development, when switching from DEV to PACKAGE, there was a known temporary failure with LinkHandler due to OPcache (two entries). However, the reimport process was successful.
+- **Closeout.** `crm:link -- --force` restored DEV. CRM Git state was unchanged and the project’s Chrome tabs were closed. No commit or push was made. Stage 17 was not started.
+
+### 2026-11-09 — Publication of stage 16
+
+- At the specific request of a user, version 16 of the content related to the `main` section has been prepared: the ModernUI page within the settings framework, personal preferences, menu editor, draft/conflict/recovery options, Russian/English/German languages, the `settings-page` script, V10 component pairs, and relevant documentation. Before finalizing the changes, the `task privacy` process was carried out again, and `git diff --check` was used to verify the differences.
+- The code did not change after acceptance; the results and validation limits from the previous record are still in effect. The runtime validation checks were not rerun. Stage 17 was not executed.
+
+### 2026-11-10 — Sign-in and recovery pages and their shared label
+
+- At the user’s direct request, login, reset password, and new password submission pages were added via a link within the Vtiger cloud configuration settings. The original SVG background and local fonts were retained; the interface was available in RU/EN/DE languages, supported keyboard input, functioned without JavaScript, and was optimized for mobile devices. Existing form handlers, as well as fields for the user’s name, email address, and new password verification, were also preserved.
+- Logo: The theme’s download options include using the standard Vtiger layout in the absence of a custom file. The existing logo is re-sized to 600×200 pixels before being used. The settings `branding.noticeEnabled` and `branding.notice` control the text displayed below the logo on the header and on all three public forms; by default, multilingual text is disabled (no HTML is used). New configuration keys have been added to Schema 1 without requiring any migration; using personal or role-based settings for these keys is prohibited.
+- With separate authorization from the user, an “Apply login pages” button was added to “Maintenance.” It atomically replaces only the two Users templates after saving the originals. The original markup remains the fallback. The adjacent button restores the originals byte for byte. A file or backup conflict stops the overwrite, and a partial installation can be completed or rolled back. Importing the ZIP does not automatically change the templates. Disabling the module or enabling safe mode restores the original appearance. Uninstallation first restores the files. `AGENTS.md` and the [mechanism description](auth-pages.md) document this narrow exception.
+- **V:** The cloud pages are viewed through Chrome/Playwriter, without submitting any forms. The fields and buttons have been aligned at 300×38. The width of the restoration is 510. The position of the fields is Poppins 16. The title is 24/500. There are blue and green accents. The images have been checked against RU/EN/DE versions. The widths are 1440/1024/768/412/360. A reduced viewport is used for 200% resolutions. The logo and text in the header are displayed at 1024 resolutions. The background has been redrawn. The second mandatory input is the default email address, which is 8.4.
+- **F.** On PACKAGE, `modernui` + `settings` + `settings-page` + `auth-pages` passed 46 on development, with 2 cases reserved for the clean instances. Clean PHP 8.1 at the site root and PHP 8.5 in a subdirectory each passed 48. Coverage included a fresh login, wrong password, recovery without JS, selecting/changing the logo, conditional label, languages, safe mode, apply/revert, CSRF and permissions. On the clean instances a message arrived in an isolated mail catcher, the link and confirmation were exercised, the synthetic user’s original password was restored and login repeated. Disabling and re-enabling the module was checked. Shared and personal settings including favorites were restored, and the clean instances retained their original templates.
+- Checking the log files revealed Smarty warnings regarding unused `class_exists` calls and static method invocations within the code. These issues have been resolved by replacing those calls with Vtiger’s registered `method_exists` function and using Smarty’s standard syntax for class variables (the class name is fixed by the installer). In the final ZIP package, the `auth-pages` files were updated: the dev version includes 8 plus 1 additional files for clarity; the stable version only contains 9 files. No new compiler warnings related to this issue have been reported. The standard `FPLogin.tpl` file from version 8.4 emits a warning about the missing `ERROR` variable; in PHP 8.5, the same core warnings (related to ShortURL, GuardedArray, and configuration settings) still exist. The code for these handlers has not been modified, and the reset process has been successfully tested.
+- **Artifact:** `ModernUI-0.14.1.zip`, 84 files, 693603 bytes, SHA-256 hash: `1c25ebf50a6e4b183e8fcddaeb88fd4b1e7e72cf37119f4073e0eb4d7914d015`. All three instances were imported successfully; 83 installed files matched the ZIP file. `task package`, `task test` (PHP 53 × 3, migrations 26 × 2, migration transfer 45, vitest 76, package 866). Final `test:php`/`test:package` results, `task privacy`, `git diff --check`.
+- The dev environment was restored using `crm:link -- --force`. For the dev environment, new pages were applied and the transferred text was incorporated; all other settings remained unchanged. Outside of the ModernUI framework, only two authorized templates were modified, and a backup was created. The rest of the screens were not restarted; therefore, stage 17 was not initiated. No commits or pushes were made.
+
+### 2026-11-10 — Publication of the authentication pages
+
+- At the specific request of a user, a version 0.14.1 has been prepared and placed in the `main` directory: this version includes pages for login, password recovery, and password change; the organization’s logo or theme; a customizable general text label; buttons for applying and reverting template settings; and support for Russian, English, and German languages, along with verification tools and documentation.
+- The code did not change after acceptance; the results of the PACKAGE and runtime checks are listed above. Before re-issuing it, I ran `task privacy` and `git diff --check` again. Stage 17 was not executed.
+
+### 2026-11-11 — Other screens and extensions (Stage 17, completed)
+
+- **Result.** Screen families still using the v7 frame after list, record and form work gained Cloud layouts over the original nodes and handlers (`skin/_cloud-special.scss`, `adapters/v7/special.ts`, `design.md` §13.13, `architecture.md` §7.14). Calendar uses a 238 px My Calendars panel with calendar-colored checkboxes, Cloud toolbar, light grid and a view switcher. Shared Calendar retains the same user and group rows. Home places tabs, More and Add Widget in the toolbar, with widget cards of radius 12. Reports uses the stage 12 list with a folders panel. Results use a 64 px row with conditions and data cards. Report and chart wizards have chevron steps and a footer. `fc-overlay-modal` screens (import, export, mass edit and merge) use the Cloud dialog. Recycle Bin and Email Templates use the Cloud list. Duplicate search has no permanent side column. Mail Manager uses a card. Original colors for events, calendars, users, priorities, report and list rows were preserved, as were the internals of FullCalendar, gridster, jqPlot and CKEditor.
+- **Fixes:** The name of the module disappeared in the header when selecting items from the cloud list (Stage 12). The width was reduced from v7 to 160px. In the 768–1100px range, the context navigation of the calendar overlapped with the “Add Event” button (Stage 11). The categories were moved to the second line of the bar. The direct forms on the bottom page caused a window to open (Stage 14). The breadcrumbs and baskets in the header were also adjusted. For narrow screens, special families: the calendar panel above the grid (<992px), the tabs on the panel – below the title (<768px), and the position of the report and step headers was also adjusted.
+- **V.** Cloud Calendar, Reports (list, result, conditions, Add Report), New Import, Dashboard, Recycle Bin, Email Templates, Inbox, Actions, Events, Find Duplicates and the Add Event dialog were inspected and captured in Chrome/Playwriter. Nothing was saved. `dev/visual/special.json` covers 12 states. On PACKAGE development and each clean instance, 181 measurements were within tolerance, 0 outside tolerance and 0 without a reference. The pairs revealed fixes for the wizard-step frame, wizard footer, import dialog height and button order in dialog footers. Control sets `lists` 156, `records-states` 58, `forms` 148, `settings` 266 and `modernui` 118 were unchanged on all three. §13.13 explains the remaining differences in the calendar’s page bar, view buttons, report action labels and wizard page.
+- **F:** new `test:special-screens` (calendar, home, reports, wizard, import, recycle bin, duplicates, templates and mail against v7. Coverage included 1024/768/412, 200%, RU/EN/DE and no JavaScript. Clean instances also tested the unknown Gadgets module and an added dashboard widget). Existing `special`, `lists`, `navigation` and `records` (on dev, including the private matrix) and the `core:`/`list:`/`overlay:` screen audit (including extension screens on dev) also ran. Outdated expectations were aligned with the current contracts: login pages 0.14.1, record overlay on a filtered list and a race in the organization picker handler. The screen audit expands the collapsed header search and reads the mega menu before opening the overlay. The inherited `navigation` “filter → sort” failure (since stage 15) was left untouched.
+- **Artifact:** `ModernUI-0.15.0.zip`, 84 files, 705168 bytes, SHA-256 `37219a7d2964cdf9030a1b17ff8824066dbf71f5e0ef32d927587420b9ea9da9`. Native import on the development instance and two clean instances produced 83 matching installed files per instance. Hashes of clean installation code outside ModernUI (13 167 / 13 168 files) remained unchanged. The settings schema remained at 1, with no new server actions or migrations. New translation key: `lists.panel` (RU/EN/DE).
+- **Checks:** `task package`, `task test` (PHP 53 × 3, migrations 26 × 2, transfer 45, vitest 76, package 866), `task privacy`, `git diff --check`. Per-instance results are under “Stage 17” in `verification.md`.
+- **Closeout.** `crm:link -- --force` restored DEV. The theme made no changes to the CRM Git state (the same two authorized login templates as before this stage). The project’s Chrome tabs were closed. No commit or push was made. Stage 18 was not started.
+
+### 2026-11-11 — Publication of stage 17
+
+- At the user’s separate request, stage 17 was prepared for publication to `main`: Cloud layouts for Calendar, Home, Reports, wizards, import/export dialogs, Recycle Bin, Email Templates, duplicate search and Mail Manager, plus header/list/direct-form fixes, the `special-screens` scenario, V11 pairs, updated scenarios and docs. `task privacy` and `git diff --check` passed again before committing.
+- The code remained unchanged after acceptance; the results and validation criteria from the previous record are still in effect. Stage 18 was not executed.
+
+
+### 2026-11-12 — Full visual acceptance (stage 18, complete)
+
+- Version 0.16.0. The report `docs/visual-acceptance.md` links all versions V01–V12 to the corresponding source files 09, 12–18, as well as the test results and specific limitations. The original manifest file and the 65 reference files have been rechecked, and their hashes remain unchanged. The current cloud version 9.26.10.2 has been tested in Chrome/Playwriter, including in Russian and German languages; the original language setting of the profile has also been restored. The images from the /dev cloud volume remain private.
+- Issues with D31–D35 have been resolved: the empty menu result now occupies the entire workspace; the empty settings search interface is now centered in the visible column; on mobile devices, the module name is no longer obscured by the filter; the card title line can accommodate a line-height of 30 px without any extra baseline; the duplicate panel fits within the viewport, and the “Create List” button no longer overlaps with the “Close” button. The native nodes, functions, and server-side logic have all been preserved. No new exceptions to the visual design guidelines have been introduced.
+- The final `ModernUI-0.16.0.zip` file contains 84 files totaling 705516 bytes, with a SHA-256 hash of `16f76421e0576d9b10a54d64c17389c75523947cbeb7737e0e8d5284447f340c`. This ZIP file was imported using the default tool into the PACKAGE dev directory, along with two additional clean versions of the files; both clean versions contain 83 identical installed files each. A total of 58 pairs of files were compared, along with 1137 additional checks, with no missing source files identified. The comparison process does not involve scaling or using misleading “pixel-score” metrics; instead, different data structures are carefully verified against each other. The full set of tests was conducted after version D34; after D35, the V11 changes were retested, along with additional verification in 50 additional areas. The only difference between the ZIP files lies in the skin CSS files and their respective entries in the manifest.
+- After review, 50 synthetic baselines were accepted from a new clean CRM. The two PHP platforms and the repeat run each passed all 50 comparisons. Maximum noise was 0.082816%, against a 0.1% threshold for RGB differences > 16. No masks or automatic acceptance were used. Changing the browser, skipping or shifting a region, or deliberately corrupting a reference image fails the checks. The checks verify restoration of shared settings, personal settings and favorites. Restoring an emergency backup requires explicit action.
+- Added `.github/workflows/visual.yml`: ZIP compilation, default installer/seed file, import process, comparison tests on PHP 8.1/8.5, generation of synthetic error artifacts; Actions are secured using SHA hashes. The entire process was replicated locally on separate empty directories; using fresh dependencies and the same SOURCE_DATE_EPOCH value produced identical ZIP files. No hosted runs were performed since no commit/push requests were received.
+- F after the corresponding fixes: dev `navigation` had 6 PASS. The clean instances had 15 PASS for `cloud-settings`, 13 PASS for `settings-page` and 10 PASS for `foundation`, plus 6 PASS for additional `navigation`/`cloud-settings` checks. After D33, `lists` had 8 PASS plus one clean-only case on dev and 9 PASS on each clean instance. After D34, `cloud-records` had 4 PASS with authentication on each clean instance. On the final ZIP, dev Summary/Details, languages/widths/zoom and the required record-view matrix passed. To make previous/next reproducible, the filter and stable native sort were retained. Link checks were included. D35: dev and clean `special-screens` each had 2 PASS with authentication. V11 had 181 PASS on all three. A focused audit of 14 screens covered all 8 findings from the 111-screen pass and returned 14 PASS. The extended 207-screen diagnostic pass does not establish a full F pass. Dedicated checks separately confirm replacement of collapsed record actions. Detailed limits are in `docs/verification.md`.
+- `task package`: PHP 8.5/8.4/8.1, vue-tsc, ESLint, ES5, build; `task test`: PHP 53×3, migrations 26×2, refactoring 45, vitest 76, package testing 866. After the last CSS updates, lint/build processes were run again, along with 866 package testing cases; visual inspection tools were used for 8 additional checks. No PHP error messages were found in the ModernUI-related files; no core warnings were issued for any issues that had already been fixed.
+- Conclusion: The DEV environment was restored using `crm:link -- --force`. Read-only connections were verified, as well as the registration process using version 0.16.0 and HTTP status code 200. The Git CRM status matches the original settings; all configurations and selected options have been restored, and there are no pending backups. Custom Chrome tabs have been closed. Tests using `task privacy` and `git diff --check` were successful. No P0/P1 issues were identified in this phase. The overall lifecycle remains at stage 20; stage 19 was never initiated. No commits or pushes were performed.
+
+
+### 2026-11-12 — Publication of stage 18
+
+- At the specific request of a user, the commit/push for stage 18 in `main` branch has been prepared: corrections D31–D35, the synthetic baseline that was accepted, the comparison tools, and the GitHub Actions workflow. Before finalizing these changes, the `task privacy` settings were rechecked and the staged diff was verified again; the private materials and the ZIP file remain outside of the Git repository.
+- The code remained unchanged after acceptance; the results and details of the local tests can be found in the aforementioned record and in the `visual-acceptance.md` file. The first hosted test run is initiated by publishing the workflow to the `main` branch. Stage 19 was not executed.
+
+### 2026-11-12 — Reproducible font rendering in hosted CI for stage 18
+
+- The first attempt successfully executed the necessary actions: compilation, unit testing, and the default installation of both CRM systems. The seed data was generated, and the ZIP files were imported. All 50 regions from the first platform were extracted, but 15 of the comparison results exceeded the threshold; however, the geometric shapes matched. The differences mainly stemmed from Cyrillic characters, system symbols, and native controls. The second attempt to perform the comparison failed after the issue with the first comparison arose.
+- The local reference uses the system Arial and Noto Sans fonts. The workflow did not install them. Font packages and a pre-capture check of font families and file hashes were added. The manifest records the environment. PNGs, product CSS and the 0.1% threshold were unchanged. Local font verification, rejection of an incorrect hash, eight visual-tool checks, vue-tsc and ESLint passed. Hosted confirmation was to run after a push.
+
+### 2026-11-12 — Waiting for installer readiness in CI for stage 18
+
+- The hosting test for the four system fonts was successful; however, the next attempt encountered an issue when the installer switched between different steps, just before capturing the relevant data. On a separate, empty test setup, it was determined that the native script on 3 was causing the problem: the visible button had 0 handlers associated with it, and clicking on it did not submit the form.
+- The installation script now waits for the native jQuery click event handler to be bound before proceeding to the next step; the same delay is observed during this repetition. The buttons function as expected, and forms are not submitted in any alternative manner; neither the core code nor the ZIP file have been altered. The verification was conducted using an isolated copy of the published code with this modification applied.
+
+### 2026-11-12 — Pinning symbol fallback in CI for stage 18
+
+- After the installer fix, the hosted run completed setup/build/install/seed/import and captured both platforms. Of 100 comparisons, 99 passed. The remaining header differed by 100 pixels, with 20 on the back arrow and 80 on the arrow that opens the full record. All other pixels and the geometry matched.
+- CDP confirmed Noto Sans Math for the right arrow in the reference environment. A separate DejaVu Sans sample reproduced the hosted glyph exactly, indicating a different fallback font. The tolerance did not need increasing. Capture now uses separate Fontconfig rules to pin Arial/Noto Sans → Noto Sans Math and checks the fifth font file and the face selected for U+2197. The rule was also tested with DejaVu Sans initially taking precedence. Machine-wide settings, CSS, accepted PNGs and the 0.1% threshold stayed unchanged.
+- The final configuration has been tested in all 50 areas: 50 tests passed, with a maximum of 80 pixels only for the back arrow (within the original tolerance range). The right arrows all match correctly. Tests for five different fonts have been conducted; failures occurred only when the SHA values were incorrect. vue-tsc, ESLint, and eight visual inspection tools have also all passed the verification.
+
+### 2026-11-12 — Checking the full browser font set in CI for stage 18
+
+- The hosted repetition with a single fallback order still selected DejaVu Sans for the right arrow icon: two areas exceeded the allowed limits, while the remaining 47 areas matched exactly bit-for-bit. Now, the capture process only recognizes seven accepted system fonts; the preflight check verifies each available file using the SHA algorithm. CDP then checks the actual fonts used for the arrow icons on the card and calendar. The images, CSS, and allowed limits have not changed.
+- In the minimal browser example, DejaVu Sans is selected before the limitation is applied; after that, Noto Sans Math is chosen. Attempting to add an external file to the inventory actually results in its rejection. A thorough local testing process identified two additional suitable fonts: Courier New bold for use in FullCalendar, and DejaVu Sans Mono for color value labels. Once these fonts were finalized, the affected calendar settings and configurations matched exactly.
+- The full rerun on both PHP platforms passed 100/100 comparisons. Of the PNGs, 99 were bit-for-bit identical. In the remaining image, 32 pixels on the button outline differed by at most 2 RGB levels against a tolerance of 16. The geometry matched and the settings were restored. Checks passed for seven font files, the negative control with an unrelated file, vue-tsc, ESLint and eight visual-tooling controls. All 51 hashes for the accepted PNGs and measurements were preserved. Hosted verification is repeated after a push.
+
+### 2026-11-12 — Chromium font lookup without a family in CI for stage 18
+
+- The hosted CDP detected “DejaVu Sans Mono” in the right arrow before comparing the PNG files; checks for the seven files (build, install, seed, import) were all successful. By examining the Chromium source code, it was determined that the default fallback font is generated by requesting a font from the local system, but without including any specific font families. The order in which these font families are listed does not affect this process.
+- Before loading the system aliases, a rule was specifically added for empty font families; queries for Arial, Segoe UI, monospace, and Courier New remained unchanged. The browser example shown, which prioritizes DejaVu Sans Mono by default, now uses Noto Sans Math after applying this rule. Additional checks were added for queries without a specified font family in the EN/RU/DE languages; the list of files, images, and other settings remained the same as before.
+- Full retest: 50/50 pass rate on each platform; the maximum deviation from the acceptable range was 0.082816%. The right arrows all aligned correctly. CDP tests, as well as 10 requests to seven installed font files and eight visual tool checks, were all successful, and the settings were restored to their original state.
+
+### 2026-11-12 — GitHub CI has been disabled at the direct request of the maintainer.
+
+- The current hosted deployment has been canceled, and the workflow associated with it has been disabled on GitHub. The push and pull request triggers have been removed; only the manual entry to disable the description has been retained. Do not re-enable or attempt to deploy it without a new direct request. Further debugging of the hosted environment has been stopped.
+- Local checks and the adopted baseline values have been preserved; the last full retest yielded a score of 100/100, indicating PASS. A successful hosted-run is no longer required or considered a condition for completing this phase.
+
+
+### 2026-11-12 — Dependencies, security and quality (stage 19, incomplete)
+
+- **Dependencies:** Updated to compatible versions not older than 7 days (vue 3.5.45, vue-i18n 11.4.18, @lucide/vue 1.69.0, vite 8.3.6, vitest 5.1.0); added axe-core 4.14.0 for testing, as well as `minimatch` 11.0.5 via `overrides` — `npm audit` yielded 0 issues. The theme icons in Lucide remained unchanged; Playwright was continued to be used at version 1.63 (for compatibility with the tested browsers). The CSS optimization targeted browsers supporting the `:has()` selector: the size of the resulting skin files decreased from 634 KB to 449 KB, and the calculated styles for all 18 states remained consistent. Information on the host’s global library dependencies and migration blockers can be found in `dependencies.md` §6.1–8.
+- **Security:** All actions/views of the module have been tested both through code review and separate requests (`test:quality`): POST requests with CSRF tokens and the Referer header for each modification; administrative privileges are enforced; personal keys are stored securely in sessions; SQL queries are parameterized to prevent errors and data leaks; logo files can be uploaded in multiple formats (SVG, HTML, etc.) and in various sizes; import functions are implemented to handle file paths correctly. No cases of privilege escalation, CSRF attacks, or unauthorized code execution were found (`settings.md` §11). Damaged configuration files were also tested using MySQL.
+- **Findings and fixes:** after shell failure the floating list header covered the first record (the loader now sends `resize`). The record overlay retained each closed view (mCustomScrollbar loop every 60 ms, ~720 nodes), Select2 live regions, autocomplete menus and pagination subscriptions from related tabs. Other fixes covered a Back → Forward race and accessibility (names for “⋮” and list buttons, underlining in-text links as exception E4, Summary labels, settings directory roles and reduced motion). Styling with `:has()`, `[style*=…]` and “icon-only buttons” recalculated styles across the document (recalculation on the development list went from 1,85 → 0,68 s, and on clean from 0,54 → 0,18 s. See “Stage 19” in `verification.md`).
+- **Verified (PACKAGE):** Candidate `f26b8223…` – c81/c85 with 102 PASSes (quality, stability, Chromium/Firefox/WebKit, layout, lists, cloud-records, cloud-forms, cloud-settings, modernui, settings-page). Dev version has 76 PASSes + 14 for the pure version. Final ZIP file: 0.17.0 `6d55954faa807808bc3f81da38b8c9e87001ebe5d6f10248b32d8a25fc6762e7` (84 files, 702 939 bytes). Involved projects, browsers, and measurements were performed on three instances (83 files = ZIP). Speed budgets for both versions were met. CSP without `'unsafe-eval'` – no violations were found. Axe: 0 new violations. 40 write window cycles – no increase in nodes, listeners, or requests.
+- **Incomplete:** (1) On the development environment, the loading times are still 0,4–0,9 seconds slower than those in version v7, resulting in a CLS score of 0,87–0,89. The core inserts the loader at the end of the `<body>` element, which causes the page to load more slowly despite being rendered in the same format as v7. It is necessary to reserve a specific layout area for rendering without the loader (either by using a separate full-level style sheet or by including a level identifier in the token links), and also reduce the cost associated with skin re-rendering. (2) After that, it is required to repeat the visual inspections from stage 18 (8 sets of pairs, 3 instances each) and perform regression testing on 50 areas in the newly seeded version. So far, 35/36 of the 50 tests have passed successfully on the main clean builds; the remaining tests differ only in the order of the synthetic test cases used.
+- **Commands.** `task lint`, `task test` (PHP 53×3, migrations 33×2, transfer 45, Vitest 76, package 870 with budgets), `task package`, `task test:quality|stability|browsers`, `task measure`, `task visual:regression`, `task privacy`.
+- **Session closeout.** `crm:link -- --force` restored DEV (ro in both PHP-FPM services, 0.17.0). The CRM Git state matched its initial state and development settings and favorites were unchanged. An intermediate commit and push were made at the user’s request. This stage remained in progress. Stage 20 was not started.
+
+### 2026-11-13 — Regression and lifecycle (Stage 20, in progress)
+
+- The user has allowed for independent checks to be performed during the unfinished stage 19. Their speed limits and visual regression checks remain in effect; stage 21 has not been executed yet. The hosted CI system is still disabled, at the explicit request of the maintainer; the results of this phase are local only.
+- Candidate 0.18.0: `484faf766cd71c19306c8c20cc0e93732126921a71a1d8cb769cb3963cf75dae`, 84 entries, 703 882 bytes. The original revision is `af905ee` plus some uncommitted changes. On three instances, all 83 installed files match the contents of the ZIP file.
+- The bug has been reproduced: the interrupted update with the previous schema version did not disable the feature, and the post-update process, after the timeout, incorrectly cleared the error indicator. Issues related to activation, lifecycle management, and recovery have been fixed; the error message and the server notification have been translated into Russian, English, and German.
+- The actual 0.6.0 → candidate lifecycle passed on both clean instances: pilot, all settings scopes, disable/enable, idempotent registration, interruption and a busy MySQL lock, recovery, a missing asset, and uninstall/reinstall. DEV was checked separately with nine source-change scenarios and a synthetic record preserved across unlink/link and then deleted.
+- The full regression testing for the three packages, as well as the extended audit of the screens and visual pairs, are still in progress. The summary report and the corresponding runbook can be found in `docs/regression-lifecycle.md`; additional details and updates are recorded in a private log.
+
+### 2026-11-13 — Regression and lifecycle, candidate rerun and completion of independent checks
+
+- Current ZIP version 0.18.0: `aa9cdc35554bd7bdb88d7784b7aa81da203e6344eeabb1b0d3c9c3b3de6a25bd`, containing 85 files totaling 705600 bytes; 84 of the installed files matched across three different PACKAGE versions. A list of source files and a detailed report on discrepancies can be found in `docs/regression-lifecycle.md`. The intermediate ZIP file mentioned above represents another candidate version.
+- In addition to the recovery update, issues with the execution of default Conditional Layouts within the card window, the height of expanded headers, and the functionality of email templates have also been resolved. Three inline rule modifications, as well as the ability to save two separate ON/OFF settings (including the “Edit” option within the window), all require the record to be reopened after making the changes.
+- The complete matrix for clean PHP 8.1/8.5: 196 PASSes. Three omissions are explained in the report; the email reset is repeated separately as a PASS. Dev: 137 PASSes from the first pass. Three outdated test expectations have been corrected. The complete sets of affected items and fault cases have been rechecked. The standard CRM OFF/ON function, both roles, the strict matrix for additional cards, and the actions/relationships disclosure have all been processed.
+- After correcting the DOM node identities and waiting for the floatThead to be processed: 207 screens in the dev environment, with 120 per clean build; negative tests for missing actions and tabs still result in FAIL. The lifecycle process using the actual ZIP version 0.6.0 → candidate version, three different profiles, uninstall/reinstall, switching between dev and clean builds, full backup/restore to a separate empty instance, and setting new admin/restricted access settings — all pass.
+- V: Chrome user via Playwriter; eight sets of cloud pairs on each of the three test stations, with 1137 geometry checks conducted without any failures; fresh synthetic regression results show 100/100 accuracy. Only two areas were manually reviewed and explained; the thresholds used remained the same as before. The profile includes 42 images, and the manual selection covers all types of screens and profiles.
+- PHP 54×3, MySQL 40×2, transfer 45, Vitest 79, package 880, visual-tools 8 and frontend typecheck/lint passed. The clean instances passed stability, three-browser and performance checks. Development still failed on list performance/CLS, 13 theme requests against a limit of 12, and a BootstrapSwitch timer retaining a removed record view. The extra adapter JavaScript file is a cost of the candidate and is accounted for separately from pre-existing host issues.
+- DEV was checked separately: 9 PASS. Source and build were restored. The synthetic record survived unlink/link and was then deleted. The 20 112 CRM files and Git status matched the pre-DEV snapshot. Core on both clean instances was unchanged, and generated test translations were removed through the native API. Settings and favorites were restored on all instances. Development finished with read-only source links to 0.18.0.
+- The project ID `vtiger-modern-ui` was checked against origin and the imported graph, then added to `AGENTS.md`. Stable shared-memory facts were updated in the existing entities and read back for verification. There was no commit, push or hosted CI run. The user had disabled CI. Stage 21 was not started. Stage 20 **remained open** because mandatory stage 19 quality criteria were outstanding. This report and the journal are the starting point for the follow-up.
+
+### 2026-11-13 — Agreed budgets and handoff of fixes to a new session
+
+- The user allowed for intermediate commits/pushes of the work completed in Stage 20 and requested a separate prompt for making those corrections. The document `docs/prompts/20-quality-fixes-and-closure.md` has been prepared: steps include fixing the speed/CLS issues in the development environment, ensuring that closed tickets are properly managed, compiling a new ZIP file, and confirming the completion of the task; Stage 21 should not be initiated.
+- Agreed limits: record opening ≤ v7 +250 ms, list CLS ≤0.20 and ≤13 theme requests. `measure.spec.ts` and `DEVELOPMENT.md` were aligned. The earlier failure (13 > 12) no longer blocked acceptance, and its original result was retained in the historical record. Other budgets still apply, including the full round-trip time and absence of accumulating nodes or listeners.
+- Each placeholder has been copied unchanged.  The test thresholds and documentation have been updated; the runtime files and ZIP archives have not been recompiled. The product’s source code matches that of the tested candidate version; previous test results are not replaced by new ones. The status of 19/20 remains “in progress”. The hosted CI system is not included or activated as part of this push approval process.
+- After coordinating the budgets for frontend typecheck and ESLint, the checks passed. For “`task privacy`”, 409 public files were identified with no private data contained; running “`git diff --check`” also yielded no issues. The inventory review confirmed that the only change to the code/tests since the regression occurred in the thresholds defined in “`measure.spec.ts`”; the runtime settings and ZIP files remained unchanged.
+
+### 2026-11-14 — Quality improvements and closure of stage 19/20
+
+- `prompts/20-quality-fixes-and-closure.md` completed; the 21 phase was not executed. The final ZIP file is 0.18.0: `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b`, 90 records / 836369 bytes. The original revision is `0a49b2323adb4d80395152d8243a154ea078beeb` + corrections listed in the inventory; SHA-256 for the inventory of 373 files: `48f38c6e22176950687b26e5dcfbf5fe885377aa42f0e956373d1354ea30972b`.
+- The first row of the lists is reserved for the selected skin’s settings; expensive `:has()` queries have been replaced with simpler DOM attribute checks that retain the same specificity. Properties such as OFF, shell denial, absence of JS, checked/indeterminate states, and local CSS variations are all preserved. Extra fade effects and duplicate skins have been removed. The narrow RecordCounts field retains default permissions and limits sessions to only basic read operations.
+- The hidden BootstrapSwitch completes its private initialization in an invisible, measurable area before being removed; the live switch state, values, and serialization are all preserved. Issues with overlapping PJAX events and subsequent rapid double-clicks on two lines have been fixed; the native inline double-click functionality is also retained.
+- In one final ZIP file, both `task measure` and `task test:stability` were executed on all three PACKAGES. There were five repetitions, with a total of 40 cycles. The budgets remained unchanged. Dev CLS values were 0.005/0.009; OFF/ON. ms: Card 906/822, Back 268/29, Another List 463/627, Settings 89/151. Total path length was 1174/851. After warming up, DOM/ listeners did not increase in size. Heap sizes were dev/c81/c85 +2.58/0.76/0.75 MB at a limit of 5 MB.
+- Full F matrix: dev had 163 PASS / 22 explained skips. Each clean instance had 201 PASS / 7 skips. The matrices had 0 failures and 0 flaky tests. Extensions, actual conditional inline editing and signatures passed. The host auditor compared the same 111 pages with the theme OFF/ON under two roles. Screen audits covered 207/120/120. Three browsers, the actual lifecycle and password recovery with the mail sink passed on both clean instances.
+- V: Live cloud/dev via Playwriter; 8 sets × 3, each with 1137 tests; fresh synthetic regression results show 100/100 accuracy; profiles include 42 images and 21 manually reviewed cases. Only the V08-items were re-reviewed after the A/B testing using the actual ZIP files: the geometry remained unchanged, but the smoothing effect was modified after removing the fade effect; the other 49 PNG files, fonts, masks, and thresholds stayed the same. The issue of search focus loss when rearranging the native thead was reproduced using the previous ZIP file and fixed; focus adjustment and full list capture were successfully tested on all three test setups. All original failure cases have been preserved in the report.
+- PHP55×3, MySQL40×2, transfer45, vitest84, package930, visual-tools8, typecheck/ESLint/ES5, and lockfile audit – PASS. The process of migrating configurations and restoring the entire database/files, including re-entering admin/restricted credentials, has been successfully verified using the final ZIP file.
+- For the development environment: 9 PASSes were achieved, and the local records were restored using the unlink/link commands; the source code and build files were also restored. Out of the 89 ZIP files installed, all files matched across all packages; the 20112 files related to Git development and the 12939 files belonging to the pure CRM system remained unchanged. All settings and selected options were restored, my own local records were deleted, and the development environment was set to read-only mode. Two temporary projects were also removed. `task privacy` and `git diff --check` tests both passed.
+- The single report is `regression-lifecycle.md`, the raw data is stored in `.local/stage20/closure/`, and the private data is in `PRIVATE.md`. The shared memory has been updated in the existing entities and its integrity has been verified by reading it. Committing and pushing changes are allowed via a separate user command; hosted CI remains disabled. Stage 19 and 20 have been completed locally.
+
+### 2026-11-14 — Stage 20 menu feedback and explicit task status
+
+- After the initial acceptance, the defects reported by users regarding the action menu have been fixed: the issue with the “More” tab covering other elements, the empty space in the nested list, horizontal scrolling, and the missing “previous/next” labels. The causes of these problems were related to the context of the header rows, the use of native floating layout, and the padding of the buttons. The existing nodes, handlers, permissions, and disabled settings have been preserved; labels have been added in Russian, English, and German languages, and the aria attributes have been restored when the interface was cleared.
+- ZIP supplements 0.18.0: `8f4882e5f2c2e6fa675e8f37e2a91052cf86a3b452c8a5da41632a50f4e5707f`. The basis consists of what has already been published by `7f8a12ac71e9f53db304a13ead07f35886517a15`, along with the associated task tree; the inventory of 373 files is listed in `10bda0bf002222c1bf359051241f217d21dc9fcd659c8c22314fdc8c173ee489`.
+- PACKAGE: 89 files matched on each of the three instances. Record views: dev had 10 PASS / 2 explained skips, and each clean instance had 11 PASS / 1. All three browsers had 4 PASS each on both clean instances, with no unexpected failures or flaky results. The menu regression checked two states × full page/overlay × four widths. A separate signed-in DEV run had 2 PASS. PHP lint 72×3, typecheck/ESLint/ES5, frontend 84 and package 930 all passed.
+- V: The cloud and the final dev menu were checked in Chrome using Playwriter; F: The same CRM system was used, but in OFF mode. The initial settings and selected options matched after testing; my own notes were deleted. The 20112 files and Git dev versions remained unchanged; the read-only DEV access was restored. The additional results are stored in `.local/stage20/menu-fix/`. For the full main acceptance testing, the speed, 40 cycle times, and lifecycle data are still linked to `e5f558ff…`; their results have not been rechecked using the new ZIP version; the combined report is stored in `regression-lifecycle.md`.
+- The main stage 20 prompt was introduced on 2026-11-06. The continuation prompt for performance and the leak was added on 2026-11-13. Both were completed on 2026-11-14. Their files now explicitly show completion, and duplicate commands were removed from the local instructions. No new prompt or stage was added. Stages 19/20 were complete and 21 had not started. At the end of verification the addendum was still unpublished and hosted CI remained disabled.
+- Shared memory: Existing RecordOverlay and Stage20 implementations were verified by backreading. `task privacy` (417 files) and `git diff --check` tests passed.
+- With the next command, the user allowed the commit and push of the menu updates along with the accompanying documentation. Before publication, the source code and the ZIP file were compared with the saved acceptance version; as a result, neither the CI process nor stage 21 were executed.
+
+
+### 2026-11-14 — Stage 21, start of release 1.0.0 acceptance
+
+- This followed up the completed stages 19/20 without starting the next stage. A separate user instruction authorized publishing the ZIP, source and SHA-256 to GitHub Releases. Hosted CI remained disabled.
+- Version 1.0.0: a separate source allowlist and the `task release` feature – two new temporary directories, a lockfile, standardized ZIP format, full comparison of both archive versions, SHA-256 hashing, and file reporting. The runtime differs from patch 0.18.0 only in the version manifest.
+- The first candidate: `4c1d7ac97819802105229f9506a6a1abaf9c7517371bf7e9b2c7fecec3933dbb`. It was imported via the module manager into the development environment, as well as into another new official installation on every PHP 8.1/8.5 system. The databases/volumes were recreated; the core was not modified, and the source code was not integrated.
+- Lint: PHP 55×3, MySQL 40×2, frontend 84, and package 930 — PASS; npm audit — 0. Checking 1912 Git objects/1216 blobs did not reveal any private templates/secrets. V/F and DEV recovery efforts are ongoing; the phase will not be closed until these tasks are completed.
+
+### 2026-11-14 — Stage 21: Acceptance of release 1.0.0 is complete.
+
+- The final ZIP file `4c1d7ac97819802105229f9506a6a1abaf9c7517371bf7e9b2c7fecec3933dbb` contains 837202 bytes and consists of 90 files/89 payloads. On the dev version as well as the two new official 8.4.0 versions, this file was imported using the built-in module manager; all installed files matched accordingly, and no source code from the PACKAGE directory was included.
+- V01–V12: 58 states each/1137 tests conducted on three test rigs; synthetic regression data was used for 50/50 of the tests on clean environments. The live environment, clean CRM system, and development environment were tested using Chrome/Playwriter, including tests on narrow screens. Baseline values, thresholds, and masking settings were all preserved; no additional runtime adjustments were required.
+- F versus the same CRM OFF: dev 171 PASS/22 includes the explained missing tests, while the clean sets of tests for 221 PASS/7 are also included. Six RU/EN/DE CRUD tests are included in each set, along with 12 browser-based tests in each clean set. After receiving the SIGTERM signal, the remaining test groups were executed; the complete list of expected tests has been verified, and there are no duplicate or missing test scenarios. Errors encountered during preparation and the original log files have been preserved separately.
+- PHP lint: 72×3; unit testing: 55×3; MySQL configuration: 40×2; transfer45; frontend development: 84; package management: 930; type checking/ESLint/ES5 checks — PASS; npm audit results: 0. The installation and source ZIP files are created bit-for-bit from two clean builds, and then from the extracted source ZIP file without Git; PHP lint works correctly in this setup. The allowlist for archive files, private templates/secrets, and the available Git history have all been verified.
+- DEV was restored with 9 checks passing. The watcher and build had no residual edits. Initial settings and favorites were restored and the stage’s own fixtures removed. CRM Git state and all 20112 development CRM files were unchanged, as were the 12923 core files on each clean instance. The editor, preferences and server-side recovery remained accessible, with the theme enabled.
+- Final instructions, platforms/extensions, and validation criteria can be found in `release.md`, README, and `compatibility.md`; `ui-audit.md`/`visual-parity.md` have been updated. The old speed/40-cycles/lifecycle metrics are still linked to the previous ZIP file; their results are not included in the new test runs.
+- The release of installation ZIP files, source code, and SHA-256 checksums in the “Releases” section is now permitted with a separate user request; however, hosted CI services remain disabled. Stage 21 has been completed, and the next phase has not been initiated yet.
+
+
+### 2026-11-14 — README for users, screenshots, and license information
+
+- After stage 21, a separate request expanded the README for ordinary users with a theme overview, feature table, requirements, installation, personal and shared settings, updates and how to return to standard view. Developer instructions were retained and the long command reference was collapsed. Interface labels and current record-view behavior were checked against the source.
+- In `docs/images/`, six actual screenshots of the clean installation have been added: the list page, the menu, the card view, the form, the layout, and the menu editor. Four of these screenshots are unchanged copies of the approved synthetic baseline, while two were taken during the acceptance testing of version 1.0.0. The visible values in these screenshots have been verified against the corresponding seed data; the PNG files have also been visually checked and their metadata analyzed. No sensitive information was found in these files. The sources of these images are listed alongside them.
+- MIT was chosen for our own code and documentation: the full `LICENSE` is provided, the scope of the license is described in the README file, and the same text appears in the `license/inline` section of the manifest. The licenses for Vtiger and its dependencies are kept separately. The source allowlist now includes the license file and related images; the DEVELOPMENT version of the allowlist has also been updated.
+- Tests: `task test:package` — 930/930; the XML license file matches the LICENSE file; the temporary source ZIP contains the license and all images; the installation ZIP differs from the 1.0.0 version only in its manifest file, while the 89 runtime files remain unchanged. Links, image captions, and table structures have been verified; local Markdown previews at 1280/412 px display all images without causing page overflow. `task privacy` and `git diff --check` tests passed. No new installations in the CRM system were performed, nor were any full functional regressions carried out for this documentation change; the released artifacts were not replaced.
+- The status of these stages remains unchanged: 21 of them have already been completed; this is merely an additional supplement to the documentation.
+
+### 2026-11-14 — Article for a personal blog
+
+- Russian, English, and German versions of the article about ModernUI have been prepared: daily use scenarios, a link to the public repository, and instructions for updating the CRM system. The search keywords, descriptions, page addresses, and key phrases have all been included in a single Markdown file.
+- Six new English screenshots of the clean installation version 1.0.0, using fabricated data, have been created. These include a consistent list of transactions displayed both through the standard interface and with the theme applied. The PNG files have been reviewed; the WebP versions retain the same pixel quality. The README gallery and the established visual standards have not been altered.
+- The test user's global and personal settings were restored and verified. The records created for screenshots were deleted through the native API. The materials remain outside the published tree.
+- The module code and the status of each step have not changed; the links, the content of the materials, and the privacy settings have all been verified.
+
+### 2026-11-24 — 1.0.1: record header buttons
+
+- A production CRM user reported that a custom module’s buttons on an order record had moved from the header into ⋮. The skin displayed only Edit in the header and hid the other `DETAILVIEWBASIC` buttons, even though the CRM link type already specifies the intended placement (`DETAILVIEW` goes in More).
+- The fix is independent of the installation. `DETAILVIEWBASIC` buttons remain in the header as the same nodes in the original order. Buttons that do not fit beside the title overflow into ⋮ from the end (`record/actions.ts`, with a unit test for the calculation). While ⋮ is open, button positions are held stable. The panel retains follow, overflow buttons, More and navigation. Opening ⓘ does not shift the buttons.
+- The user also reported alignment issues. On the direct record page the native skin set `min-height: inherit` on the row, placing the buttons 17 px below PDF and the menu, and set `margin: 1px !important` on buttons. The tag row sat against the left edge below the header. The theme resets the conflicting styles and places tags under ⓘ as in the dialog.
+- Checks and scope are recorded in `release.md`, “Acceptance for 1.0.1”: the new header E2E on development and both clean instances, `cloud-records`/`cloud-forms`/`layout`/`records`, a fresh official 8.4.0 in a separate project, visual regression (4 header regions reaccepted, `visual-acceptance.md`), Cloud pairs, PACKAGE on development and `task test`. The full 1.0.0 matrix was not rerun. Synthetic records and the temporary project were removed and settings restored. Version 1.0.1 kept the same settings schema.
+
+### 2026-11-30 — 1.1.0: optional always-visible column search in lists
+
+- Users of a production CRM reported having to reopen column search with the magnifier each time. The new Boolean `layout.listSearch` defaults to `false` and can be set globally or for a role profile under Appearance → Lists → Always show the column search (RU/EN/DE).
+- When the setting is enabled, the token stylesheet sets `--mu-list-search: table-row`. The skin shows the row from first paint, without shifting the table. The list adapter maintains `data-mu-list-search` and hides the magnifier. Search still runs through native `List.js`.
+- For an update over an older version, the default is supplied in code and existing `v:1` documents need no migration. A native Module Manager update from 1.0.1 to 1.1.0 on both clean instances showed the field present and off. The 0.6.0 → candidate step in `lifecycle.spec.ts` also checked the new default in the editor and `Bootstrap`.
+- Checks covered PHP 8.1/8.4/8.5 (new schema and tokens tests), Vitest (list adapter and `Bootstrap` validation), `task test` (930 package checks) and a new `lists` E2E (enable the option → first paint without loader → search → Standard view). `lists` and `settings-page` ran on development and both clean instances, `settings` on development and `lifecycle` on both clean instances. Visual regression, Cloud pairs and the full matrix were not rerun. The setting is off by default, preserving the existing appearance.
+- The user requested release 1.1.0. `task release` produced two identical clean builds. The installable ZIP `91566706…6fee85d9` matched the contents of the tested `1ee9bc66…`. Tag `v1.1.0`, GitHub Release and `release.md` (“Acceptance for 1.1.0”) record the release.
+
+### 2026-12-02 — 1.1.1: tags in the record's ⓘ panel
+
+- A production CRM user reported that clicking a tag's ✕, Add Tag or “N more” in the ⓘ record information panel only closed the panel. `record/presentation.ts` dismissed it on `pointerdown` outside `.detailview-header`. The tags sit beside the header (in `.detailview-header-block` in the overlay, or in `.row > .col-*` after the header on the direct page). CSS hid them with the panel before their native `click` reached `Vtiger_Detail_Js.registerTagEvents`. The server was working.
+- The panel now includes the record's tags in both layouts. Native dialogs opened by their controls (a `.modal` that does not contain the record: MassTag or All Tags) and the tag editor's `.popover` keep the panel open. Escape within tags closes only the panel. Clicking elsewhere and pressing Escape in the header behave as before. The ⋮ menu still closes when clicking outside the header.
+- The new e2e test exposed a second cause. After a tag deletion or MassTag save in the record overlay, `Detail.js` calls `getComponentInstance('Vtiger_Tag_Js')`. The overlay controller's components had not been initialized (`application.js` does this on a full page), so the refresh stopped at an error and neither “N more” nor the header changed. `startCloudDetail` gives the overlay a `Vtiger_Tag_Js` instance without calling `registerEvents`: the list controller has already registered the global tag handlers.
+- See the 1.1.1 acceptance section in `release.md` for checks and limits. The new `cloud-records` e2e uses real clicks on a synthetic MU13 organization and removes its own tags with native `TagCloud` delete/remove. It failed on 1.1.0 and now passes. A happy-dom unit test exercises panel behavior (6 of 8 scenarios fail on the old code). Checks included the entire `cloud-records` suite, `layout`, `stability` and PACKAGE on development and both clean instances (native Update from 1.1.0 to 1.1.1). The settings schema and appearance stayed the same.
+
+<a id="list-locale-header-plan"></a>
+
+### 2026-12-03 — Shared list actions, Spanish locales and the standard header
+
+#### Objective
+
+On Vtiger Open Source 8.4 with layout v7, users should be able to use the split Create button at their chosen density and text size, work in Mexican or European Spanish, and return to ModernUI from the standard header when their account is eligible. The three changes form one contributor release. The implementation is on the contributor branch. The module version is **1.2.0**. Dated results follow the original criteria below. [Version rationale](release.md#list-locale-header-release).
+
+#### Tasks
+
+1. Reproduce the 1.1.1 misalignment, extend the [Accounts browser test](../frontend/e2e/lists.spec.ts) and correct the shared list style. Check the toolbar v7 supplies to each role. [List button specification](design.md#shared-list-create).
+2. Add the four catalogs per Spanish region. Extend language resolution, the selectors, menu label transfer and parity checks. [Language contract and menu copy](I18N.md#spanish-locales-and-menu-copy).
+3. Add the v7-styled system menu with the return action appropriate to the account and session. Reuse the [registered header script](architecture.md#standard-header-entry), the five locales from step 2 and the server’s existing permission decisions. Give the ordinary session command its own state so explicit recovery continues to deliver stock v7 with zero ModernUI assets. [Header design](design.md#standard-header-menu) · [Preferences, permissions and return states](settings.md#standard-view-return).
+4. Exercise the three changes together in DEV, build one installable ZIP and import that same ZIP in PACKAGE. Run the applicable frontend, PHP, browser and package checks. [Development and package workflow](DEVELOPMENT.md) · [Visual and functional evidence](visual-parity.md).
+
+#### Completion criteria
+
+The [acceptance matrix](verification.md#list-locale-header-acceptance) covers the shared split, single and absent Create actions, both Spanish regions, the two roles, each return state and the package lifecycle. As each task finishes, append the observed behavior, files, checks, outcomes and outstanding issues to this journal. At candidate acceptance, add dated results to `verification.md` and the tested version, ZIP SHA-256, upgrade results and limits to `release.md`. Use the verified behavior for the user-facing README. The existing 1.1.1 release records describe the baseline.
+
+#### Implementation journal — 2026-12-03
+
+1. Reproduced the 1.1.1 button defect in Quotes and traced the fixed arrow height to the shared list skin. The arrow now stretches to its row. Measured the split under two roles and exercised both native destinations. [Design decision](design.md#shared-list-create).
+2. Added Mexican and European Spanish to the PHP and Vue catalogs, the language selectors, CRM mapping and menu-label transfer. Shared-copy and rendering tests cover both regions. [Catalogs and terminology](I18N.md#spanish-locales-and-menu-copy).
+3. Added the v7 header menu through the module's registered header-script hook. Bootstrap supplies the allowed actions for the signed-in account. The module distinguishes voluntary session use of v7 from explicit emergency recovery. Checked a non-administrator's return, an administrator's destinations, independent sessions, applied search and cancelling navigation with an unsaved form. [Standard-view state](settings.md#standard-view-return).
+4. Tested the source-linked DEV build, then fixed the packaged contents and verified clean installation, upgrade from 1.1.1 and a volume-only DEV-PACKAGE import. Extended the native release CRUD check to follow the module’s language list, then ran all ten language/view combinations on each target. The version selected for this contributor branch is **1.2.0**, for the two additive capabilities and one compatible correction. [Acceptance results](verification.md#candidate-120-results) · [Release record](release.md#candidate-120).
+5. A widescreen Settings report reproduced the original logo overlap at 1920 × 1080. Moved the classic trigger into v7’s global actions immediately before the profile. Extended the keyboard and pointer tests to the collapsed actions grid and to 2560 CSS px. The same-version package update uses a content-based cache key for the standalone script. [Measurements and screenshots](verification/1.2.0/design-qa.md#standard-v7-header).
+
+## Dark appearance and personal display mode (1.3.0)
+
+Start from the tested 1.2.0 contribution. In Appearance → Colors an administrator edits the light or dark palette and previews it before saving. Editing a palette must not switch another account. Store one display mode per user, including ordinary users, and expose a keyboard-operable sun/moon switch at the top right of the avatar menu. Existing accounts start in light mode.
+
+1. Extend the settings contract and calculate the same validated color tokens for the first paint, the shell and the live preview. Preserve 1.2.0 light settings and role inheritance.
+2. Connect the Colors editor, preview, personal preferences and avatar to this contract. Localize new labels in all five supported languages.
+3. Exercise both palettes in Vtiger 8.4 lists, forms and menus, contrast limits, save/cancel, role and account isolation, and reload. Capture release screenshots with an English CRM profile, English ModernUI and synthetic records.
+
+
+The implementation retains the light-mode defaults and resolves the saved palette before the shell loads. The server and frontend share token fixtures. The settings sample previews changes independently of the avatar choice. The browser scenario covers editing and cancelling a draft, keyboard operation, a new sign-in, an unsaved contact and late shell startup. [Settings contract](settings.md#16-light-and-dark-palettes-130) · [Acceptance record](verification/1.3.0/design-qa.md)
+
+
+### Native screen review for 1.3.0
+
+The first candidate checked the settings preview, avatar and a contact field. A review of populated lists and discussions then found native v7 field colours, record links and panel backgrounds that those fixtures missed.
+
+- Reproduce the original appearance in Products, Quotes, organization comments and Module Manager with the candidate installed through Module Manager.
+- Correct the shared theme rules for these elements, including related-list headers, inventory lines, empty-state actions and the off state of the comments switch. Check entity links against tinted fields under the administrator’s chosen palette.
+- Repeat the same journeys in each colour mode. Exercise an ordinary account and narrow settings navigation, compare the installer’s native file hashes and keep the previous candidate available for review.
+
+Implementation and lab checks are complete. Maintainer review of the screenshots and the installable candidate is pending. [Results and reproduction](verification/1.3.0/design-qa.md#native-lists-records-and-settings)
+
+### List controls, text scaling and the first stock list render
+
+1. Exercise the list selector, search disclosure, submit icon, filter search and native actions in both palettes. Preserve the native actions available to the current user.
+2. Check module configuration and list glyphs at each supported density and text scale. Include long module names and both Poppins and Inter.
+3. Switch a restricted user from a populated list to the stock layout, first for the session and then as a saved preference. Compare the visible table before and after refresh.
+4. Import the same candidate over 1.2.0 and the previous 1.3.0 candidate. Compare native files and installed assets on both PHP targets.
+
+[Results and reproduction](verification/1.3.0/design-qa.md#list-controls-and-stock-view-handoff)
+
+### Reloading native lists and full-page records
+
+Compare a browser-frame trace with the 1.1.1 release. Inspect Quotes, Products, Services, Accounts, Contacts and the PBX Manager exception. Exercise a delayed Bootstrap, a failed request and a missing loader. Verify native Import and a return link on a full-page record, keyboard handling and the height of both halves of Add. [Browser results](verification/1.3.0/design-qa.md#list-reload-and-record-header)
+
+#### 2026-12-04 — Reload and record header verification
+
+- Reproduced the temporary standalone Import action on five module lists in the original 1.1.1 release. PBX Manager lacked the native action pair. The stock hamburger briefly painted its dark inner wrapper, and the full Product badge initially measured 80 by 80 pixels.
+- Updated the loader, list and record toolbars, record presentation and skin. The native Add and Import actions share a disclosure where both are available. A full record links to the list URL provided by Vtiger. The quick view closes in place.
+- On each PHP 8.1 and 8.5 stand, 14 list checks and 13 record checks passed. One conditional integration case was skipped on each. The owner’s visual review is pending. Favorites, filter, search and the ModernUI menu still depend on the authenticated bootstrap response. [Measurements and recovery checks](verification/1.3.0/design-qa.md#list-reload-and-record-header).
+
+#### 2026-12-04 — Toolbar movement after reload and record arrows
+
+Owner review found that Create still moved after the standalone Import stopped appearing. Measure the toolbar before and after the authenticated response, keep the filter's position while filling in its real name, and exercise both paths from the record header. The full-page record must provide a return link and the overlay must still open the record in a new tab. [Verification](verification/1.3.0/design-qa.md#filter-at-startup-and-record-navigation)
+
+#### 2026-12-04 — Owner retest of header startup
+
+The owner retest found changes in the menu glyph, the empty favorites bar, the filter and the Create caret during loading, together with excess space before native More. A live Cloud reload showed an icon-and-chevron filter that grows when its name arrives.
+
+Keep the native and mounted menu strokes identical, render the empty favorites copy in the authenticated token stylesheet, reserve the split caret in the initial list markup and place More alongside Customize. The existing stage 11–12 contracts cover this correction. The navigation and list regressions exercise first paint, hydration, permissions, widths and fallback. [Review record](verification/1.3.0/design-qa.md#owner-retest-of-header-startup)
+
+#### 2026-12-04 — Cold-resource list dimensions and smaller record navigation
+
+The owner requested slightly smaller back and full-record arrows and reported further size changes while lists reload. Repeat the first-paint checks with delayed images and icon fonts, the system text font, comfortable density and classic scrollbars. The previous Bootstrap-delay check had already warmed these assets.
+
+The cold-resource trace reproduced a zero-size logo image and changing sorting-glyph advances that redistributed columns. Reserve scaled icon boxes and the stock logo's existing 150 × 40 px slot. Keep FontAwesome fixed-width icons and configured ModernUI branding under their existing rules. Reduce the record-arrow drawings while retaining their stroke and hit targets. Extend the list regression to compare dimensions before releasing fonts and images. [Verification](verification/1.3.0/design-qa.md#cold-resource-list-dimensions)
+
+#### 2026-12-04 — Residual startup shifts at maximum text scale
+
+The owner still saw the empty-favorites star, table headings and joined Create chevron move at 125 percent. Trace the first painted list through native floatThead initialization and shell mounting, with cold resources and the largest text setting. This is a follow-up to the existing stage 11–12 contracts, not a new feature or release boundary.
+
+Match the initial favorites line's border and vertical alignment to the mounted bar, and reuse the same SVG background in both phases. Draw the joined chevron with CSS geometry in both phases so delayed FontAwesome and inherited font sizes cannot change it. Normalize the native floating container's unconditional one-pixel margin for the borderless cloud list. Keep the native plugin, Import handlers, permissions, recovery paths and all CRM files intact. Extend the existing startup and cold-resource regressions to 100 and 125 percent; restore test profiles after each run. [Review](verification/1.3.0/design-qa.md#maximum-text-startup-alignment)
+
+#### 2026-12-04 — Owner acceptance and fork release 1.3.0
+
+The owner accepted the final visual correction and authorized consolidating the dark-appearance block into one commit, integrating it into the contribution branch and publishing the fork release. No new pull request is requested. The accepted installer's payload remains unchanged; source notes now include the acceptance and a concise release changelog. The final installed payload and native-file inventories are recorded in the [review](verification/1.3.0/design-qa.md#maximum-text-startup-alignment). Subsequent Lists and Personal Preferences enhancements belong to the next unreleased minor version and remain uncommitted for owner review.

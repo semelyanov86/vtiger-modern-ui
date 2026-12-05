@@ -42,7 +42,7 @@
       background: tok(primary-strong);
       background-image: none;
       border-color: tok(primary-strong);
-      color: #ffffff;
+      color: tok(on-accent);
       text-shadow: none;
     }
 
@@ -72,7 +72,7 @@
     td.active,
     td.active:hover {
       background-color: tok(primary-strong);
-      color: #ffffff;
+      color: tok(on-accent);
     }
 
     td.in-range {
@@ -89,7 +89,7 @@
     .ranges li:hover {
       border-color: tok(primary-strong);
       background-color: tok(primary-strong);
-      color: #ffffff;
+      color: tok(on-accent);
     }
   }
 

@@ -272,12 +272,14 @@ $has-tools: '#page > nav.app-fixed-navbar .module-action-content > :not(:first-c
         justify-content: center;
         width: 36px;
         height: 36px;
+        position: relative;
         padding: 0;
         float: none;
         border-radius: tok(radius-sm);
         background-color: tok(primary-strong);
 
         .app-navigator {
+          background-color: transparent;
           margin: 0;
         }
 
@@ -306,6 +308,7 @@ $has-tools: '#page > nav.app-fixed-navbar .module-action-content > :not(:first-c
         order: 25;
       }
 
+      // The preview uses Lucide MonitorCog (ISC), matching the mounted button.
       // Until the system menu of the theme mounts, its place among the actions is kept: the icons do not move when it
       // arrives (the pseudo-element of the box-less #navbar is an item of the row).
       #navbar::before {
@@ -314,6 +317,8 @@ $has-tools: '#page > nav.app-fixed-navbar .module-action-content > :not(:first-c
         order: 25;
         width: 36px;
         height: 36px;
+        background-color: tok(text-heading);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v4'/%3E%3Cpath d='m14.305 7.53.923-.382'/%3E%3Cpath d='m15.228 4.852-.923-.383'/%3E%3Cpath d='m16.852 3.228-.383-.924'/%3E%3Cpath d='m16.852 8.772-.383.923'/%3E%3Cpath d='m19.148 3.228.383-.924'/%3E%3Cpath d='m19.53 9.696-.382-.924'/%3E%3Cpath d='m20.772 4.852.924-.383'/%3E%3Cpath d='m20.772 7.148.924.383'/%3E%3Cpath d='M22 13v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7'/%3E%3Cpath d='M8 21h8'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3C/svg%3E") center / 18px 18px no-repeat;
       }
 
       #navbar > .navbar-nav {
@@ -780,7 +785,7 @@ $settings-bar: 47px;
     > .app-nav .module-action-bar {
       height: var(--mu-shell-tools);
       padding: 0 19px 0 31px;
-      background-color: #f5f5f5;
+      background-color: light-dark(#f5f5f5, tok(surface-block));
 
       // The breadcrumb stays in the bar (on the working screens the title moves into the main row).
       > .module-action-content > :first-child {
@@ -796,7 +801,15 @@ $settings-bar: 47px;
 }
 
 @media screen and (scripting: enabled) and (max-width: $narrow) {
+  // Settings tools can wrap below the logo. Let the header reserve its rendered height,
+  // then leave room for the breadcrumb positioned directly below it.
+  #{$gate}#{$settings} #page:has(> nav.app-fixed-navbar) { padding-top: 0; }
+
   #{$gate}#{$settings} #page > nav.app-fixed-navbar {
+    position: sticky;
+    top: 0;
+    margin-bottom: var(--mu-shell-tools);
+
     .mu-settings-back-root {
       display: flex;
       flex: 1 1 auto;
@@ -813,7 +826,113 @@ $settings-bar: 47px;
 
     > .app-nav .module-action-bar {
       height: var(--mu-shell-tools);
-      background-color: #f5f5f5;
+      background-color: light-dark(#f5f5f5, tok(surface-block));
+    }
+  }
+}
+
+// Written only for the authorized native Add / Import pair. Failure restores the stock toolbar.
+@media screen and (scripting: enabled) {
+  // Native markup precedes the footer loader. If the script never arrives, expose Import automatically.
+  @keyframes mu-wait-for-import-menu {
+    from, to { visibility: hidden; position: absolute; top: 100%; right: 0; }
+  }
+  :root:not(.mu-shell-ready, .mu-off, [data-mu-failed], [data-mu-level='skin'])
+    body:has(.detailViewContainer, #listViewContent.listViewPageDiv)
+    #appnav:has(button[id$='_listView_basicAction_LBL_ADD_RECORD']) li:has(button[id$='_basicAction_LBL_IMPORT']) {
+    animation: mu-wait-for-import-menu 2s linear;
+    animation-duration: 2s !important;
+  }
+  :root.mu-pending:not([data-mu-level='skin']) #appnav:has(button[id$='_listView_basicAction_LBL_ADD_RECORD'])
+    li:has(button[id$='_basicAction_LBL_IMPORT']) { animation: none !important; visibility: hidden; position: absolute; }
+  :root:not(.mu-shell-ready, .mu-off, [data-mu-failed], [data-mu-level='skin'])
+    #appnav:has(button[id$='_basicAction_LBL_IMPORT']) li:has(button[id$='_listView_basicAction_LBL_ADD_RECORD']):not(:has(.mu-list-more))::before {
+    content: ''; display: inline-flex; order: 1;
+    width: 27px; align-self: stretch; padding: 0;
+    border-left: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 0 tok(radius-sm) tok(radius-sm) 0;
+    background: tok(primary-strong);
+  }
+  :root:not(.mu-off, [data-mu-failed], [data-mu-level='skin'])
+    #appnav:has(button[id$='_basicAction_LBL_IMPORT']) li:has(button[id$='_listView_basicAction_LBL_ADD_RECORD']) {
+    position: relative; display: flex; align-items: stretch;
+    > button[id$='_listView_basicAction_LBL_ADD_RECORD'] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  }
+  #appnavcontent > ul.navbar-nav:has([data-mu-list-add]) {
+    position: relative;
+    > li:has([data-mu-list-add]) { display: flex; align-items: center; }
+    [data-mu-list-add] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .mu-list-more {
+      position: relative;
+      .fa { display: none; }
+      display: inline-flex; align-items: center; justify-content: center; border: 0;
+      cursor: pointer;
+      &:focus-visible { outline: 2px solid tok(primary); outline-offset: 2px; }
+      width: 27px;
+      align-self: stretch;
+      height: auto;
+      padding: 0;
+      border-left: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 0 tok(radius-sm) tok(radius-sm) 0;
+      background-color: tok(primary-strong);
+      &:hover { background-color: tok(primary-hover); }
+    }
+    > [data-mu-list-import] {
+      position: absolute;
+      z-index: 1003;
+      top: 100%;
+      left: 0;
+      display: none;
+      min-width: 180px;
+      padding: 8px;
+      border: 1px solid tok(border);
+      border-radius: tok(radius-sm);
+      background-color: tok(surface);
+      box-shadow: tok(shadow-dropdown);
+      > button { width: 100%; text-align: left; }
+    }
+  }
+  :root[data-mu-list-more] #appnavcontent > ul.navbar-nav > [data-mu-list-import] { display: block; }
+  // The same font-independent drawing before and after the authorized split is mounted.
+  :root:not(.mu-shell-ready, .mu-off, [data-mu-failed], [data-mu-level='skin'])
+    #appnav:has(button[id$='_basicAction_LBL_IMPORT']) li:has(button[id$='_listView_basicAction_LBL_ADD_RECORD']):not(:has(.mu-list-more))::after,
+  #appnav .mu-list-more::after {
+    content: ''; position: absolute; top: 50%; right: 9px;
+    width: fs(6); height: fs(6); border: solid tok(on-accent); border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  }
+
+
+}
+
+// Keep the hamburger's drawing identical while the native menu hands over to the island.
+@media screen and (scripting: enabled) {
+  :root:not(.mu-off, [data-mu-failed], [data-mu-level='skin']) {
+    --mu-fav-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff8e4b' stroke='%23ff8e4b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
+    .mu-favbar__star svg { fill: none; stroke: none; background: var(--mu-fav-star) center / contain no-repeat; }
+    #appnavigator {
+      position: relative; display: flex; flex: 0 0 36px; align-items: center; justify-content: center;
+      width: 36px; height: 36px; padding: 0; border-radius: tok(radius-sm); background: tok(primary-strong);
+      .app-navigator { margin: 0; background: transparent; }
+    }
+    #appnavigator .app-icon, .mu-mega__trigger > svg { visibility: hidden; }
+    #appnavigator::before, .mu-mega__trigger::before {
+      content: ''; position: absolute; width: 14px; height: 12px;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: linear-gradient(currentColor 0 2px, transparent 2px 5px, currentColor 5px 7px, transparent 7px 10px, currentColor 10px 12px);
+      color: tok(on-accent); pointer-events: none;
+    }
+    .mu-mega__trigger { position: relative; }
+    nav.app-fixed-navbar:not(:has([data-mu-root='favorites']))::before {
+      content: var(--mu-start-empty-favorites, none); position: fixed; top: 0; right: 0; left: 0;
+      display: block; align-content: center; height: 42px; padding: 0 24px 0 61px;
+      border-bottom: 1px solid tok(border);
+      font: 400 #{fs(13)}/1.5 #{tok(font-family)}; color: tok(text-2);
+      background: tok(surface-subtle) var(--mu-fav-star) no-repeat 33.5px center / 15px 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    @media (max-width: 767px) {
+      nav.app-fixed-navbar:not(:has([data-mu-root='favorites']))::before { padding-inline: 42px 12px; background-position-x: 14.5px; }
     }
   }
 }

@@ -1,201 +1,202 @@
-# Стенды ModernUI
+# ModernUI test environments
 
-Этап 01 спроектировал стенды, этап 03 (2026-11-01) их развернул; документ описывает фактическое устройство.
-DEV и подключение исходников — также `DEVELOPMENT.md`. Конкретные адреса, пути и учётные записи dev-стенда —
-только в `PRIVATE.md`/`.env`.
+Stage 01 designed the test environments. Stage 03 deployed them on 2026-11-01. This document describes the deployed setup.
+For DEV mode and linking the source tree, see also `DEVELOPMENT.md`. The development environment's actual addresses,
+paths and accounts are recorded only in `PRIVATE.md`/`.env`.
 
-## 1. Виды стендов и режимы
+## 1. Environments and modes
 
-| Стенд | Режим | Назначение | Источник CRM | Исходники темы | База |
+| Environment | Mode | Purpose | CRM source | Theme source files | Database |
 |---|---|---|---|---|---|
-| dev-стенд | DEV | ежедневная разработка | локальная Vtiger 8.4 из `.env` | подключены read-only (`task crm:link`) | своя база стенда, регистрация — `task crm:install/update` |
-| dev-стенд | PACKAGE | установка ZIP на реальную CRM | то же | **отключены** (`task crm:unlink`), ZIP через менеджер модулей | та же |
-| чистый стенд `c81` | PACKAGE | переносимость: свежая официальная 8.4.0, PHP 8.1, корень сайта | официальный архив релиза 8.4.0 | нет, только ZIP через менеджер модулей | новая, синтетические данные |
-| чистый стенд `c85` | PACKAGE | то же на PHP 8.5, установка в подкаталог `/vtigercrm/` | тот же архив | нет | новая, синтетические данные |
+| Development | DEV | Daily development | Local Vtiger 8.4 configured in `.env` | Mounted read-only (`task crm:link`) | Development database. Registration uses `task crm:install/update` |
+| Development | PACKAGE | Install the ZIP on the actual CRM | Same installation | **Unlinked** (`task crm:unlink`). The Module Manager installs the ZIP | Same database |
+| Clean `c81` | PACKAGE | Portability on a fresh official 8.4.0 installation, PHP 8.1, site root | Official 8.4.0 release archive | ZIP only, installed through the Module Manager | Fresh database with synthetic data |
+| Clean `c85` | PACKAGE | Same check on PHP 8.5 in the `/vtigercrm/` subdirectory | Same archive | None | Fresh database with synthetic data |
 
-Чистый стенд не получает патчи, миграции и дамп dev-стенда; файлы CRM на нём не правятся (§2.6).
+The clean environment excludes patches, migrations and database dumps from the development environment. Its CRM files are left intact (§2.6).
 
-## 2. Чистый стенд (`dev/clean/`)
+## 2. Clean environment (`dev/clean/`)
 
-### 2.1. Состав
+### 2.1. Components
 
-Docker Compose, проект `modernui-clean`, все образы закреплены digest (`dev/clean/compose.yaml`):
+The Docker Compose project is `modernui-clean`. All image references include their digest in `dev/clean/compose.yaml`.
 
-| Сервис | Образ | Что внутри |
+| Service | Image | Contents |
 |---|---|---|
-| `db` | `mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69` | `--sql-mode=NO_ENGINE_SUBSTITUTION` (установщик требует без `STRICT_TRANS_TABLES`, `ONLY_FULL_GROUP_BY`, `NO_ZERO_*`); учётная запись `vtiger` с правом создавать базы `vtiger_*`; том `db` |
-| `web81` | сборка `dev/clean/Dockerfile` от `php:8.1-apache-bookworm@sha256:a935f4a5717427519337269d5d1c89968cc27ab84d1c8d5d7b5363672d800cd5` | PHP 8.1.34, Apache + mod_php, `mod_rewrite`; расширения `mysqli`, `imap` (встроенное), `gd`, `zip`, `intl` + штатные `curl`, `mbstring`, `xml`, `simplexml`, `openssl`, `zlib`, OPcache; CRM в томе `crm81` → `/var/www/html` |
-| `web85` | то же от `php:8.5-apache-bookworm@sha256:6b401f1bfa88fc9d2ae5c3ff2558f18d0c17c9801718ded725095ea29131f34b` | PHP 8.5.12; `imap` из PECL 1.0.3 (в PHP ≥ 8.4 его нет в ядре); CRM в томе `crm85` → `/var/www/html/vtigercrm` |
-| `mail` | `axllent/mailpit:v1.31.6@sha256:23fe39e81bde596a918000b3135c0f85dc8bb4c9ea6be274b051143f3e300387` | почтовая ловушка; SMTP `mail:1025` для обеих CRM |
-| `gateway` | `nginx:alpine@sha256:1d13701a5f9f3fb01aaa88cef2344d65b6b5bf6b7d9fa4cf0dca557a8d7702ba` (1.29.5) | единственный опубликованный вход, только `127.0.0.1` |
+| `db` | `mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69` | `--sql-mode=NO_ENGINE_SUBSTITUTION` (the installer requires `STRICT_TRANS_TABLES`, `ONLY_FULL_GROUP_BY` and `NO_ZERO_*` to be absent). The `vtiger` account can create `vtiger_*` databases. Volume `db` |
+| `web81` | Built from `dev/clean/Dockerfile` using `php:8.1-apache-bookworm@sha256:a935f4a5717427519337269d5d1c89968cc27ab84d1c8d5d7b5363672d800cd5` | PHP 8.1.34, Apache with mod_php and `mod_rewrite`. Extensions include `mysqli`, built-in `imap`, `gd`, `zip` and `intl` plus the supplied `curl`, `mbstring`, `xml`, `simplexml`, `openssl`, `zlib` and OPcache. CRM volume `crm81` mounts at `/var/www/html` |
+| `web85` | Same build from `php:8.5-apache-bookworm@sha256:6b401f1bfa88fc9d2ae5c3ff2558f18d0c17c9801718ded725095ea29131f34b` | PHP 8.5.12. PECL provides `imap` 1.0.3, which is external to PHP core as of PHP 8.4. CRM volume `crm85` mounts at `/var/www/html/vtigercrm` |
+| `mail` | `axllent/mailpit:v1.31.6@sha256:23fe39e81bde596a918000b3135c0f85dc8bb4c9ea6be274b051143f3e300387` | Mail capture. Both CRM instances use SMTP at `mail:1025` |
+| `gateway` | `nginx:alpine@sha256:1d13701a5f9f3fb01aaa88cef2344d65b6b5bf6b7d9fa4cf0dca557a8d7702ba` (1.29.5) | Sole published entry point, bound to `127.0.0.1` |
 
-Debian bookworm, а не trixie: расширению `imap` нужен `libc-client`, которого в trixie нет. `php.ini`
-(`dev/clean/php.ini`): `display_errors=Off`, `log_errors=On`, `error_reporting=E_ALL`, `max_execution_time=0`,
-`memory_limit=512M`, `output_buffering=4096` — рекомендации установщика 8.4.0.
+The images use Debian bookworm because the `imap` extension needs `libc-client`, which trixie lacks. The 8.4.0 installer
+recommends the following `php.ini` settings (`dev/clean/php.ini`): `display_errors=Off`, `log_errors=On`,
+`error_reporting=E_ALL`, `max_execution_time=0`, `memory_limit=512M` and `output_buffering=4096`.
 
-Адреса (порты — `.env`: `MU_CLEAN_PORT`, `MU_CLEAN85_PORT`, `MU_CLEAN_MAIL_PORT`; по умолчанию 8481, 8485, 8425):
+The ports come from `.env`. `MU_CLEAN_PORT`, `MU_CLEAN85_PORT` and `MU_CLEAN_MAIL_PORT` default to 8481, 8485 and 8425 respectively.
 
-- `c81`: `http://127.0.0.1:${MU_CLEAN_PORT}/` — CRM в корне сайта, своя база `vtiger_c81`;
-- `c85`: `http://127.0.0.1:${MU_CLEAN85_PORT}/vtigercrm/` — CRM в подкаталоге, своя база `vtiger_c85`;
-- почта: `http://127.0.0.1:${MU_CLEAN_MAIL_PORT}/`.
+- `c81` serves the CRM at the site root, `http://127.0.0.1:${MU_CLEAN_PORT}/`, with its own `vtiger_c81` database.
+- `c85` serves the CRM in a subdirectory, `http://127.0.0.1:${MU_CLEAN85_PORT}/vtigercrm/`, with its own `vtiger_c85` database.
+- Mail capture is at `http://127.0.0.1:${MU_CLEAN_MAIL_PORT}/`.
 
-`site_URL` каждой CRM записывает установщик по фактическому адресу (заголовок `Host` проходит через шлюз).
+The installer sets each CRM's `site_URL` from the actual address. The gateway forwards the `Host` header.
 
-Сеть: веб-серверы, база и почта — во внутренней сети `stand` (Docker `internal: true`) без выхода в интернет;
-наружу смотрит только шлюз. Это закрывает исходящие запросы ядра 8.4.0 (регистрация установщика на сервере
-вендора, магазин расширений в настройках). Браузерные сценарии вдобавок обрывают любые запросы не к адресу CRM
-и проверяют, что таких запросов не было (пиксель статистики установщика — единственный, он заблокирован).
+The web servers, database and mail service use the internal `stand` network (Docker `internal: true`), with the gateway
+as the only externally exposed service. This blocks outbound requests from the 8.4.0 core, including installer registration
+with the vendor and the extension store in Settings. The browser scenarios also abort requests to addresses outside
+the CRM and check for such requests. The installer's analytics pixel was the only one observed and was blocked.
 
-### 2.2. Источник Vtiger 8.4.0
+### 2.2. Vtiger 8.4.0 source
 
-Официальный архив релиза — ссылка загрузки vtiger.com, файл на SourceForge
-`vtiger CRM 8.4.0/Core Product/vtigercrm8.4.0.tar.gz`:
+The download link on vtiger.com points to the official release archive on SourceForge at
+`vtiger CRM 8.4.0/Core Product/vtigercrm8.4.0.tar.gz`.
 
 | | |
 |---|---|
-| размер | 61 169 856 байт |
-| SHA-256 (закреплён в `dev/clean/clean.sh`) | `9f903946e5fe9befa8b91ff96c51518117ca0850b788dee0713b8661d4c500b3` |
-| SHA-1 / MD5 | `f2aaef54f56c23ab0d6b13b90a52804ab541166f` / `360f394f5f7ffabc89eaca05b18523f9` — совпадают с опубликованными SourceForge |
+| Size | 61,169,856 bytes |
+| SHA-256 (pinned in `dev/clean/clean.sh`) | `9f903946e5fe9befa8b91ff96c51518117ca0850b788dee0713b8661d4c500b3` |
+| SHA-1 / MD5 | `f2aaef54f56c23ab0d6b13b90a52804ab541166f` / `360f394f5f7ffabc89eaca05b18523f9`, matching the values published by SourceForge |
 
-Сверка с тегом `8.4.0` официального git (`0bb3774e7df04c40bc2cc81b1f910a6b1ae77be2`, `task clean:verify-source`):
-файлы совпадают, кроме `vendor/` (есть только в архиве), `composer.lock` (в архиве новее: Smarty 4.5.5,
-HTMLPurifier 4.18, Guzzle 7.9.3 и др.) и `install-composer-deps.sh` (только в теге). В теге нет `vendor/`: CRM
-из `git archive` отвечает «Please install composer dependencies.» — допущение этапа 01 «vendor/ входит в тег»
-неверно, поэтому чистый стенд ставится из архива релиза. Архив кэшируется в `.local/clean/`
-(`MU_CLEAN_TARBALL` — путь к своей копии; SHA-256 проверяется всегда).
+Comparison with tag `8.4.0` in the official Git repository (`0bb3774e7df04c40bc2cc81b1f910a6b1ae77be2`,
+`task clean:verify-source`) found three differences. Only the archive contains `vendor/`. Its `composer.lock` is newer
+(Smarty 4.5.5, HTMLPurifier 4.18, Guzzle 7.9.3 and others). Only the tag contains `install-composer-deps.sh`.
+A CRM built from `git archive` responds with “Please install composer dependencies.” Stage 01 incorrectly assumed
+that the tag included `vendor/`, so the clean environment uses the release archive. The archive is cached in
+`.local/clean/`. `MU_CLEAN_TARBALL` can point to a local copy. The SHA-256 check always runs.
 
-### 2.3. Установка CRM и синтетические данные
+### 2.3. CRM installation and synthetic data
 
-1. `task clean:up` — сборка образов, запуск, распаковка архива в пустые тома (`www-data`), генерация паролей в
-   `.local/clean/secrets.env` (в git не попадает) и настроек сценариев `.local/clean/<экземпляр>.env`.
-2. `task clean:install` — штатный веб-установщик (`module=Install`, шаги 1–7) проходит Playwright
-   (`frontend/e2e/tools/install.spec.ts`): язык `en_us`, «Create new database» (базу создаёт сам установщик:
-   `CREATE DATABASE … utf8` → `utf8mb3`/`utf8mb3_general_ci`), валюта и формат по умолчанию. Первый вход
-   администратора показывает мастер «What would you like to use Vtiger CRM for?» (SystemSetup → UserSetup) —
-   его проходит вход сценариев (все функции, `en_us`, UTC). Затем включается строгий журнал PHP: штатный
-   `config_override.dev.php` дистрибутива копируется в `config_override.php` (E_ALL → `logs/phperr.log`); без
-   него `config.php` 8.4.0 оставляет в веб-запросах только `E_ERROR`.
-3. `task clean:seed` — `dev/clean/tools/seed.php` внутри контейнера, только штатные API (модели общего доступа,
-   профилей, ролей, пользователей, исходящей почты; webservice `vtws_create`), без своего SQL:
-   - общий доступ: Accounts (с ним Contacts), Leads, Potentials, HelpDesk — Private;
-   - профиль «MU Restricted» (копия Sales Profile: без Leads и Campaigns; у Accounts скрыто «Annual Revenue»,
-     «Phone» только чтение; у Contacts скрыто «Mobile»), профиль «MU View All» (просмотр всего);
-   - роли «MU Restricted Sales» (под Sales Manager) и «MU Viewer» (под CEO);
-   - пользователи: `mu.admin2` — второй администратор (A2), `mu.limited` — ограниченный (U), `mu.viewer` —
-     полный просмотр (G); общий сгенерированный пароль;
-   - исходящая почта → `mail:1025` (сохранение шлёт тестовое письмо — оно приходит в mailpit);
-   - записи с кириллицей и умляутами: 5 организаций (2 у U, 2 у администратора, 1 у G), 4 контакта, 2 лида,
-     2 сделки, 3 товара, услуга, заказ `Bestellung Ä-001` с двумя товарными строками (через модель записи,
-     как форма: `vtws_create` для документов с позициями в 8.4.0 падает), обращение, событие, задача;
-   - тестовый entity-модуль **Gadgets** (`tests/fixtures/gadgets/`, пакет vtlib по шаблону ядра) импортируется
-     через «Настройки → Менеджер модулей → Импорт» и получает 2 записи — модуль, о котором ModernUI ничего не
-     знает (доказательство отсутствия списка разрешённых имён);
-   - второй тестовый модуль **Gizmos** (`tests/fixtures/gizmos/`, этап 08) seed не ставит: сценарий `extensions.spec.ts` сам
-     импортирует его после ModernUI через менеджер модулей, выключает и включает его там же, меняет профиль U через «Настройки →
-     Профили» и удаляет модуль `dev/clean/tools/remove-module.php` (`Vtiger_Module::delete()` и файлы модуля, только для
-     модулей-фикстур, через `clean.sh php`).
-4. `task clean:hash -- <метка>` / `task clean:meta -- <метка>` — SHA-256 файлов кода CRM (без `cache`, `storage`,
-   `logs`, `test`, `user_privileges`, `tabdata.php`, `parent_tabdata.php`, `config.inc.php`, `config_override.php`)
-   и метаданные базы (таблицы и collation, `vtiger_tab`, глобальные ссылки, пункты настроек, роли, пользователи,
-   число записей) для сравнения до/после.
+1. `task clean:up` builds the images, starts the services and unpacks the archive into empty volumes owned by `www-data`.
+   It generates passwords in `.local/clean/secrets.env` (excluded from Git) and scenario settings in `.local/clean/<instance>.env`.
+2. `task clean:install` runs the built-in web installer (`module=Install`, steps 1–7) with Playwright
+   (`frontend/e2e/tools/install.spec.ts`). It selects `en_us`, “Create new database” and the default currency and format.
+   The installer creates the database itself with `CREATE DATABASE … utf8`, resulting in `utf8mb3`/`utf8mb3_general_ci`.
+   On first admin login, the scenarios complete the “What would you like to use Vtiger CRM for?” wizard
+   (SystemSetup → UserSetup) with all features, `en_us` and UTC. They then enable full PHP logging by copying the
+   supplied `config_override.dev.php` to `config_override.php` (E_ALL to `logs/phperr.log`). On its own, the 8.4.0
+   `config.php` logs only `E_ERROR` for web requests.
+3. `task clean:seed` runs `dev/clean/tools/seed.php` in the container. It uses the native sharing, profile, role,
+   user and outgoing mail models and the `vtws_create` web service, without custom SQL.
+   - Sharing is Private for Accounts (including Contacts), Leads, Potentials and HelpDesk.
+   - The “MU Restricted” profile copies the Sales Profile. It excludes Leads and Campaigns, hides Annual Revenue
+     and makes Phone read-only in Accounts, and hides Mobile in Contacts. “MU View All” grants global read access.
+   - The “MU Restricted Sales” role sits under Sales Manager, and “MU Viewer” under CEO.
+   - `mu.admin2` is the second administrator (A2), `mu.limited` the restricted user (U), and `mu.viewer` the
+     global-view user (G). They share a generated password.
+   - Outgoing mail goes to `mail:1025`. Saving the configuration sends a test message, which arrives in Mailpit.
+   - The records contain Cyrillic characters and umlauts. There are five organizations (two owned by U, two by the
+     administrator and one by G), four contacts, two leads, two opportunities, three products, a service, an order
+     named `Bestellung Ä-001` with two line items, a ticket, an event and a task. The order uses the record model,
+     as the form does, because `vtws_create` fails on documents with line items in 8.4.0.
+   - The test entity module **Gadgets** (`tests/fixtures/gadgets/`, a vtlib package based on the core template)
+     is imported through Settings → Module Manager → Import and receives two records. ModernUI has no prior
+     knowledge of the module, demonstrating that it does not depend on an allowlist of names.
+   - The seed leaves the second test module, **Gizmos** (`tests/fixtures/gizmos/`, stage 08), for
+     `extensions.spec.ts` to import through the Module Manager after ModernUI. The scenario disables and re-enables
+     it there, edits U's profile through Settings → Profiles, and removes Gizmos using `dev/clean/tools/remove-module.php`
+     (`Vtiger_Module::delete()` and the module files, for fixture modules only, via `clean.sh php`).
+4. `task clean:hash -- <label>` / `task clean:meta -- <label>` capture before/after evidence. They record SHA-256
+   hashes of CRM code files (excluding `cache`, `storage`, `logs`, `test`, `user_privileges`, `tabdata.php`,
+   `parent_tabdata.php`, `config.inc.php` and `config_override.php`) and database metadata (tables and collation,
+   `vtiger_tab`, global links, settings entries, roles, users and record counts).
 
-Языки: архив 8.4.0 содержит только `en_us`. Тексты темы RU/EN/DE проверяются личным выбором языка темы;
-языковые пакеты ядра не ставятся.
+The 8.4.0 archive contains only `en_us`. Personal theme language preferences exercise the Russian, English and German theme
+strings. The tests do not install core language packs.
 
-### 2.4. Установка ModernUI на чистый стенд
+### 2.4. Installing ModernUI in the clean environment
 
-Только штатные пути, без ручных правок файлов и базы:
+These operations use the native interfaces without manual file or database edits.
 
-| Действие | Команда | Как |
+| Operation | Command | Procedure |
 |---|---|---|
-| установка | `task clean:import-zip` | «Settings → Module Manager → Import Module»: согласие, загрузка ZIP, лицензия, «Import Now» (Playwright, `frontend/e2e/tools/module-import.spec.ts`) |
-| обновление | `task clean:import-zip` при зарегистрированном модуле | тот же экран, «Update Now» |
-| выключение/включение | переключатель модуля в «Module Manager» | сценарий `clean.spec.ts` |
-| удаление | `task clean:uninstall` | `php -d auto_prepend_file=vendor/autoload.php vtlib/tools/console.php --remove=ModernUI`, затем каталоги и файлы модуля по карте `dev/crm-mounts.txt`; таблицы настроек остаются (`settings.md` §10) |
-| повторная установка | `task clean:import-zip` | после удаления файлов — снова «Import Now»; тема выключена, уведомление администратору, настройки восстановлены |
-| полная проверка ZIP | `task clean:verify [-- путь.zip]` | **удаляет данные стенда**, затем: up → install → seed → хэши → импорт → Q2 → сценарии → обновление → удаление → повторная установка → хэши и журнал PHP; отчёт `.local/clean/verify-<время>.txt` |
+| Install | `task clean:import-zip` | Settings → Module Manager → Import Module: consent, ZIP upload, licence, “Import Now” (Playwright, `frontend/e2e/tools/module-import.spec.ts`) |
+| Update | `task clean:import-zip` with the module registered | Same screen, “Update Now” |
+| Disable/enable | Module switch in Module Manager | `clean.spec.ts` |
+| Uninstall | `task clean:uninstall` | `php -d auto_prepend_file=vendor/autoload.php vtlib/tools/console.php --remove=ModernUI`, followed by module directories and files listed in `dev/crm-mounts.txt`. Settings tables are retained (`settings.md` §10) |
+| Reinstall | `task clean:import-zip` | After the module files are removed, use “Import Now” again. The theme is off, the administrator receives a notification and the saved settings are restored |
+| Full ZIP check | `task clean:verify [-- path.zip]` | **Deletes the environment's data**, then runs up → install → seed → hashes → import → Q2 → scenarios → update → uninstall → reinstall → hashes and PHP log. Report in `.local/clean/verify-<timestamp>.txt` |
 
-Особенности ядра 8.4.0, выявленные при этом (не исправляются, обходятся штатно):
+The procedure exposed these behaviours of the 8.4.0 core. The tests use its supported paths to work around them.
 
-- `vtlib/tools/console.php` не подключает `vendor/autoload.php`: любая команда молча завершается с кодом 0
-  (фатальная ошибка «Class "Monolog\Logger" not found» не выводится). Обход без правки файлов —
-  `php -d auto_prepend_file=vendor/autoload.php vtlib/tools/console.php …`. Синтаксис — `--remove=ModernUI`
-  (аргумент делится по `=`), а не `--remove ModernUI`.
-- Ядро не удаляет файлы модуля; пока есть `modules/ModernUI`, менеджер модулей предлагает только «Update Now»,
-  а обновление незарегистрированного модуля падает («ZIP File is corrupted or empty»). Перед повторной установкой
-  каталоги модуля удаляются (так делает `task clean:uninstall`).
-- Менеджер модулей предлагает «Update Now» и для той же версии: обновление ZIP той же версии допустимо.
+- `vtlib/tools/console.php` does not load `vendor/autoload.php`. Commands silently exit with status 0 because the
+  fatal error “Class "Monolog\Logger" not found” is suppressed. Use
+  `php -d auto_prepend_file=vendor/autoload.php vtlib/tools/console.php …` to load it without editing files.
+  The parser splits the argument on `=` and requires `--remove=ModernUI` rather than `--remove ModernUI`.
+- The core retains the module files. While `modules/ModernUI` exists, the Module Manager offers only “Update Now”.
+  Updating an unregistered module fails with “ZIP File is corrupted or empty”. `task clean:uninstall` removes the
+  module directories before reinstallation.
+- The Module Manager offers “Update Now” for an installed module of the same version. A same-version ZIP update is supported.
 
-`task clean:status` показывает регистрацию (`dev/crm-info.php` в контейнере), ссылки, пункт настроек, таблицы и
-число файлов модуля; `task clean:logs` — сообщения PHP по типам и файлам, отдельно — в файлах ModernUI.
+`task clean:status` reports registration (`dev/crm-info.php` in the container), links, the settings entry, tables and
+the module file count. `task clean:logs` groups PHP messages by type and file and reports messages in ModernUI files separately.
 
-### 2.5. Проверки чистого стенда (минимум этапа 03, все выполнены — `verification.md` §3)
+### 2.5. Clean-environment checks (stage 03 minimum, all completed in `verification.md` §3)
 
-- импорт ZIP, тема выключена у всех; включение для администратора; страница настроек и пункт меню настроек;
-- пользователь с ограниченным профилем получает тему через пилот без пересоздания привилегий (Q2);
-- пилот по роли; другие пользователи не затронуты; disable/enable в менеджере модулей; update ZIP; удаление;
-  повторная установка;
-- RU/EN/DE текстов темы при `en_us` у CRM; «Как в CRM» → английский;
-- корень и подкаталог; PHP 8.1 и 8.5; журнал PHP без сообщений из файлов ModernUI;
-- хэши файлов ядра до и после — без изменений, добавлены только файлы ModernUI;
-- отсутствие dev-URL, внешних адресов и путей репозитория в сетевых запросах.
+- Import the ZIP with the theme disabled for everyone. Enable it for the administrator and verify the settings page and its menu entry.
+- A restricted user receives the theme through the pilot without regenerating privileges (Q2).
+- Run a role-based pilot and check that other users keep their existing behaviour. Disable and enable the module in
+  the Module Manager, update the ZIP, uninstall and reinstall.
+- Check Russian, English and German theme text with the CRM set to `en_us`. “Same as CRM” selects English.
+- Test the site root and a subdirectory, PHP 8.1 and 8.5, and check the PHP log for messages from ModernUI files.
+- Compare core file hashes before and after. They match, with only ModernUI's own files added.
+- Check network requests for development URLs, external addresses and repository paths.
 
-### 2.6. Что считается вмешательством в чистый стенд
+### 2.6. What counts as interference in the clean environment
 
-Разрешено: штатные экраны и API CRM (установщик, менеджер модулей, настройки, webservice), консоль vtlib,
-удаление файлов модуля при удалении, `config_override.php` из штатного `config_override.dev.php` (журнал).
-Запрещено: ручная правка файлов ядра, ручной SQL, подключение `src/`, watcher, Vite dev server.
-Согласованное исключение — проверка кнопок установки/возврата двух шаблонов авторизации
-([описание](auth-pages.md)); после сценария исходные шаблоны восстановлены побайтно.
+Permitted operations use native CRM screens and APIs (installer, Module Manager, Settings and web services), the vtlib
+console, removal of module files during uninstall, and `config_override.php` copied from the supplied
+`config_override.dev.php` to enable logging. Manual core edits, manual SQL, linking `src/`, a watcher and the Vite
+development server are prohibited. The agreed exception covers testing the buttons that install and restore two
+authentication templates ([details](auth-pages.md)). The scenario restored both original templates byte for byte.
 
-## 3. PACKAGE-прогон на dev-стенде
+## 3. PACKAGE run in the development environment
 
-| Шаг | Команда / действие | Контроль |
+| Step | Command or action | Check |
 |---|---|---|
-| 1 | `task package` | ZIP, `.sha256`, `.files.txt` в `dist/`, проверки состава пройдены |
-| 2 | `git -C "$CRM_ROOT" status --porcelain > .local/…/git-before.txt` | исходное состояние git CRM |
-| 3 | `task crm:import-zip` | отключает исходники (`crm:unlink`) и импортирует тот же ZIP через «Настройки → Менеджер модулей → Импорт» (для зарегистрированного модуля — «Обновить»); `task crm:status`: все пути `INSTALLED` (реальные файлы), версия = версии ZIP |
-| 4 | сверка файлов CRM с ZIP, поиск заглушек, путей репозитория и dev-URL | 43 файла совпадают с ZIP, заглушек нет |
-| 5 | `task test:e2e` (включая проверку сети), `MU_BASELINE_LABEL=… task baseline` | сценарии зелёные; ошибок JS, неудачных запросов и новых строк журнала PHP нет |
-| 6 | `git -C "$CRM_ROOT" status --porcelain` | совпадает с шагом 2 (пути ModernUI исключены блоком `.git/info/exclude`) |
-| 7 | `task crm:link -- --force` | установленная копия перенесена в `.local/crm-replaced/<время>/`, подключение восстановлено, каталоги `ro` |
-| 8 | `task crm:update`, если версия схемы в рабочей копии новее | регистрация соответствует исходникам |
+| 1 | `task package` | ZIP, `.sha256` and `.files.txt` in `dist/`. Package content checks pass |
+| 2 | `git -C "$CRM_ROOT" status --porcelain > .local/…/git-before.txt` | Initial Git state of the CRM |
+| 3 | `task crm:import-zip` | Unlinks the source tree (`crm:unlink`) and imports the same ZIP through Settings → Module Manager → Import (“Update” for a registered module). `task crm:status` reports all paths as `INSTALLED` (real files) and a version matching the ZIP |
+| 4 | Compare CRM files with the ZIP and search for stubs, repository paths and development URLs | 43 files match the ZIP, with no stubs |
+| 5 | `task test:e2e` (including the network check), `MU_BASELINE_LABEL=… task baseline` | Scenarios pass. No JS errors, failed requests or new PHP log entries |
+| 6 | `git -C "$CRM_ROOT" status --porcelain` | Matches step 2. The `.git/info/exclude` block excludes ModernUI paths |
+| 7 | `task crm:link -- --force` | The installed copy moves to `.local/crm-replaced/<timestamp>/` and linking is restored with `ro` directories |
+| 8 | `task crm:update` if the working copy has a newer schema | Registration matches the source tree |
 
-Никогда не импортировать ZIP поверх подключённых исходников: read-only mount сорвёт распаковку на середине.
+Never import a ZIP over linked sources. The read-only mount would interrupt extraction partway through.
 
-## 4. DEV на dev-стенде
+## 4. DEV mode in the development environment
 
-Карта подключения (`dev/crm-mounts.txt`, тот же относительный путь в `src/` и в корне CRM):
+`dev/crm-mounts.txt` maps each path to the same relative location in `src/` and the CRM root.
 
-| Путь | Способ | В ZIP |
+| Path | Method | Location in ZIP |
 |---|---|---|
-| `modules/ModernUI/` | bind mount, read-only (и в namespace каждого `php*-fpm`) | `modules/ModernUI/` |
-| `modules/Settings/ModernUI/` | bind mount, read-only | `settings/{actions,views,models}/` |
-| `layouts/v7/modules/ModernUI/` (с `resources/dist/` сборки) | bind mount, read-only | то же |
-| `layouts/v7/modules/Settings/ModernUI/` | bind mount, read-only | то же |
-| `languages/<lang>/ModernUI.php`, `languages/<lang>/Settings/ModernUI.php` | PHP-заглушка с `require` файла из `src/` | то же |
+| `modules/ModernUI/` | Read-only bind mount, including in each `php*-fpm` namespace | `modules/ModernUI/` |
+| `modules/Settings/ModernUI/` | Read-only bind mount | `settings/{actions,views,models}/` |
+| `layouts/v7/modules/ModernUI/` (with built `resources/dist/`) | Read-only bind mount | Same path |
+| `layouts/v7/modules/Settings/ModernUI/` | Read-only bind mount | Same path |
+| `languages/<lang>/ModernUI.php`, `languages/<lang>/Settings/ModernUI.php` | PHP stub that loads the file from `src/` with `require` | Same path |
 
-Цикл: `task crm:link` → `task build` / `task dev` → правка в `src/`/`frontend/` → перезагрузка страницы.
-Доказательство и замеры — `task test:devcycle` (`verification.md` §3): PHP ≈ 1,2 с (OPcache), Smarty и словари
-PHP — со следующей перезагрузки, CSS и Vue — ≈ 0,2–0,3 с пересборки watcher'ом + перезагрузка; ошибка
-компиляции ничего не пишет. Регистрация и миграции — `task crm:install` / `task crm:update`. Подробно —
-`DEVELOPMENT.md`.
+The cycle is `task crm:link` → `task build` / `task dev` → edit `src/`/`frontend/` → reload the page.
+`task test:devcycle` recorded the timings (`verification.md` §3). PHP changes appeared in about 1.2 s with OPcache,
+Smarty and PHP dictionaries on the next reload, and CSS and Vue after about 0.2–0.3 s for the watcher to rebuild,
+plus a reload. A compilation error writes nothing. Use `task crm:install` / `task crm:update` for registration and
+migrations. See `DEVELOPMENT.md` for details.
 
-## 5. Браузерные сценарии
+## 5. Browser scenarios
 
-Лежат в `frontend/e2e/` (им нужны `node_modules` frontend, `architecture.md` §12). Стенд — переменная
-`MU_E2E_TARGET`: `dev` (адрес и вход из `.env`), `c81`, `c85` (адрес и сгенерированные пароли из
-`.local/clean/<экземпляр>.env`). Пароли в git не попадают; снимков, трасс и видео сценарии не пишут.
+The scenarios live in `frontend/e2e/` and use the frontend's `node_modules` (`architecture.md` §12). `MU_E2E_TARGET`
+selects `dev` (URL and login from `.env`), `c81` or `c85` (URL and generated passwords from
+`.local/clean/<instance>.env`). Passwords stay outside Git. The scenarios do not record screenshots, traces or video.
 
-| Проект | Стенды | Что проверяет | Команда |
+| Project | Environments | Coverage | Command |
 |---|---|---|---|
-| `install` | c81, c85 | веб-установщик | `task clean:install` |
-| `import` | все | импорт/обновление ZIP через менеджер модулей | `task clean:import-zip`, `task crm:import-zip` |
-| `modernui` | все | настройки, «включить для меня», загрузчик и shell, системное меню, RU/EN/DE, безопасный режим, сбои frontend, стандартный вид, сеть | `task test:e2e`, `task test:e2e:clean` |
-| `clean` | c81, c85 | тема выключена после импорта, пункт настроек, пилот по пользователю и роли, A2/U/G, модули Gadgets и Gizmos (`extensions.spec.ts`, этап 08: установка после ModernUI, права, выключение, удаление), RU/EN/DE и fallback, запреты U, переключатель менеджера модулей, стандартный вид и безопасный режим U, сеть; `access.spec.ts` (этап 05): действия администратора отказывают U, личные ключи и чужой id, меню по правам (каждый пункт открывается, запрещённый модуль — отказ Vtiger), скрытый модуль доступен, приоритет общие → роль → личные, смена роли (`dev/clean/tools/set-role.php` через `clean.sh php`), конфликт A и A2 | `task test:e2e:clean` |
-| `settings` | все | редактор настроек и предпочтений (этап 05): разделы, язык темы с черновиком, предпросмотр/отмена/сохранение/сброс, следующая страница и новая вкладка, недопустимые значения, CSRF, метод, ревизия, две сессии, меню с клавиатуры, подписи RU/EN/DE, скрытый модуль, новые и неизвестные модули, логотип, экспорт/импорт (и файл другого стенда из `.local/stage05/`), избранное, конфликт вкладок, узкий экран на de-DE | `task test:e2e`, `task test:e2e:clean` |
-| `special` | все | этап 08: адаптеры только активных расширений и их выключение, таблица адаптеров редактора, страницы вне интерфейса без темы, печать, экспорт, CKEditor, ручки панелей, перетаскивание событий календаря (на чистом стенде — синтетическое событие `MU08-…`), PDF ядра | `task test:e2e`, `task test:e2e:clean` |
-| `screens` | все | этап 08: каждый экран экземпляра (особые экраны, «Настройки», списки и записи всех модулей, диалоги) с темой и в безопасном режиме — пропавшие и перекрытые действия, ошибки, прокрутка, уровень темы; только чтение | `task test:screens` |
-| `baseline` | все | исходное поведение экранов (метрики) | `task baseline` |
-| `devcycle` | dev | правка → результат, ошибка watcher'а | `task test:devcycle` |
-| `devrecord` | dev | синтетическая запись через форму с темой и её удаление | `task test:devrecord -- create`, `-- delete:<id>` |
+| `install` | c81, c85 | Web installer | `task clean:install` |
+| `import` | All | Install/update the ZIP through the Module Manager | `task clean:import-zip`, `task crm:import-zip` |
+| `modernui` | All | Settings, “enable for me”, loader and shell, system menu, RU/EN/DE, safe mode, frontend failures, standard view and network | `task test:e2e`, `task test:e2e:clean` |
+| `clean` | c81, c85 | Theme off after import, settings entry, user and role pilots, A2/U/G, Gadgets and Gizmos (`extensions.spec.ts`, stage 08: installation after ModernUI, permissions, disabling, removal), RU/EN/DE and fallback, restrictions on U, Module Manager switch, standard view and safe mode for U, network. `access.spec.ts` (stage 05) verifies refusal of admin actions for U, personal keys and another user's ID, menus filtered by permissions (each item opens and Vtiger denies access to the prohibited module), availability of a hidden module, precedence from general to role to personal settings, role changes (`dev/clean/tools/set-role.php` via `clean.sh php`), and conflicts between A and A2 | `task test:e2e:clean` |
+| `settings` | All | Settings and preferences editor (stage 05): sections, theme language with an unsaved draft, preview/cancel/save/reset, the next page and a new tab, invalid values, CSRF, method, revision, two sessions, keyboard operation of the menu, RU/EN/DE labels, a hidden module, new and unknown modules, logo, export/import (including a file from another environment in `.local/stage05/`), favourites, tab conflicts and a narrow screen in de-DE | `task test:e2e`, `task test:e2e:clean` |
+| `special` | All | Stage 08: adapters only for active extensions and disabling them, editor adapter table, out-of-shell pages without the theme, print, export, CKEditor, dashboard panel handles, dragging calendar events (synthetic `MU08-…` event in the clean environment), core PDF | `task test:e2e`, `task test:e2e:clean` |
+| `screens` | All | Stage 08: every screen on the instance (special screens, Settings, lists and records of every module, dialogs) with the theme and in safe mode. Read-only checks cover missing or obscured actions, errors, scrolling and the theme's level of support | `task test:screens` |
+| `baseline` | All | Original screen behaviour and measurements | `task baseline` |
+| `devcycle` | dev | Edit-to-result cycle and watcher failure | `task test:devcycle` |
+| `devrecord` | dev | Create a synthetic record through the themed form and delete it | `task test:devrecord -- create`, `-- delete:<id>` |

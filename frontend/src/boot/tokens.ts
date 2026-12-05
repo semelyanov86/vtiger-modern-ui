@@ -8,7 +8,7 @@
  * tests/fixtures/tokens.json keeps both implementations equal.
  */
 import { TOKEN_NAMES, type AppearanceSettings, type Density, type FontChoice, type FontScale, type TokenMap } from '../api/types'
-import { darken, mixWithWhite, strongVariant } from './color'
+import { contrast, darken, luminance, mixColors, mixWithWhite, strongVariant } from './color'
 
 const DEFAULT_PRIMARY = '#3978fe'
 /** The cloud reference for the default primary colour (docs/design.md §13.4): fill, hover, soft background, check box. */
@@ -23,6 +23,10 @@ const HOVER_DARKEN = 0.08
 const SOFT_MIX = 0.12
 
 const DEFAULTS: AppearanceSettings = {
+  colorMode: 'light',
+  darkPrimaryColor: '#87b4ff',
+  darkBackground: '#1b222b',
+  darkSurface: '#29333e',
   primaryColor: DEFAULT_PRIMARY,
   background: '#eff0f2',
   surface: '#ffffff',
@@ -42,13 +46,11 @@ const FONT: Readonly<Record<FontChoice, string>> = { cloud: 'var(--mu-font-cloud
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
-function luminance(hex: string): number {
-  const linear = (offset: number): number => {
-    const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5)
-}
+export const DARK_PALETTE = {
+  darkPrimaryColor: { fallback: DEFAULTS.darkPrimaryColor, min: 0.25, max: 0.9 },
+  darkBackground: { fallback: DEFAULTS.darkBackground, min: 0.006, max: 0.065 },
+  darkSurface: { fallback: DEFAULTS.darkSurface, min: 0.012, max: 0.09 },
+} as const
 
 /** A colour of the settings, or the default when it is not #rrggbb within the luminance limits of the schema. */
 function color(value: unknown, fallback: string, limits: { min?: number; max?: number }): string {
@@ -78,7 +80,8 @@ export function tokensFor(appearance: Partial<Record<keyof AppearanceSettings, u
   const font = oneOf<FontChoice>(appearance.font, ['cloud', 'inter', 'system'], DEFAULTS.font)
   const isDefault = primary === DEFAULT_PRIMARY
   const strong = isDefault ? DEFAULT_PRIMARY_STRONG : strongVariant(primary)
-  return {
+  const base: TokenMap = {
+    'color-scheme': 'light',
     primary,
     'primary-strong': strong,
     'primary-hover': isDefault ? DEFAULT_PRIMARY_HOVER : darken(strong, HOVER_DARKEN),
@@ -92,10 +95,27 @@ export function tokensFor(appearance: Partial<Record<keyof AppearanceSettings, u
     'font-family': FONT[font],
     ...DENSITY[density],
   }
+  if (appearance.colorMode !== 'dark') return base
+  const accent = color(appearance.darkPrimaryColor, DEFAULTS.darkPrimaryColor, DARK_PALETTE.darkPrimaryColor)
+  const bg = color(appearance.darkBackground, DEFAULTS.darkBackground, DARK_PALETTE.darkBackground)
+  const panel = color(appearance.darkSurface, DEFAULTS.darkSurface, DARK_PALETTE.darkSurface)
+  const soft = mixColors(accent, panel, 0.16)
+  // Links also occur inside tinted value fields, selected rows and read-only native controls.
+  const brightest = [bg, mixWithWhite(panel, 0.93), soft, '#35414e'].reduce((a, b) => luminance(a) >= luminance(b) ? a : b)
+  let link = accent
+  for (let step = 1; step <= 20 && contrast(link, brightest) < 4.5; step++) {
+    link = mixWithWhite(accent, 1 - step / 20)
+  }
+  return {
+    ...base, 'color-scheme': 'dark', primary: link, 'primary-strong': accent, 'primary-hover': mixWithWhite(accent, 0.82),
+    'primary-soft': soft, 'primary-check': accent, 'settings-primary': accent, 'settings-link': link,
+    bg, surface: panel,
+  }
 }
 
 /** Sets the tokens on <html> (inline style beats both stylesheets). */
 export function applyTokens(tokens: TokenMap): void {
+  document.documentElement.dataset['muColorMode'] = tokens['color-scheme']
   const style = document.documentElement.style
   for (const name of TOKEN_NAMES) {
     style.setProperty(`--mu-${name}`, tokens[name])
@@ -104,6 +124,7 @@ export function applyTokens(tokens: TokenMap): void {
 
 /** Removes what applyTokens() set (standard view, failed start). */
 export function clearTokens(): void {
+  delete document.documentElement.dataset['muColorMode']
   const style = document.documentElement.style
   for (const name of TOKEN_NAMES) {
     style.removeProperty(`--mu-${name}`)

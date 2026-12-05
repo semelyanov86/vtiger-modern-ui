@@ -190,7 +190,7 @@ $own-color: "[style^='color'], [style*=';color'], [style*='; color'], [style*=' 
 
     .fa-star,
     .markStar.active .fa {
-      color: #c27c0e;
+      color: light-dark(#c27c0e, tok(warning));
     }
   }
 
@@ -226,5 +226,24 @@ $own-color: "[style^='color'], [style*=';color'], [style*='; color'], [style*=' 
         font-size: fs(13);
       }
     }
+  }
+}
+
+
+// Reserve icon advances before FontAwesome downloads, including with a system text font.
+:root:not(.mu-off) {
+  .mu-list-controls .fa:not(.fa-fw),
+  #appnav .btn > .fa:not(.fa-fw),
+  #listview-actions .btn .fa:not(.fa-fw),
+  .listViewRecordActions .fa:not(.fa-fw),
+  .listViewContentHeader .fa:not(.fa-fw) {
+    display: inline-block;
+    width: 1em;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .mu-list-controls .fa-angle-down,
+  .listViewContentHeader :is(.fa-sort, .fa-sort-asc, .fa-sort-desc, .fa-sort-up, .fa-sort-down) {
+    width: fs(8);
   }
 }

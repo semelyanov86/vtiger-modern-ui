@@ -1,76 +1,74 @@
-# ModernUI 20 — Полная регрессия и жизненный цикл модуля
+# ModernUI 20 — Full regression and module lifecycle
 
-**Выполнено 2026-11-14.** Это исходное задание этапа 20, добавленное 2026-11-06.
-Продолжение `20-quality-fixes-and-closure.md` от 2026-11-13 закрыло найденные при проверках
-дефекты скорости и утечки памяти. Оба задания относятся к одному завершённому этапу;
-повторный запуск не требуется. Результаты и последующие исправления —
-[в итоговом отчёте](../regression-lifecycle.md).
+**Completed on 2026-11-14.** This is the original stage 20 assignment, added on 2026-11-06.
+The follow-up, `20-quality-fixes-and-closure.md`, dated 2026-11-13, resolved performance defects
+and memory leaks found during verification. Both assignments belong to the same completed stage.
+There is no need to rerun it. See the [final report](../regression-lifecycle.md) for results and subsequent fixes.
 
-Рабочий каталог: корень этого репозитория. Прочитай `PRIVATE.md` (если есть), `AGENTS.md`,
+Working directory: the root of this repository. Read `PRIVATE.md` (if present), `AGENTS.md`,
 `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`, `docs/I18N.md`, compatibility.md,
-environments.md, verification.md и `docs/visual-parity.md`.
-Предусловие: этап 19 завершён. Если этап уже начат, продолжи по журналу.
+environments.md, verification.md and `docs/visual-parity.md`.
+Prerequisite: stage 19 is complete. If this stage has already started, resume from the journal.
 
-## Задача
+## Task
 
-Докажи функциональную готовность интерфейса и переносимость установки. Исправляй найденные дефекты
-в ModernUI и повторяй затронутые сценарии до выполнения критериев.
+Demonstrate that the interface works and the installation is portable. Fix defects found in ModernUI
+and repeat affected scenarios until they meet the acceptance criteria.
 
-## Выполни
+## Steps
 
-1. Зафиксируй кандидатную версию и SHA-256 ZIP, SHA исходников, версии обоих стендов (SHA CRM
-   dev-стенда — в `PRIVATE.md`). Проверки пакета — в PACKAGE на установленном архиве без подключения
-   исходников. Сверь состав пакета и неизменность файлов ядра до/после установки.
-2. Чистый стенд, admin и ограниченные пользователи: меню, настройки, списки, карточки, CRUD, быстрые
-   формы, связи, inventory, календарь, отчёты, документы, служебные настройки, тестовый custom module.
-   Проверь установку в корень и в подкаталог.
-3. dev-стенд в PACKAGE: инструмент приёмки CRM (`PRIVATE.md`, без изменения его кода) и обязательная
-   матрица по ролям: динамические поля, сторонние кнопки, критические бизнес-сценарии, связанные списки,
-   PDF, подпись. Сравни с ТЕМ ЖЕ состоянием стенда без темы. Записи — синтетические.
-4. Жизненный цикл на тестовых данных: установка → включение одному пользователю → настройка →
-   отключение → включение → обновление с предыдущего пакета → удаление → повторная установка.
-   Обновление — реальным ZIP 0.6.0 → кандидат, с проверкой сохранения всех областей настроек,
-   личного языка, избранного и правил меню. Если схема изменилась — исполни её миграцию и
-   повторный идемпотентный запуск; не создавай фиктивную миграцию только ради теста.
-5. Повторный вызов миграций/регистрации, несовместимая версия хоста, конфликт имени, отсутствующий
-   asset, неуспешная миграция, прерванное обновление. Восстановление стандартного интерфейса доказано.
-   Не обещай откат версии БД возвратом старых файлов: проверь отдельный runbook.
-6. После disable/uninstall под обычным пользователем: нет запросов к удалённым endpoints и dangling
-   global links. Чужие настройки/меню/записи не удалены. Update сохраняет theme/menu/user preferences;
-   uninstall соответствует описанной политике.
-7. Экспорт конфигурации из dev-стенда в чистый стенд: отсутствующие модули/роли, новые module IDs,
-   обратный перенос. Права и личные данные не переносятся ошибочно.
-8. Frontend build/checks, PHP по матрице (8.1 и 8.5), сценарии безопасности, консоли браузера,
-   скриншоты, бюджеты скорости, доступность. Не понижай критерии и не исключай падающие модули без
-   конкретного объяснения.
-9. Единый отчёт: версия пакета, окружение, роль, сценарий, результат, ссылка на артефакт; отдельные
-   списки исходных дефектов хоста и регрессий ModernUI. Публичный отчёт — обезличенный; результаты по
-   собственным модулям конкретной CRM, секреты и данные клиентов — в `PRIVATE.md` и приватный каталог.
-10. Собственные страницы/настройки/диалоги на RU/EN/DE, выбор языка, fallback, локализованные подписи
-    меню, JSON-перенос. Выбор языка темы не меняет форматы полей и значения CRM.
-11. Отдельно DEV: `task crm:link` → правки PHP/Smarty/Vue/CSS/перевода → результат на dev-стенде →
-    синтетическая запись → `task crm:unlink` → `task crm:link`. Докажи, что `git status` и
-    отслеживаемые файлы CRM не изменились из-за темы, в базе — только ModernUI и записи сценария.
-    Не заменяй этот сценарий проверкой ZIP и наоборот. В конце DEV снова подключён. `task privacy`.
-12. На том же hash ZIP повтори V01–V12: default-профиль, обновлённый профиль, новый пользователь,
-    admin/restricted, список/overlay/прямой Detail/Edit, системные настройки. Результат содержит
-    отдельные колонки V и F. `full`/`islands` не означает прохождение V. Исправление любой ошибки
-    даёт новую сборку и повтор затронутых проверок; разные архивы не складываются в один PASS.
-13. Проверь публичные GitHub Actions: обязательные сборка, тесты, privacy и визуальная регрессия
-    на синтетическом чистом стенде действительно работают на проверяемой ревизии. Локальный
-    прогон обозначай локальным; без разрешения пользователя ничего не пушь. Если для нового
-    SHA hosted CI ещё не запускался, не выдавай прежний зелёный запуск за новый и укажи эту
-    границу отдельно. Отсутствие нового hosted запуска само по себе не разрешает публикацию.
+1. Record the candidate version and ZIP SHA-256, source SHA and versions of both instances (keep the
+   development CRM SHA in `PRIVATE.md`). Test the installed archive in PACKAGE with source links removed.
+   Check the package contents and compare core files before and after installation.
+2. On the clean instance, test with admin and restricted users: menu, settings, lists, records, CRUD,
+   quick forms, relationships, inventory, calendar, reports, documents, administration settings and a
+   test custom module. Test installation at the web root and in a subdirectory.
+3. On the development instance in PACKAGE, use the CRM acceptance tool (see `PRIVATE.md`, leave its code
+   intact) and the required role matrix: dynamic fields, third-party buttons, critical business scenarios,
+   related lists, PDFs and signatures. Compare with the SAME instance state with the theme disabled.
+   Use synthetic records.
+4. With test data, exercise install → enable for one user → configure → disable → enable → upgrade from
+   the previous package → uninstall → reinstall. Upgrade from the real 0.6.0 ZIP to the candidate and check
+   every settings scope, personal language, favorites and menu rules. If the schema has changed, run the
+   migration and verify a second, idempotent run. Do not invent a migration solely to test one.
+5. Check repeated migration/registration, an incompatible host version, a name collision, a missing asset,
+   a failed migration and an interrupted update. Demonstrate recovery to the standard interface. Replacing
+   older files does not establish a database rollback. Test the separate recovery procedure.
+6. After disable/uninstall, check as an ordinary user for requests to removed endpoints and dangling global
+   links. Other modules' settings, menus and records must survive. Update preserves theme/menu/user
+   preferences. Uninstall must match the documented policy.
+7. Export configuration from the development instance to the clean instance and back. Cover missing modules
+   and roles and new module IDs. Check that permissions and personal data are not inadvertently transferred.
+8. Run frontend build/checks, both PHP versions (8.1 and 8.5), security scenarios, browser console checks,
+   screenshots, performance budgets and accessibility checks. Retain the criteria and explain any excluded
+   failing module concretely.
+9. Produce a single report with package version, environment, role, scenario, result and artifact link.
+   List pre-existing host defects and ModernUI regressions separately. Anonymize the public report. Keep
+   CRM-specific module results, secrets and customer data in `PRIVATE.md` and the private directory.
+10. Verify RU/EN/DE for the module's pages, settings and dialogs, language selection, fallback,
+    localized menu labels and JSON transfer. The theme language must preserve CRM field formats and values.
+11. Verify DEV separately: `task crm:link` → PHP/Smarty/Vue/CSS/translation edits → result on the development
+    instance → synthetic record → `task crm:unlink` → `task crm:link`. Show that the theme has left
+    `git status` and tracked CRM files unchanged and that database changes are limited to ModernUI and
+    scenario records. Exercise both this route and ZIP installation. Leave DEV linked. Run `task privacy`.
+12. Repeat V01–V12 on the same ZIP hash for the default profile, upgraded profile, new user, admin/restricted,
+    list/overlay/direct Detail/Edit and system settings. Report V and F in separate columns. A classification
+    of `full`/`islands` does not establish a V pass. A fix requires a new build and a repeat of the affected
+    checks. Never combine different archives into a single PASS.
+13. Check public GitHub Actions: required build, tests, privacy and visual regression on a clean synthetic
+    instance must run on the revision under test. Identify local runs as local and push only with the user's
+    authorization. If hosted CI has not run for the new SHA, report that limitation. A previous green run
+    is evidence for its original SHA, and the absence of a new hosted run does not authorize publication.
 
-## Готовность
+## Acceptance criteria
 
-- Обязательные сценарии проходят на чистом стенде и dev-стенде; необъяснённых изменений данных,
-  расчётов, прав и функций нет.
-- Lifecycle и обновление настроек доказаны реальными пакетами; ядро не меняется.
-- RU/EN/DE, немедленное обновление DEV и невмешательство в git CRM проверены независимо от PACKAGE.
-- Все ограничения конкретны. Пропущенный обязательный стенд/роль/сценарий означает «НЕ ЗАВЕРШЁН»,
-  даже если сборка и скриншоты выглядят хорошо.
-- Визуальная приёмка 18 сохранена после update и на конечном кандидате; V/F привязаны к ZIP.
+- Required scenarios pass on clean and development instances, with no unexplained changes in data,
+  calculations, permissions or functions.
+- Real packages demonstrate the lifecycle and settings upgrade. Core files remain unchanged.
+- RU/EN/DE, immediate DEV updates and non-interference with CRM Git are verified independently of PACKAGE.
+- State all limitations precisely. A missing required instance, role or scenario means INCOMPLETE even if
+  the build and screenshots look good.
+- Stage 18 visual acceptance survives the upgrade and holds on the final candidate. Both V/F results identify the ZIP.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап. Последняя строка:
-«ModernUI 20: ЗАВЕРШЁН» либо «ModernUI 20: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Finish as described in `docs/COMMON.md`. Do not start the next stage. Final line:
+“ModernUI 20: COMPLETE” or “ModernUI 20: INCOMPLETE — run this prompt again”.

@@ -24,6 +24,12 @@ class ModernUI_Bootstrap_Action extends Vtiger_Action_Controller {
 	}
 
 	public function process(Vtiger_Request $request) {
+		if ($request->getMode() === 'standardMenu') {
+			$decision = ModernUI_Activation_Model::evaluate(ModernUI_Activation_Model::menuScreen($request));
+			$menu = ModernUI_Activation_Model::isVoluntaryView($decision['reason']) ? ModernUI_Client_Model::standardMenu($decision) : null;
+			ModernUI_Page_Model::json($menu);
+			return;
+		}
 		$decision = ModernUI_Activation_Model::evaluate(null, false);
 		$blocking = array(
 			ModernUI_Activation_Model::MODULE_INACTIVE,

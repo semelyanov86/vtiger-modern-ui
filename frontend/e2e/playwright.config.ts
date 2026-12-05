@@ -82,6 +82,8 @@ export default defineConfig({
     { name: 'settings-page', testMatch: /settings-page\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
     { name: 'auth-pages', testMatch: /auth-pages\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
     { name: 'foundation', testMatch: /foundation\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
+    { name: 'display-mode', testMatch: /display-mode\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
+    { name: 'standard-header', testMatch: /standard-header\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
     { name: 'lists', testMatch: /lists\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
     { name: 'special-screens', testMatch: /special-screens\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },
     { name: 'pairs', testMatch: /pairs\.spec\.ts$/, dependencies: ['auth'], use: { storageState: admin } },

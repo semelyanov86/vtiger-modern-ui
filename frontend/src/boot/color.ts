@@ -34,7 +34,11 @@ export function darken(hex: string, amount: number): string {
 
 /** Mixes a colour with white: `weight` is the share of the colour (0 … 1). */
 export function mixWithWhite(hex: string, weight: number): string {
-  const mix = (offset: number): number => channel(hex, offset) * weight + 255 * (1 - weight)
+  return mixColors(hex, '#ffffff', weight)
+}
+
+export function mixColors(first: string, second: string, weight: number): string {
+  const mix = (offset: number): number => channel(first, offset) * weight + channel(second, offset) * (1 - weight)
   return toHex(mix(1), mix(3), mix(5))
 }
 

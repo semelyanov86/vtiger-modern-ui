@@ -1,0 +1,157 @@
+{
+  "displayMode": {
+    "title": "Modo de apariencia",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "switchLabel": "Modo oscuro",
+    "palette": "Paleta que se va a editar",
+    "tooLight": "Elige un tono más oscuro para esta parte de la paleta oscura.",
+    "tooDark": "Elige un tono más claro para esta parte de la paleta oscura.",
+    "buttonContrast": "Los botones usan {color} con texto oscuro. El contraste es de {ratio}:1."
+  },
+  "system": {
+    "button": "Menú de la nueva interfaz",
+    "title": "Nueva interfaz",
+    "preferences": "Preferencias de ModernUI",
+    "standardView": "Cambiar a la vista estándar",
+    "safeMode": "Vista estándar durante esta sesión",
+    "moduleSettings": "Configuración de ModernUI",
+    "crmSettings": "Configuración del CRM",
+    "users": "Usuarios",
+    "returnToModernUI": "Volver a ModernUI",
+    "returnForSession": "Volver a ModernUI en esta sesión",
+    "endTemporaryView": "Salir del modo temporal",
+    "standardPreferenceRemains": "La vista estándar sigue seleccionada en tus preferencias."
+  },
+  "notify": {
+    "standardViewOn": "La vista estándar está activa. Para volver a la nueva interfaz, abre tus preferencias de ModernUI.",
+    "actionFailed": "No se pudo completar la acción. Motivo: {reason}"
+  },
+  "errors": {
+    "MU_BAD_RESPONSE": "El servidor devolvió una respuesta inesperada.",
+    "MU_NETWORK": "No se pudo conectar con el servidor.",
+    "MU_SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    "MU_FORBIDDEN_KEY": "Esta preferencia no está disponible para tu usuario.",
+    "MU_INVALID_VALUE": "El valor no es válido.",
+    "MU_CONFLICT": "La configuración cambió en otra ventana. Recarga la página y vuelve a intentarlo.",
+    "MU_BAD_REQUEST": "No se pudo procesar la solicitud.",
+    "MU_MODULE_INACTIVE": "El módulo ModernUI está desactivado.",
+    "MU_SCHEMA_OUTDATED": "Un administrador debe actualizar la configuración.",
+    "MU_SCHEMA_NEWER": "La configuración pertenece a una versión más reciente del módulo.",
+    "MU_RECOVERY_REQUIRED": "Una actualización quedó incompleta. Restaura el paquete completo y ejecuta la recuperación desde la configuración de ModernUI.",
+    "MU_UNKNOWN": "Error desconocido.",
+    "MU_UNKNOWN_KEY": "Esta versión del módulo no reconoce este ajuste.",
+    "MU_UNKNOWN_ROLE": "El rol no existe en este CRM.",
+    "MU_UNKNOWN_USER": "El usuario no existe o está inactivo.",
+    "MU_LOGO_INVALID": "No se pudo recibir el archivo. Vuelve a seleccionarlo.",
+    "MU_LOGO_TOO_LARGE": "El logotipo supera los 512 KB.",
+    "MU_LOGO_FORMAT": "Solo se admiten imágenes PNG, JPEG y GIF.",
+    "MU_LOGO_DIMENSIONS": "Cada lado de la imagen debe medir entre 16 y 4096 píxeles.",
+    "MU_LOGO_UNSUPPORTED": "El servidor no puede procesar imágenes porque falta la extensión GD de PHP.",
+    "MU_LOGO_STORAGE": "No se pudo guardar la imagen en la carpeta de logotipos del CRM.",
+    "MU_IMPORT_FORMAT": "El archivo no contiene una configuración de ModernUI.",
+    "MU_IMPORT_VERSION": "El archivo proviene de una versión más reciente de ModernUI. Actualiza primero el módulo.",
+    "MU_IMPORT_TOO_LARGE": "El archivo supera los 256 KB.",
+    "MU_REJECTED": "El CRM rechazó la solicitud. Es posible que falten permisos o que la página esté desactualizada. Recarga la página."
+  },
+  "diagnostics": {
+    "checking": "Comprobando…",
+    "ok": "Los archivos de la interfaz se cargan correctamente en este navegador.",
+    "failed": "Falló la comprobación. Motivo: {reason}",
+    "build": "Compilación {build}",
+    "buildMismatch": "La página se cargó con la compilación {page}. Ahora el servidor usa {server}. Recarga la página.",
+    "language": "Idioma de la nueva interfaz: {language} ({source}).",
+    "source": {
+      "personal": "preferencia personal",
+      "crm": "idioma del perfil del CRM",
+      "global": "idioma predeterminado del tema",
+      "fallback": "idioma de respaldo"
+    },
+    "themeActive": "La nueva interfaz está activa para ti.",
+    "themeInactive": "La nueva interfaz está desactivada para ti.",
+    "systemItems": "Tu menú está vacío | {n} elemento en tu menú | {n} elementos en tu menú",
+    "recheck": "Volver a comprobar"
+  },
+  "languages": {
+    "ru-RU": "Русский",
+    "en-US": "English",
+    "de-DE": "Deutsch",
+    "es-MX": "Español (México)",
+    "es-ES": "Español (España)"
+  },
+  "menu": {
+    "apps": {
+      "MARKETING": "Marketing",
+      "SALES": "Ventas",
+      "INVENTORY": "Inventario",
+      "SUPPORT": "Soporte",
+      "PROJECT": "Proyectos",
+      "TOOLS": "Herramientas"
+    },
+    "otherGroup": "Otros módulos",
+    "title": "Módulos del CRM",
+    "favorites": "Favoritos",
+    "empty": "No tienes módulos disponibles.",
+    "open": "Abrir el menú",
+    "close": "Cerrar el menú",
+    "description": "Busca un módulo o abre una de las secciones del CRM.",
+    "search": "Buscar módulos",
+    "searchPlaceholder": "Buscar un módulo…",
+    "searchResults": "Resultados de la búsqueda",
+    "results": "Sin módulos | {n} módulo | {n} módulos",
+    "noResults": "Ningún módulo coincide con «{query}».",
+    "sections": "Secciones",
+    "service": "Servicio y configuración",
+    "more": "Más",
+    "modules": "Módulos",
+    "configuration": "Configuración",
+    "personalize": "Personalizar",
+    "footer": "Configuración del CRM y de la interfaz"
+  },
+  "favorites": {
+    "label": "Favoritos",
+    "actions": "Favoritos: añadir, quitar o editar",
+    "add": "Añadir «{module}» a favoritos",
+    "remove": "Quitar «{module}» de favoritos",
+    "full": "Favoritos está lleno (30 módulos)",
+    "edit": "Editar favoritos",
+    "empty": "Aún no tienes favoritos. Abre un módulo y añádelo con la estrella.",
+    "added": "«{module}» ya está en tus favoritos.",
+    "removed": "«{module}» ya no está en tus favoritos."
+  },
+  "record": {
+    "fallback": "No se pudo abrir el registro sobre la lista. Se abrirá en su propia página.",
+    "sections": "Secciones",
+    "search": "Buscar campos",
+    "empty": "Ningún campo coincide con la búsqueda",
+    "close": "Volver a la lista",
+    "open": "Abrir el registro en una pestaña nueva",
+    "actions": "Acciones del registro",
+    "context": "Información del registro",
+    "more": "Más",
+    "previous": "Registro anterior",
+    "next": "Registro siguiente",
+    "noRelated": "Aún no hay registros relacionados"
+  },
+  "context": {
+    "label": "Vistas del módulo"
+  },
+  "lists": {
+    "filters": "Seleccionar lista o etiqueta",
+    "panel": "Listas y etiquetas",
+    "search": "Buscar por columna",
+    "more": "Más opciones para crear registros",
+    "close": "Cerrar listas y etiquetas",
+    "rowActions": "Acciones del registro"
+  },
+  "forms": {
+    "saveFailed": "No se pudo confirmar que se guardaron los cambios. Tus valores siguen en el formulario. Comprueba el registro antes de volver a enviarlo."
+  },
+  "settings": {
+    "back": "Volver al CRM",
+    "backHint": "Volver a la última página del CRM",
+    "empty": "No hay coincidencias",
+    "emptyHint": "Cambia la búsqueda o bórrala para ver toda la configuración",
+    "catalog": "Configuración"
+  }
+}

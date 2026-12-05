@@ -519,7 +519,7 @@ html[data-mu-replaced~='app-menu'] nav.app-fixed-navbar #appnavigator {
   border: 1px solid tok(primary-strong);
   border-radius: tok(radius-sm);
   background: tok(primary-strong);
-  color: #ffffff;
+  color: tok(on-accent);
   cursor: pointer;
   @include transition(background-color, box-shadow);
 

@@ -1,39 +1,46 @@
-# ModernUI 12 — Списки, фильтры и действия в облачной компоновке
+# ModernUI 12 — Lists, filters and actions in the cloud layout
 
-Прочитай `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`,
-`docs/I18N.md`, `docs/visual-parity.md`, `docs/design.md`, `docs/compatibility.md`, результаты 09–11.
-Предусловие: 11 завершён. Область этапа — V03–V04, без реализации карточки/формы.
+Read `PRIVATE.md`, `AGENTS.md`, `docs/COMMON.md`, `docs/PLAN.md`, `docs/DEVELOPMENT.md`,
+`docs/I18N.md`, `docs/visual-parity.md`, `docs/design.md`, `docs/compatibility.md` and the stage
+09–11 results. Stage 11 must be complete. This stage covers V03–V04. Record detail and edit forms
+belong to later stages.
 
-## Выполни
+## Tasks
 
-1. Переделай каркас списка по эталону: выбор представления/фильтра слева в toolbar, основное
-   «Добавить» и дополнительные действия/пагинация в своих позициях, таблица ниже на всю рабочую
-   ширину с заданными полями. Постоянного дерева «Списки» слева по умолчанию нет.
-2. Сохрани все возможности старой панели: личные/общие фильтры, поиск/создание/редактирование фильтра,
-   теги и действия расширений. Дай им раскрываемую панель/меню по эталону; отсутствие видимой
-   панели не должно означать удаление функций. Сохрани настройку фильтра и URL при reload/Back.
-3. Таблица: шапка, строки/плотность, выравнивание, checkboxes, сортировка, hover/selected,
-   действия строки, пусто/loading/error, обрезка длинного значения с доступным полным текстом,
-   горизонтальная прокрутка внутри таблицы. Сопоставь case/вес заголовков с эталоном, а не со
-   старым запретом прописных букв. Недостающие в Open Source виды не имитируй пустыми кнопками.
-4. Выбранные строки и массовые действия, поиск по колонкам и общий поиск, pagination/page size,
-   экспорт, редактирование колонок и reference popup должны использовать штатное поведение.
-   Не создавай вторую клиентскую копию бизнес-таблицы и не заменяй серверные фильтры общим API.
-5. Accounts/Contacts/Leads и все inventory-списки; на dev-стенде — кастомизированные шаблоны,
-   счётчики, цветные строки и дополнительные кнопки. Счётчики оформи в отдельной области без
-   изменения значений. Нет фильтров/тегов/прав/избранного — отдельные состояния, без дыр в каркасе.
-6. Сравни те же запросы, выбранные ID, пагинацию и доступность действий с v7; повторные AJAX-
-   замены не возвращают sidebar и не дублируют обработчики. Проверь restricted user на чистом стенде.
-7. Парные снимки и геометрия V03–V04 на сопоставимых наборах полей/данных, RU/EN/DE, узкие экраны
-   и keyboard. Релевантные тесты, PACKAGE обоих стендов, возврат DEV, журнал и privacy.
+1. Rebuild the list layout to match the reference. Put the view/filter selector on the left of the
+   toolbar, the primary “Add” action, additional actions and pagination in their specified
+   positions, and the table below, spanning the content width with the specified margins.
+   The default view has no permanent “Lists” tree on the left.
+2. Preserve all features of the old panel, including personal/shared filters, finding, creating
+   and editing filters, tags and extension actions. Expose them in a collapsible panel or menu
+   matching the reference. Keep the current filter and URL on reload and Back.
+3. Check the table header, row density, alignment, checkboxes, sorting, hover and selection,
+   row actions, empty/loading/error states, accessible full text for truncated values, and
+   horizontal scrolling within the table. Match the reference's header capitalization and weight.
+   The former ban on uppercase does not apply. Omit controls for views unavailable in Open Source.
+4. Use native behavior for selected rows and bulk actions, column and global search, pagination
+   and page size, export, column editing and reference popups. Do not create a second client-side
+   copy of the records table or replace server-side filters with a generic API.
+5. Cover Accounts, Contacts, Leads and all inventory lists. On the development instance, include
+   custom templates, counters, colored rows and extra buttons. Give counters a separate area
+   while preserving their values. Handle missing filters, tags, permissions and favorites as
+   distinct states, without leaving gaps in the layout.
+6. Compare the same requests, selected IDs, pagination and available actions with v7. Repeated
+   AJAX replacements must preserve the layout and keep event handlers from being registered twice.
+   Test a restricted user on the clean instance.
+7. Capture paired screenshots and geometry for V03–V04 using comparable fields and data. Include
+   RU/EN/DE, narrow screens and keyboard use. Run the relevant tests, verify PACKAGE on both
+   environment types, return to DEV, update the log and run the privacy check.
 
-## Готовность
+## Completion criteria
 
-- Списки узнаваемы как облачная композиция: фильтр в toolbar, правильные действия, полная рабочая
-  ширина, нет оставленной постоянной панели v7. Структурные P1 этой области закрыты.
-- Все доступные фильтры/теги/массовые действия/расширения достижимы, данные и права совпадают с v7.
-- V/F подтверждены артефактами; текущий вид не назначен эталоном автоматически.
+- The lists have the recognizable cloud layout with the toolbar filter, the intended actions,
+  the full working width and no remaining permanent v7 panel. Close all structural P1 issues
+  in this area.
+- All available filters, tags, bulk actions and extension controls are reachable. Data and
+  permissions match v7.
+- Evidence confirms V/F. The current appearance has not been accepted automatically as the baseline.
 
-Заверши по `docs/COMMON.md`, не запускай следующий этап.
-Последняя строка: «ModernUI 12: ЗАВЕРШЁН» либо
-«ModernUI 12: НЕ ЗАВЕРШЁН — запустите этот же промпт снова».
+Follow `docs/COMMON.md` to close this stage. Do not start the next stage.
+End with “ModernUI 12: COMPLETE” or
+“ModernUI 12: INCOMPLETE — run this prompt again”.

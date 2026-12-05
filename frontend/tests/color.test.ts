@@ -40,6 +40,13 @@ describe('design tokens (shared with ModernUI_Tokens_Model)', () => {
   it('the server map passes the runtime check of a Bootstrap answer, a foreign value does not', () => {
     for (const item of fixture.cases) {
       expect(parseTokens(item.tokens, 'tokens'), item.name).toEqual(item.tokens)
+      if (item.tokens['color-scheme'] === 'dark') {
+        expect(contrast(item.tokens['primary-strong'], '#101820')).toBeGreaterThanOrEqual(4.5)
+        for (const surface of [item.tokens.surface, item.tokens.bg, item.tokens['primary-soft'], mixWithWhite(item.tokens.surface, 0.93), '#35414e']) {
+          expect(contrast(item.tokens['settings-link'], surface)).toBeGreaterThanOrEqual(4.5)
+        }
+        continue
+      }
       // Fill: the colour itself while white text is as readable as on the cloud reference, otherwise darkened to 4.5:1.
       const fill = contrast(item.tokens['primary-strong'], '#ffffff')
       expect(fill, item.name).toBeGreaterThanOrEqual(item.tokens['primary-strong'] === item.tokens.primary ? FILL_CONTRAST : 4.5)

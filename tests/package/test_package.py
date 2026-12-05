@@ -84,7 +84,7 @@ def main() -> int:
                 check('node_modules' not in name and not name.endswith(('.map', '.ts', '.vue', '.scss')), f'{name}: no sources or maps')
                 for forbidden in ('.env', 'PRIVATE', 'USAGE', 'dev/', 'tests/', 'frontend/'):
                     check(forbidden not in name, f'{name}: not a development file ({forbidden})')
-            for language in ('en_us', 'ru_ru', 'de_de'):
+            for language in ('en_us', 'ru_ru', 'de_de', 'es_mx', 'es_es'):
                 for module in ('ModernUI', 'Settings/ModernUI'):
                     check(f'languages/{language}/{module}.php' in names, f'language file {language}/{module}')
 

@@ -1,4 +1,14 @@
 {
+  "displayMode": {
+    "title": "Darstellungsmodus",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "switchLabel": "Dunkler Modus",
+    "palette": "Palette bearbeiten",
+    "tooLight": "Wählen Sie für diesen Teil der dunklen Palette einen dunkleren Farbton.",
+    "tooDark": "Wählen Sie für diesen Teil der dunklen Palette einen helleren Farbton.",
+    "buttonContrast": "Schaltflächen verwenden {color} mit dunkler Schrift (Kontrast {ratio}:1)."
+  },
   "system": {
     "button": "Menü der neuen Oberfläche",
     "title": "Neue Oberfläche",
@@ -7,7 +17,11 @@
     "safeMode": "Standardansicht für diese Sitzung",
     "moduleSettings": "ModernUI-Konfiguration",
     "crmSettings": "CRM-Einstellungen",
-    "users": "Benutzer"
+    "users": "Benutzer",
+    "returnToModernUI": "Zurück zu ModernUI",
+    "returnForSession": "Für diese Sitzung zu ModernUI zurückkehren",
+    "endTemporaryView": "Temporäre Standardansicht beenden",
+    "standardPreferenceRemains": "In Ihren Einstellungen ist weiterhin die Standardansicht ausgewählt."
   },
   "notify": {
     "standardViewOn": "Die Standardansicht ist aktiv. Um die neue Oberfläche wieder einzuschalten, öffnen Sie Ihre ModernUI-Einstellungen.",
@@ -61,7 +75,9 @@
   "languages": {
     "ru-RU": "Русский",
     "en-US": "English",
-    "de-DE": "Deutsch"
+    "de-DE": "Deutsch",
+    "es-MX": "Español (México)",
+    "es-ES": "Español (España)"
   },
   "menu": {
     "apps": {

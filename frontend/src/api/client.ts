@@ -26,6 +26,10 @@ async function send(url: string, init: RequestInit): Promise<unknown> {
   } catch {
     throw new ApiError('MU_NETWORK')
   }
+  return readResponse(response)
+}
+
+async function readResponse(response: Response): Promise<unknown> {
   if (response.status === 401) {
     throw new ApiError('MU_SESSION_EXPIRED')
   }
@@ -82,6 +86,11 @@ export async function postJson(fields: Record<string, string>, files?: Record<st
 }
 
 export async function fetchBootstrap(): Promise<Bootstrap> {
+  const host = window as Window & { muFirstBootstrap?: Promise<Response | null> }
+  const early = host.muFirstBootstrap
+  delete host.muFirstBootstrap
+  const response = await early
+  if (response) return parseBootstrap(await readResponse(response))
   return parseBootstrap(await getJson({ module: 'ModernUI', action: 'Bootstrap' }))
 }
 

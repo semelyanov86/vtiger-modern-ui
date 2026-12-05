@@ -1,268 +1,139 @@
-# Регрессия и lifecycle — этап 20
+# Regression and lifecycle checks — stage 20
 
-Статус: **ЗАВЕРШЁН**. Условия качества этапа 19 закрыты. Исправления и приёмка выполнены по
-[prompts/20-quality-fixes-and-closure.md](prompts/20-quality-fixes-and-closure.md).
-Этап 21 не запускался. Все проверки локальные; hosted GitHub Actions выключены пользователем.
-Исправления основной приёмки опубликованы по отдельной команде пользователя; выпуск этапа 21 в эту работу не входит.
+Status: **COMPLETE**. The stage 19 quality requirements were met. Fixes and acceptance followed [prompts/20-quality-fixes-and-closure.md](prompts/20-quality-fixes-and-closure.md). Stage 21 was not started. All checks were local. The user disabled hosted GitHub Actions. The main acceptance fixes were published under separate, explicit user instruction. The stage 21 release was outside this work.
 
-## Дополнение 2026-11-14: меню действий записи
+## Addendum, 2026-11-14: record action menu
 
-После основной приёмки пользователь обнаружил перекрытие меню вкладкой «Ещё», пустую область
-при раскрытии вложенного списка, горизонтальную прокрутку и неподписанные стрелки навигации.
-Это исправление в рамках этапа 20; новый этап или промпт не создавались.
+After the main acceptance run, the user found that the “More” tab covered the menu, opening a nested list left an empty area, horizontal scrolling appeared and the navigation arrows lacked labels. This was a stage 20 fix. No new stage or prompt was created.
 
-- У открытого меню поднимается весь слой заголовка: `z-index` дочерней панели не мог выйти
-  из более низкого контекста заголовка и перекрыть «Ещё» связанных вкладок.
-- Кнопки получили оформление пунктов меню. Убраны native `float` и внешние отступы:
-  первые выводили кнопки из потока и позволяли вложенному списку закрывать их, вторые давали
-  горизонтальное переполнение. Вложенный список раскрывается ниже своего переключателя.
-- Штатные previous/next сохраняют узлы, обработчики и disabled; добавлены видимые и доступные
-  подписи на RU/EN/DE. При очистке представления исходные aria-атрибуты восстанавливаются.
-- Регрессия `cloud-records.spec.ts` проверяет оба раскрытых состояния, попадание указателя в
-  перекрывающийся участок, геометрию вложенного списка, отсутствие горизонтальной прокрутки
-  и подписи на странице и в overlay при 1440/1024/768/412 px. Исходный дефект воспроизведён.
+- Opening the menu now raises the entire header layer. A child panel's `z-index` could not escape the lower stacking context of its header and appear above the related tabs' “More” control.
+- The buttons now use menu-item styling. Native `float` declarations took the buttons out of flow and allowed a nested list to cover them, while outer margins caused horizontal overflow. Both were removed. The nested list opens beneath its trigger.
+- The native previous/next controls keep their DOM nodes, event handlers and disabled state. They now have visible and accessible labels in RU/EN/DE. When the view is torn down, the original ARIA attributes are restored.
+- The regression test in `cloud-records.spec.ts` covers both expanded states, pointer hit-testing where the elements overlap, the position and dimensions of the submenu, horizontal overflow and labels. It checks the page and the overlay at 1440/1024/768/412 px. The original defect was reproduced.
 
-Локальный ZIP дополнения — **0.18.0**, 837203 байта, SHA-256
-`8f4882e5f2c2e6fa675e8f37e2a91052cf86a3b452c8a5da41632a50f4e5707f`.
-Приёмка выполнена на основе `7f8a12ac71e9f53db304a13ead07f35886517a15` с описанными исправлениями;
-инвентаризация 373 файлов SHA-256
-`10bda0bf002222c1bf359051241f217d21dc9fcd659c8c22314fdc8c173ee489`.
-Артефакты дополнения — `.local/stage20/menu-fix/`.
+The local ZIP for the addendum is **0.18.0**, 837203 bytes, SHA-256 `8f4882e5f2c2e6fa675e8f37e2a91052cf86a3b452c8a5da41632a50f4e5707f`. Acceptance testing used `7f8a12ac71e9f53db304a13ead07f35886517a15` with the fixes described above. The inventory of 373 files has SHA-256 `10bda0bf002222c1bf359051241f217d21dc9fcd659c8c22314fdc8c173ee489`. Artifacts for the addendum are in `.local/stage20/menu-fix/`.
 
-Проверки этого ZIP:
+Checks on this ZIP:
 
-| Область | Результат |
+| Area | Result |
 |---|---|
-| Установка через менеджер модулей, dev и оба чистых PACKAGE | по 89 файлов, 0 расхождений |
-| Карточки dev | 10 PASS; 2 пропуска: restricted проверяется на чистых, отдельный conditional-layout профиль здесь не задан |
-| Карточки чистых PHP 8.1 / PHP 8.5 | по 11 PASS; по 1 пропуску отсутствующего conditional-layout расширения |
-| Chromium / Firefox / WebKit на обоих чистых | по 4 PASS: вход и открытие/история/редактирование/отмена карточки в трёх движках |
-| DEV, отдельная регрессия меню | 2 PASS с авторизацией; страница/overlay × четыре ширины |
-| Lint, frontend, ZIP | PHP lint 72 файла × 3 версии; TypeScript/ESLint/ES5; 84 unit-теста; 930 проверок пакета — PASS |
-| V, живое облако и dev в Chrome через Playwriter | оба состояния меню и нижние пункты просмотрены; горизонтального переполнения нет; повторное сворачивание корректно |
+| Module Manager installation on dev and both clean PACKAGE instances | 89 files on each instance, 0 discrepancies |
+| Record views on dev | 10 PASS, 2 skipped: the restricted role is tested on the clean instances, and no separate conditional-layout profile is configured here |
+| Record views on clean PHP 8.1 / PHP 8.5 | 11 PASS on each, 1 skipped on each because the conditional-layout extension was absent |
+| Chromium / Firefox / WebKit on both clean instances | 4 PASS on each: sign-in and opening a record, navigating its history, editing and canceling in all three engines |
+| DEV, dedicated menu regression | 2 PASS with authentication; page/overlay × four widths |
+| Lint, frontend, ZIP | PHP lint on 72 files × 3 versions, TypeScript/ESLint/ES5, 84 unit tests and 930 package checks — PASS |
+| V, live cloud and dev in Chrome via Playwriter | Both menu states and the bottom items were inspected. No horizontal overflow. The menu collapsed correctly when toggled again. |
 
-В функциональных отчётах — 0 неожиданных отказов и 0 flaky; действия, поля, inline и связи
-сравниваются с той же CRM OFF. Состояния ошибок проверены намеренными 403/500 и отсутствием
-скриптов; соответствующие сообщения в их логах не выдаются за отсутствие ошибок во всём прогоне.
-Настройки всех исходных областей и избранное совпали, собственные записи удалены;
-20112 отслеживаемых файлов и Git dev не изменились. Dev возвращён в read-only DEV,
-чистые оставлены в PACKAGE. Снимки и частные параметры — только в частном журнале.
+The functional reports show 0 unexpected failures and 0 flaky tests. Actions, fields, inline editing and relationships are compared against the same CRM with the theme OFF. Error states were deliberately exercised with 403/500 responses and missing scripts. The resulting log messages are recorded, so the run as a whole is not described as error-free. Settings in all original scopes and favorites matched, the records created by the tests were deleted, and the 20112 tracked files and Git state on dev were unchanged. Dev was returned to read-only DEV mode. The clean instances were left in PACKAGE mode. Screenshots and private parameters are kept only in the private log.
 
-Проверки дополнения учитываются отдельно от основной приёмки ниже. Её полная матрица,
-замеры 40 циклов, lifecycle и backup/restore относятся к ZIP `e5f558ff…`; они не выдаются
-за повторный прогон на ZIP `8f4882e5…`.
+Checks for the addendum are reported separately from the main acceptance run below. The full matrix, measurements over 40 cycles, lifecycle and backup/restore tests belong to ZIP `e5f558ff…`. They were not rerun on ZIP `8f4882e5…`.
 
-## Кандидат основной приёмки и воспроизведение
+## Main acceptance candidate and reproduction details
 
-- ModernUI **0.18.0**, ZIP SHA-256
-  `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b`:
-  90 записей, 836369 байт. Во всех трёх PACKAGE совпали 89 устанавливаемых файлов.
-- Исправления опубликованы в `7f8a12ac71e9f53db304a13ead07f35886517a15`.
-  Приёмка проводилась на рабочем дереве от `0a49b2323adb4d80395152d8243a154ea078beeb`; инвентаризация
-  373 файлов кода, тестов и инструментов: SHA-256
-  `48f38c6e22176950687b26e5dcfbf5fe885377aa42f0e956373d1354ea30972b`.
-  Файл `source-inventory-final.json` включает `src/`, `frontend/`, `dev/`, `packaging/`,
-  `tests/`, `.github/`, `VERSION`, `Taskfile.yml`, `.gitignore`; документация и генерируемые файлы исключены.
-- Vtiger 8.4.0: dev с PHP 8.5.12, чистый PHP 8.1.34 в корне, чистый PHP 8.5.12 в подкаталоге.
-  Точные установки, роли и дополнительная матрица — только в `PRIVATE.md`.
-- Предыдущий реальный ZIP 0.6.0:
-  `e4096846458bacd0e903448d690350d695b6810b1e23adc6a7bb5f8d002f981c`.
-- Артефакты этой приёмки — `.local/stage20/closure/`; дополнительные облачные сводки —
-  `.local/stage20/closure-final-<target>-summary.json`. Dev и облачные снимки — только в частном каталоге.
-  Старый `aa9cdc35…` и промежуточные `9fbc…`/`2fe2564c…`/`2014d060…` не включаются в PASS ZIP основной приёмки.
+- ModernUI **0.18.0**, ZIP SHA-256 `e5f558ff538db3cb2cfd55c3a7d0386fd44b27354570a752f40cdcd7086ae00b`: 90 entries, 836369 bytes. All 89 installable files matched across the three PACKAGE instances.
+- The fixes were published in `7f8a12ac71e9f53db304a13ead07f35886517a15`. Acceptance testing used a working tree based on `0a49b2323adb4d80395152d8243a154ea078beeb`. The inventory of 373 source, test and tool files has SHA-256 `48f38c6e22176950687b26e5dcfbf5fe885377aa42f0e956373d1354ea30972b`. `source-inventory-final.json` covers `src/`, `frontend/`, `dev/`, `packaging/`, `tests/`, `.github/`, `VERSION`, `Taskfile.yml` and `.gitignore`. Documentation and generated files are excluded.
+- Vtiger 8.4.0: dev on PHP 8.5.12, clean PHP 8.1.34 at the web root, clean PHP 8.5.12 in a subdirectory. Exact installations, roles and the additional matrix are documented only in `PRIVATE.md`.
+- Previous actual ZIP 0.6.0: `e4096846458bacd0e903448d690350d695b6810b1e23adc6a7bb5f8d002f981c`.
+- Artifacts from this acceptance run are in `.local/stage20/closure/`. Additional cloud comparisons are summarized in `.local/stage20/closure-final-<target>-summary.json`. Screenshots from dev and the cloud are stored only in the private directory. Results from the older `aa9cdc35…` and interim `9fbc…`/`2fe2564c…`/`2014d060…` candidates do not count toward the PASS for the main acceptance ZIP.
 
-## Причины и исправления
+## Causes and fixes
 
-1. **CLS и пересчёт списков.** Штатный загрузчик расположен в конце страницы, поэтому геометрия,
-   ожидавшая его атрибутов, появлялась после первого кадра. Структурные `:has()` на крупных контейнерах
-   дополнительно перестилизовывали тысячи ячеек при вставках и измерениях native-виджетов.
-   Сборщик сохраняет специфичность и выносит эти условия в атрибуты с проверкой DOM;
-   пять предопределённых вариантов skin резервируют геометрию маршрута. Локальные состояния
-   указателя/фокуса остаются CSS, свойства checked/indeterminate проверяются перед кадром.
-   Сбой, OFF и отсутствие JS возвращают штатный интерфейс. Глобальные библиотеки не заменяются.
-2. **Открытие и закрытие карточки.** Убрана лишняя анимация native overlay и повторная загрузка skin;
-   Bootstrap и готовность ядра ожидаются параллельно. Узкий GET `RecordCounts` выполняет исходные
-   проверки `RelatedRecordsAjax`; базовое чтение освобождает PHP-сессию до подсчёта связей.
-   Переопределённый action сохраняет обычное время жизни сессии. Формы и изменяющие запросы не перенаправляются.
-3. **BootstrapSwitch.** Скрытый переключатель удерживался приватным 50-мс `_init`, который не отменяет
-   даже native `destroy`. Обёртка запоминается при init, до удаления jQuery данных; только уходящий
-   виджет переносится в невидимую область измерения. Его штатный initializer завершает ожидание,
-   затем освобождаются плагин и узлы. Проверены немедленное удаление скрытого виджета,
-   живое переключение, значение и сериализация формы.
-4. **Навигация после ускорения.** Back/Forward запускал лишний PJAX той же сохранённой страницы;
-   следующий поиск прерывал его и получал общий `pjax:error` с пустым результатом. Отменяется только
-   совпадающий запрос истории по ID/URL/контейнеру. Отдельно устранены поздние переходы второго
-   клика по строкам: проверяются ссылки и ячейки с разносом 200 мс, одна карточка/один запрос;
-   штатное двойное нажатие для inline-редактирования сохранено.
+1. **CLS and list layout recalculation.** The native loader runs at the end of the page. Layout that depended on attributes set by the loader appeared after the first frame. Structural `:has()` selectors on large containers also caused thousands of cells to be restyled when native widgets inserted elements or measured their size. The build preserves selector specificity and moves these conditions into attributes checked against the DOM. Five predefined skin variants reserve space for the route. Local hover/focus states remain in CSS, and checked/indeterminate properties are checked before the frame. On failure, with the theme OFF, or without JS, the native interface is restored. Global libraries are left in place.
+2. **Opening and closing a record.** The redundant native overlay animation and repeated skin load were removed. The code waits for Bootstrap and the core to be ready in parallel. The narrowly scoped `RecordCounts` GET performs the original `RelatedRecordsAjax` checks. The base read action releases the PHP session before counting related records. An overridden action keeps its usual session lifetime. Forms and requests that modify data are not redirected.
+3. **BootstrapSwitch.** A private 50 ms `_init` retained a hidden switch even after native `destroy`. The wrapper is now retained at initialization, before jQuery data is removed. Only the widget being torn down moves into an invisible measuring area. Its native initializer finishes waiting, after which the plugin and nodes are released. Tests covered immediate removal of a hidden widget, toggling a live switch, the form value and serialization.
+4. **Navigation after the speed improvements.** Back/Forward started a redundant PJAX request for the same saved page. The next search interrupted the request and received a generic `pjax:error` with an empty result. Only the history request matching the ID, URL and container is canceled. Late navigation from a second click on a row was fixed separately: tests click links and cells 200 ms apart and check for a single record view and a single request. Native double-click for inline editing is preserved.
 
-5. **Фокус поиска списка.** При открытии строки поиска native floatThead переставлял исходный
-   `thead`; фокус с поля уходил на body до Enter. Адаптер сохраняет фокус на том же подключённом
-   поле при его перестановке и очищает сохранённую цель при переходе к другому контролу или клике
-   снаружи. Новый тест падает на предыдущем ZIP и проходит на конечном: фокус, позиция курсора,
-   Enter и отсутствие перехвата фокуса у другой кнопки. Дополнительно исходный полный захват
-   списка повторён три раза на каждом стенде, без изменения ожиданий.
+5. **List search focus.** When the search row opened, native floatThead moved the original `thead`, causing the field to lose focus to the body before Enter. The adapter restores focus to the same connected field after it moves and clears the saved target when another control receives focus or the user clicks elsewhere. The new test fails on the previous ZIP and passes on the final one. It covers focus, caret position, Enter and leaving another button's focus alone. The original full list capture was also repeated three times on each instance with the same expectations.
 
-В ZIP основной приёмки входят и повторно проверены исправления предыдущего прохода:
-незавершённый update/тайм-аут миграции сохраняет прежнюю версию и выключает ресурсы до Recovery;
-адаптер Conditional Layouts применяет штатные правила в overlay и после inline-save, с защитой
-от позднего ответа закрытой карточки; высота metadata учитывает раскрытое содержимое;
-меню почтового шаблона работает без `btn-toolbar`. Подписи проверены сохранением и повторным
-открытием формы. При исправлении скорости и утечки новые пользовательские тексты не добавлялись; подписи навигации добавлены позднее в дополнении выше.
+The main acceptance ZIP includes fixes from the previous pass, which were tested again. An incomplete update or migration timeout preserves the previous version and disables theme assets until Recovery. The Conditional Layouts adapter applies native rules in the overlay and after an inline save, and guards against a late response for a closed record. Metadata height accounts for expanded content. The email-template menu works without `btn-toolbar`. Signatures were checked by saving and reopening the form. The speed and memory-leak fixes added no user-facing strings. Navigation labels came later, in the addendum above.
 
-## Функциональная матрица ZIP основной приёмки
+## Functional matrix for the main acceptance ZIP
 
-F — сравнение с той же CRM OFF; V — отдельная визуальная приёмка. Уровень runtime не является V.
+F compares behavior against the same CRM with the theme OFF. V is a separate visual acceptance check. Runtime checks do not establish V.
 
-| Окружение / роль | Проверка | F | V | Артефакт |
+| Environment / role | Check | F | V | Artifact |
 |---|---|---|---|---|
-| Dev, admin | Полная матрица, расширения, подписи, inline Conditional Layouts, навигация, формы, RU/EN/DE, безопасность и доступность | 163 PASS, 22 объяснённых пропуска | отдельно ниже | `regression-dev.json` |
-| Чистый PHP 8.1, admin/restricted/view-only | Полная матрица, включая CRUD, документы, inventory, права, custom module и настройки ядра | 201 PASS, 7 объяснённых пропусков | отдельно ниже | `regression-c81.json` |
-| Чистый PHP 8.5, те же роли | Та же матрица в подкаталоге | 201 PASS, 7 объяснённых пропусков | отдельно ниже | `regression-c85.json` |
-| Оба чистых, admin/restricted | Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6: список/карточка/история, формы, настройки, меню/языки/ширины | по 13 PASS: авторизация и 4 сценария × 3 движка | автоматические проверки компоновки | `final-browsers-<target>.log` |
-| Оба чистых, admin/обновлённый restricted/новый restricted | Реальные ZIP 0.6.0 → 0.18.0, пилот, disable/enable, сбой update/lock, восстановление, отсутствующий manifest, uninstall/reinstall | по 3 PASS; настройки восстановлены | профили ниже | `lifecycle.json`, `final-lifecycle-<target>.log` |
-| Оба чистых, синтетический пользователь | Нативное восстановление пароля через изолированную почтовую ловушку | PASS отдельно | страница восстановления проверена | `final-mail-<target>.log` |
-| Чистый PHP 8.5 | Отрицательный контроль аудитора: удаление Edit и прокси связанной вкладки | оба дефекта отвергнуты | не заменяет V | `screens-negative-controls.json` |
+| Dev, admin | Full matrix, extensions, signatures, inline Conditional Layouts, navigation, forms, RU/EN/DE, security and accessibility | 163 PASS, 22 documented skips | Reported separately below | `regression-dev.json` |
+| Clean PHP 8.1, admin/restricted/view-only | Full matrix, including CRUD, documents, inventory, permissions, custom module and core settings | 201 PASS, 7 documented skips | Reported separately below | `regression-c81.json` |
+| Clean PHP 8.5, same roles | Same matrix in a subdirectory | 201 PASS, 7 documented skips | Reported separately below | `regression-c85.json` |
+| Both clean instances, admin/restricted | Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6: list/record/history, forms, settings, menus/languages/widths | 13 PASS on each instance: authentication and 4 scenarios × 3 engines | Automated layout checks | `final-browsers-<target>.log` |
+| Both clean instances, admin/upgraded restricted/new restricted | Actual 0.6.0 → 0.18.0 ZIPs, pilot rollout, disable/enable, update/lock failure, recovery, missing manifest, uninstall/reinstall | 3 PASS on each instance. Settings restored. | Profiles below | `lifecycle.json`, `final-lifecycle-<target>.log` |
+| Both clean instances, synthetic user | Native password recovery via an isolated mail catcher | PASS in a separate run | Recovery page checked | `final-mail-<target>.log` |
+| Clean PHP 8.5 | Negative control for the auditor: removal of Edit and the proxy for a related tab | Both defects rejected | Does not establish V | `screens-negative-controls.json` |
 
-Во всех трёх полных матрицах — 0 отказов и 0 flaky. Dev-пропуски: 21 сценарий только чистого
-стенда (синтетические ограниченные пользователи, изменения ролей/полей/списков/workflow,
-загрузка файлов, почтовая ловушка и тестовый модуль) и PDF ядра, вместо которого на dev
-проверяется установленное расширение. На каждом чистом стенде пропущены шесть сценариев
-отсутствующих расширений (PDFMaker, подпись и conditional inline с повторным включением проекта)
-и отдельно запускаемая почтовая ловушка. Полные причины сохранены в `acceptance-summary-final.json`.
+All three full matrices had 0 failures and 0 flaky tests. Dev skips comprised 21 clean-instance-only scenarios (synthetic restricted users, changes to roles/fields/lists/workflows, file uploads, the mail catcher and the test module) plus the core PDF feature, for which dev tests the installed extension instead. On each clean instance, six scenarios were skipped because their extensions were absent (PDFMaker, signatures and conditional inline editing with the project re-enabled). The mail catcher was run separately. Full reasons are in `acceptance-summary-final.json`.
 
-| Дополнительная проверка | F | V | Артефакт |
+| Additional check | F | V | Artifact |
 |---|---|---|---|
-| Неизменённый инструмент приёмки CRM, dev, admin + тестовая роль | По 111 страниц OFF/ON; одинаковые наборы, статусы и сообщения, 0 страниц с ошибками | не проверяет V | `host-audit-final.json`, частный исходный отчёт |
-| Раскрытые metadata, кнопки и связанные вкладки dev | 2 ссылки, 8 кнопок, 8 скрытых вкладок доступны реальным действиям | попадание указателя проверено | `record-disclosures.json` |
-| Общий аудит экранов dev / чистые PHP 8.1 и 8.5 | 207 / 120 / 120 экранов — PASS; 0 новых ошибок, потерянных действий и проблем | нет новых перекрытий/прокрутки; это не pixel-приёмка | `screens-stage20-closure-final.json` |
-| Перенос dev → чистый → dev | PASS; отсутствующие модули/роли обработаны, личные данные и права не перенесены, исходные документы восстановлены | не проверяет V | `transfer/report.json` |
+| Unmodified CRM acceptance tool on dev, admin + test role | 111 pages each with the theme OFF and ON. Page sets, statuses and messages matched, with 0 pages reporting errors. | Does not check V | `host-audit-final.json`, private original report |
+| Expanded metadata, buttons and related tabs on dev | 2 links, 8 buttons and 8 hidden tabs were reachable through actual user actions | Pointer hit-testing checked | `record-disclosures.json` |
+| Cross-screen audit on dev / clean PHP 8.1 and 8.5 | 207 / 120 / 120 screens — PASS. 0 new errors, lost actions or issues. | No new overlaps or scrolling. This is not pixel-level acceptance. | `screens-stage20-closure-final.json` |
+| Transfer from dev to clean instance and back to dev | PASS. Missing modules and roles were handled, personal data and permissions were not transferred, and the original settings documents were restored. | Does not check V | `transfer/report.json` |
 
 
 
-## Скорость и стабильность
+## Performance and stability
 
-Замеры PACKAGE выполнены последовательно без конкурирующих прогонов: штатные пять повторов,
-один отдельно записанный прогрев переходов, 40 циклов в одном документе. Сохранены все исходные
-значения в `quality-<target>/`; сводка — `performance-summary-final.json`.
-Пределы не менялись: CLS списков ≤0,20, остальных страниц ≤0,10; холодных запросов темы ≤13,
-FCP +80 мс, готовность shell ≤load+250 мс, тёплый перенос ≤5 КБ, карточка +250 мс,
-назад +100 мс, другой список +250 мс, настройки +300 мс, полный путь туда/обратно ≤OFF.
-Проверки FCP/готовности/CLS используют медианы холодной загрузки, как исходный `measure.spec.ts`;
-тёплые данные также сохранены в сыром отчёте.
+PACKAGE measurements were taken sequentially with no competing runs: the standard five repetitions, one separately recorded navigation warm-up and 40 cycles in the same document. Raw values are in `quality-<target>/`, with a summary in `performance-summary-final.json`. The limits stayed the same: CLS ≤0,20 for lists and ≤0,10 for other pages; ≤13 cold theme requests, FCP +80 ms, shell ready by load+250 ms, warm transfer ≤5 KB, record +250 ms, back +100 ms, another list +250 ms, settings +300 ms, and total round trip ≤OFF. FCP/readiness/CLS use cold-load medians as in the original `measure.spec.ts`. Warm values are also in the raw report.
 
-| Стенд | Карточка OFF → ON, мс | Назад | Другой список | Настройки | Полный путь | CLS двух списков |
+| Instance | Record OFF → ON, ms | Back | Another list | Settings | Full round trip | CLS for the two lists |
 |---|---|---|---|---|---|---|
 | Dev | 906 → 822 | 268 → 29 | 463 → 627 | 89 → 151 | 1174 → 851 | 0.005 / 0.009 |
-| Чистый PHP 8.1 | 620 → 806 | 238 → 16 | 108 → 181 | 66 → 111 | 858 → 822 | 0.008 / 0.006 |
-| Чистый PHP 8.5 | 624 → 812 | 244 → 14 | 108 → 173 | 69 → 109 | 868 → 826 | 0.008 / 0.007 |
+| Clean PHP 8.1 | 620 → 806 | 238 → 16 | 108 → 181 | 66 → 111 | 858 → 822 | 0.008 / 0.006 |
+| Clean PHP 8.5 | 624 → 812 | 244 → 14 | 108 → 173 | 69 → 109 | 868 → 826 | 0.008 / 0.007 |
 
-Все пределы пройдены. Холодных запросов темы: dev — 13, чистые — 11; тёплый перенос — 0,3 КБ.
-Bootstrap возвращает 10/10 корректных 304 на каждом стенде; токены повторно берутся из кэша.
+All limits passed. The theme made 13 cold requests on dev and 11 on the clean instances. Warm transfer was 0,3 KB. Bootstrap returned 10/10 correct 304 responses on each instance, and tokens were read from cache again.
 
-| Стенд | Циклы 10 → 40: DOM | Слушатели DOM | Heap после GC, МБ |
+| Instance | Cycles 10 → 40: DOM | DOM listeners | Heap after GC, MB |
 |---|---|---|---|
 | Dev | 11840 → 11840 | 710 → 710 | 12.56 → 15.14 (+2.58) |
-| Чистый PHP 8.1 | 5977 → 5977 | 406 → 406 | 11.11 → 11.87 (+0.76) |
-| Чистый PHP 8.5 | 5977 → 5977 | 406 → 406 | 11.13 → 11.88 (+0.75) |
+| Clean PHP 8.1 | 5977 → 5977 | 406 → 406 | 11.11 → 11.87 (+0.76) |
+| Clean PHP 8.5 | 5977 → 5977 | 406 → 406 | 11.13 → 11.88 (+0.75) |
 
-На всех стендах — 40 циклов, без перезагрузки документа, без роста DOM/слушателей после прогрева;
-изменение heap ниже сохранённого предела 5 МБ. Все снимки циклов 0/10/20/30/40 сохранены.
+All instances completed 40 cycles without reloading the document. DOM and listener counts did not grow after warm-up. Heap change stayed below the established 5 MB limit. All snapshots at cycles 0/10/20/30/40 were saved.
 
-Отдельный AJAX-контроль сравнивает рост штатных подписок списка с OFF. Повторные подписки
-установленных расширений учитываются этим же контрактом; им не приписывается нулевой рост heap.
-Проверка очистки BootstrapSwitch не исключает узлы/модули и не сокращает число циклов.
+A separate AJAX check compares growth in native list subscriptions against OFF. Repeated subscriptions from installed extensions are covered by the same comparison, without claiming zero heap growth for those extensions. The BootstrapSwitch cleanup check excludes no nodes or modules and keeps the full number of cycles.
 
-## Визуальная матрица
+## Visual matrix
 
-| Область | V | F | Доказательство |
+| Area | V | F | Evidence |
 |---|---|---|---|
-| V01–V12, все три PACKAGE, профиль по умолчанию | 8 наборов облачных пар × 3; по 1137 проверок геометрии, 0 выходов за допуски | полная матрица выше | `closure-final-<target>-summary.json`, `geometry-<target>.json`, частные пары |
-| Свежая официальная 8.4: PHP 8.1 в корне, PHP 8.5 в подкаталоге | 50/50 принятых областей на каждом, 100/100 суммарно | штатные install/seed/import, по 89 файлов ZIP без расхождений | `fresh-final-v2/summary.json` и `<target>/compare/result.json` |
-| Default admin, обновлённый restricted, новый restricted; list/menu/Summary/Details/Edit/direct/settings | 42 снимка; вручную просмотрены 21, выборка покрывает каждый профиль и семейство | поля OFF = overlay ON = direct ON; тело Save OFF = ON; права и наследование сохранены | `profile-visual-review.json`, `lifecycle-profiles/`, `lifecycle.json` |
-| Живое облако и текущий dev PACKAGE в Chrome, 1440×1000 | композиция, шрифты, отступы и размещение действий просмотрены вручную | бизнес-данные не изменялись; F подтверждается отдельными сценариями | `manual-cloud-review.json`, `manual-dev-review.json`, частные снимки |
+| V01–V12, all three PACKAGE instances, default profile | 8 sets of cloud comparison pairs × 3 instances. Each had 1137 geometry checks, with 0 outside tolerance. | Full matrix above | `closure-final-<target>-summary.json`, `geometry-<target>.json`, private image pairs |
+| Fresh official 8.4 installations: PHP 8.1 at the web root, PHP 8.5 in a subdirectory | 50/50 regions accepted on each, 100/100 in total | Native install/seed/import, 89 ZIP files on each instance with no discrepancies | `fresh-final-v2/summary.json` and `<target>/compare/result.json` |
+| Default admin, upgraded restricted user, new restricted user; list/menu/Summary/Details/Edit/direct/settings | 42 screenshots. A sample of 21 was reviewed manually, covering every profile and screen family. | Fields OFF = overlay ON = direct ON. Save request body OFF = ON. Permissions and inheritance preserved. | `profile-visual-review.json`, `lifecycle-profiles/`, `lifecycle.json` |
+| Live cloud and current dev PACKAGE in Chrome, 1440×1000 | Composition, fonts, spacing and placement of actions were inspected manually | Business data was unchanged. Separate scenarios establish F. | `manual-cloud-review.json`, `manual-dev-review.json`, private screenshots |
 
-На каждом свежем стенде 46 PNG совпали побайтно. В двух областях настроек отличие каналов RGB
-не превышает 1, в пределах прежнего цветового допуска. Две области Summary/Documents отличаются
-примерно на 0,0207 % учитываемых пикселей при прежнем пределе 0,1 %. Это отдельно от сравнения с облаком.
-Для собственной страницы ModernUI применяются компонентные пары: у облака нет этой страницы.
+On each fresh instance, 46 PNGs were byte-identical. RGB channels differed by no more than 1 in two settings regions, within the existing color tolerance. Two Summary/Documents regions differed in approximately 0,0207 % of the pixels counted, against the existing 0,1 % limit. This check is separate from the cloud comparison. The ModernUI settings page uses component-level comparison pairs because the cloud has no equivalent page.
 
-В этом продолжении вручную пересмотрена только `V08-items.png`: A/B двух настоящих ZIP на свежем
-стенде подтвердил одинаковые 80 прямоугольников элементов и text ranges; вычисленные стили отличались
-только отключённым fade. Разница затрагивала растеризацию текста/значков. Сверены живой облачный
-экран и оба PHP; остальные 49 изображений, геометрия, шрифты, маски и порог 0,1 % сохранены.
-Доказательства — `visual-ab/diagnosis.json`, `docs/visual-acceptance.md` и manifest принятого вида.
+This follow-up manually re-reviewed only `V08-items.png`. An A/B comparison of two real ZIPs on a fresh instance found the same 80 element rectangles and text ranges. Computed styles differed only in the disabled fade. The difference affected text/icon rasterization. The live cloud screen and both PHP versions were checked. The other 49 images, geometry, fonts, masks and the 0,1 % threshold were retained. Evidence is in `visual-ab/diagnosis.json`, `docs/visual-acceptance.md` and the manifest of the accepted appearance.
 
-## Целостность и ограничения
+## Integrity and limitations
 
-- После lifecycle ещё раз сверены по 89 установленных файлов на каждом PACKAGE: 0 расхождений.
-  После DEV-cycle 373 исходных файла и 89 файлов содержимого ZIP совпали с зафиксированным кандидатом.
-- Отдельный `task test:devcycle` — 9 PASS: PHP, Smarty, RU/EN/DE, CSS/Vue, ошибка и восстановление
-  watcher. Синтетическая Calendar-запись сохранилась при unlink/link и удалена штатным действием.
-  Итог dev — четыре read-only подключения исходников и языковые заглушки; настройки всех областей
-  и избранное восстановлены на трёх стендах.
-- 20112 отслеживаемых файлов dev, его HEAD и исходный Git status неизменны. На каждом чистом
-  экземпляре совпали 12939 файла вне ModernUI; 16 словарей возвращены побайтно через штатный API
-  удаления собственных синтетических переводов. Активных записей текущих сценариев не осталось.
-- Оба временных Docker-проекта и их тома удалены; основные чистые стенды сохранены.
-  Отключённые интеграции dev проверены повторно, очередь исходных workflow не выросла.
-  Артефакты — `integrity-final.json`, `source-integrity-final.json`, `dev-final.json`,
-  `own-records-final.json`, `temporary-cleanup-final.json`, `integrations-final.json`.
-- В журнале PHP конечного PACKAGE нет сообщений, возникших в файлах ModernUI. Исходные предупреждения
-  ядра сохранены отдельно. Ранний переход DEV → PACKAGE до конечного кандидата дал кратковременный
-  native include LinkHandler из-за кэша путей; штатный повтор импорта завершился успешно.
-  Этому случаю не приписывается отсутствие ошибок за всю сессию. Артефакт — `php-logs-final.json`.
+- After lifecycle testing, all 89 installed files on each PACKAGE instance were checked again: 0 discrepancies. After the DEV cycle, 373 source files and all 89 ZIP payload files matched the recorded candidate.
+- The separate `task test:devcycle` run had 9 PASS: PHP, Smarty, RU/EN/DE, CSS/Vue, and watcher failure and recovery. A synthetic Calendar record survived unlink/link and was then deleted with the native action. Dev ended with four read-only source mounts and language stubs. Settings in all scopes and favorites were restored on the three instances.
+- The 20112 tracked dev files, its HEAD and original Git status were unchanged. On each clean instance, 12939 files outside ModernUI matched; 16 dictionaries were restored byte-for-byte using the native API to remove the tests’ own synthetic translations. No active records created by the current scenarios remained.
+- Both temporary Docker projects and their volumes were removed. The main clean instances were retained. Disabled dev integrations were checked again, and the original workflow queue did not grow. Artifacts: `integrity-final.json`, `source-integrity-final.json`, `dev-final.json`, `own-records-final.json`, `temporary-cleanup-final.json`, `integrations-final.json`.
+- The final PACKAGE PHP log had no messages originating in ModernUI files. Baseline core warnings were recorded separately. During an earlier DEV → PACKAGE switch before the final candidate, the native LinkHandler include briefly failed because of the path cache. A normal import retry succeeded. This does not establish that the entire session was error-free. See `php-logs-final.json`.
 
-- Набор PHP 8.1/8.4/8.5: 55 × 3; MySQL в двух кодировках: 40 × 2; перенос: 45;
-  frontend: 84; ZIP: 930; негативные проверки инструментов V: 8 — PASS.
-  Typecheck/ESLint/ES5 loader проходят; `npm audit` текущего lockfile — 0 уязвимостей.
-- Контраст проверен с ранее согласованными исключениями цветов облака из `design.md` §13.5/13.15;
-  клавиатура, ARIA, reduced motion, 200 % и длинные немецкие подписи проверены отдельно.
-- Непроверенные установки и отсутствующие расширения не объявляются совместимыми.
-  Ограничения native-ядра, CSP и отдельных библиотек описаны в `compatibility.md` и `dependencies.md`.
-  Chromium/Firefox/WebKit не означают испытание всех версий фирменных Chrome/Edge/Safari.
-- Промежуточные отказы сохранены. В `2fe2564c…` обнаружена и исправлена гонка двух строк.
-  Отказ dev `MU_NETWORK` совпал по времени с созданием тестовой Docker-сети; это наблюдение,
-  а не доказанный сетевой код ошибки. Полная новая матрица выполнена после подготовки сетей.
-- Сохраняются исходные ограничения хоста: дополнительные подписки расширений на AJAX есть и OFF;
-  прямой native full Detail может оставлять активной Summary при полном наборе полей. Эти отличия
-  не исправляются изменением бизнес-логики в теме. Проверенные версии и отказы ядра, включая
-  особенности календаря PHP 8.5, перечислены в `compatibility.md`.
-- На промежуточном `2014d060…` захваты поиска на dev и PHP 8.5 выявили потерю фокуса
-  при перестановке native-заголовка. Повторы с трассировкой маскировали временную зависимость;
-  отдельный регрессионный тест воспроизвёл ошибку до исправления. Конечный ZIP прошёл по три
-  повторных проверки фокуса и исходного полного захвата списка на всех трёх стендах.
-  Первичные отказы сохранены в `interim-2014/`, новые результаты — `focus-verification.json`
-  и `lists-confirm.json`; они не подменяют общую финальную V/F-матрицу.
-- Hosted CI не запускался; проверка ZIP выполнена локально, commit/push разрешены пользователем. Этап 21 не запускался.
+- PHP 8.1/8.4/8.5 suite: 55 × 3; MySQL in two encodings: 40 × 2; transfer: 45; frontend: 84; ZIP: 930; negative checks for V tools: 8 — PASS. Typecheck/ESLint/ES5 loader passed. `npm audit` reported 0 vulnerabilities for the lockfile tested.
+- Contrast was checked with the previously agreed cloud-color exceptions from `design.md` §13.5/13.15. Keyboard support, ARIA, reduced motion, 200 % zoom and long German labels were checked separately.
+- Untested installations and absent extensions are not claimed as compatible. Limitations of the native core, CSP and individual libraries are documented in `compatibility.md` and `dependencies.md`. Testing Chromium/Firefox/WebKit does not cover all branded Chrome/Edge/Safari versions.
+- Interim failures were retained. A race involving two rows was found and fixed in `2fe2564c…`. The dev `MU_NETWORK` failure coincided with creation of the test Docker network. That timing is an observation, not proof of a network error code. The full new matrix ran after the networks were ready.
+- Existing host limitations remain. Extensions also add AJAX subscriptions with the theme OFF. The native full Detail page opened directly can leave Summary active while showing the full set of fields. The theme does not change business logic to address those differences. `compatibility.md` lists the tested versions and core failures, including the PHP 8.5 Calendar behavior.
+- On interim build `2014d060…`, search captures on dev and PHP 8.5 exposed a loss of focus when the native header moved. Retries with tracing masked the timing dependency. A dedicated regression test reproduced it before the fix. The final ZIP passed three repeats of the focus check and of the original full list capture on each of the three instances. Initial failures are in `interim-2014/`. New results in `focus-verification.json` and `lists-confirm.json` supplement the full final V/F matrix.
+- Hosted CI did not run. The ZIP was checked locally, and the user authorized commit/push. Stage 21 was not started.
 
-## Восстановление и возврат версии
+## Recovery and reverting to an earlier version
 
-1. До обновления сохранить ZIP с SHA-256, согласованную резервную копию БД и файлов CRM,
-   общие/ролевые/личные настройки и состояние регистрации модуля. Экспорт конфигурации темы
-   не заменяет резервную копию БД и личных настроек.
-2. При сбое открыть `index.php?modernui=off`. Администратор открывает
-   `index.php?module=ModernUI&parent=Settings&view=Index&editor=off` либо отключает модуль
-   в штатном менеджере. Это не требует работающего Vue.
-3. Если распаковка не завершилась или отсутствуют файлы, повторно установить **полный тот же ZIP**
-   через менеджер модулей. Не переносить отдельные файлы и не запускать Recovery с неполным пакетом.
-   После освобождения блокировки выполнить «Восстановить». Проверить статус схемы, версию,
-   отсутствие ошибки и сценарий обычного пользователя; сверить документы настроек.
-4. Возврат старого кода допустим только после проверки совместимости схемы. Если БД новее кода,
-   тема остаётся выключенной (`MU_SCHEMA_NEWER`); миграции вниз нет. Возврат полного состояния —
-   согласованная пара БД + файлов из резервной копии в изолированном экземпляре с повторной
-   приёмкой. Не восстанавливать всю БД поверх новых пользовательских записей без отдельного решения.
-5. Повторная установка после удаления сохраняет таблицы и настройки, но выключает тему. Это
-   штатная политика reinstall, а не откат БД. Удаление с purge необратимо без резервной копии.
+1. Before upgrading, save the ZIP with its SHA-256, a consistent backup of the CRM database and files, global/role/personal settings and the module registration state. Exporting the theme configuration does not back up the database or personal settings.
+2. On failure, open `index.php?modernui=off`. An administrator opens `index.php?module=ModernUI&parent=Settings&view=Index&editor=off` or disables the module in the native Module Manager. This works without Vue.
+3. If extraction did not finish or files are missing, reinstall **the same complete ZIP** through Module Manager. Do not copy individual files or run Recovery with a partial package. Once the lock is released, run “Recover.” Check the schema status, version, absence of errors and the ordinary-user scenario, then compare the settings documents.
+4. Reverting to older code is permissible only after checking schema compatibility. If the database is newer than the code, the theme stays off (`MU_SCHEMA_NEWER`). There is no down migration. To restore the full state, recover the matching database and files from backup in an isolated instance and repeat acceptance testing. Do not restore the entire database over new user records without a separate decision.
+5. Reinstalling after removal preserves tables and settings but turns the theme off. This is the normal reinstall policy. It does not roll back the database. Removal with purge is irreversible without a backup.
 
-Пункты 2–3, политика reinstall и отказ при более новой схеме проверены соответственно в PACKAGE
-и на реальном временном MySQL. Полная резервная копия включает БД и файлы чистой CRM;
-из архива исключены только содержимое runtime-кэша, скомпилированные шаблоны и журналы.
+Steps 2–3, the reinstall policy and rejection of a newer schema were checked in PACKAGE and on a real temporary MySQL instance, respectively. The full backup includes the clean CRM database and files. The only exclusions are runtime cache contents, compiled templates and logs.
 
-Полный backup/restore ZIP основной приёмки проверен в отдельном изолированном экземпляре:
-дампы БД до и после восстановления совпали побайтно, `tar --compare` подтвердил файлы,
-документы настроек, роли/форматы и проба модуля совпали. После восстановления администратор
-и ограниченный пользователь вошли, открыли список и карточку с темой и стандартный список;
-настройки клона восстановлены. Артефакты — `recovery/report.json` и сырые дампы/архив в локальном
-каталоге. Основной чистый стенд не перезаписывался.
+Full backup/restore for the main acceptance ZIP was tested on a separate isolated instance. Database dumps before and after restoration were byte-identical, `tar --compare` verified files, and the settings documents, roles/formats and module probe matched. After restoration the admin and restricted user signed in, opened a themed list and record, and opened the standard list. The clone’s settings were restored. Artifacts are in `recovery/report.json`, with raw dumps and archive in the local directory. The main clean instance was not overwritten.
 
-Возврат старой версии одной заменой файлов не проверялся и не предлагается как откат данных.
+Reverting to an older version by replacing files alone was not tested and is not proposed as a data rollback.

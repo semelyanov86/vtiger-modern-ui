@@ -1,10 +1,11 @@
 /** Release acceptance: persisted native CRUD in every theme language, compared with the same CRM OFF. */
 import { expect, test } from '@playwright/test'
+import { THEME_LOCALES } from '../src/i18n/locale'
 import { bootstrap, clearPersonal, savePersonal } from './settings-api'
 import { deleteSynthetic, fillMandatory, isSave, payload, settle } from './records-support'
 import { isolateNetwork, waitForShell } from './support'
 
-for (const locale of ['ru-RU', 'en-US', 'de-DE']) {
+for (const locale of THEME_LOCALES) {
   for (const mode of ['off', 'on'] as const) {
     test(`${locale} ${mode}: create, read, update and delete persist in the native CRM`, async ({ page, context }) => {
       await isolateNetwork(context)

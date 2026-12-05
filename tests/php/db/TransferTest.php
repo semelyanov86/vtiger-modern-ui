@@ -63,7 +63,7 @@ mu_core(
 $modulesA = array('Leads' => array('MARKETING'), 'Contacts' => array('SALES'), 'Gadgets' => array());
 $modulesB = array('Leads' => array('MARKETING'), 'Contacts' => array('SALES'));
 $menu = array(
-	array('id' => 'work', 'label' => array('ru-RU' => 'Работа', 'en-US' => 'Work', 'de-DE' => 'Größenänderungsübersicht'), 'icon' => 'briefcase',
+	array('id' => 'work', 'label' => array('ru-RU' => 'Работа', 'en-US' => 'Work', 'de-DE' => 'Größenänderungsübersicht', 'es-MX' => 'Cotizaciones', 'es-ES' => 'Presupuestos', '*' => 'Shared'), 'icon' => 'briefcase',
 		'items' => array(
 			array('type' => 'module', 'module' => 'Contacts', 'label' => array('de-DE' => 'Ansprechpartner')),
 			array('type' => 'module', 'module' => 'Gadgets'),
@@ -104,7 +104,7 @@ check($file['global']['theme']['pilot']['roles'] === array(array('path' => array
 check($file['roles'][0]['role'] === array('path' => array('Organisation', 'CEO', 'Vice President', 'Sales Manager')) && $file['roles'][0]['inherit'] === true, 'role profile by path');
 check(count($file['users']) === 2 && !isset($file['users'][0]['settings']['user']), 'personal settings without the personal switches');
 check(strpos($json, '"H5"') === false && strpos($json, 'First') === false && strpos($json, '"5"') === false, 'no role ids, names or user ids in the file');
-check(strpos($json, 'Größenänderungsübersicht') !== false && strpos($json, 'Мои обращения') !== false, 'labels in every language');
+check(strpos($json, 'Größenänderungsübersicht') !== false && strpos($json, 'Мои обращения') !== false && strpos($json, 'Cotizaciones') !== false && strpos($json, 'Presupuestos') !== false, 'labels in every language');
 
 // CRM B: its own settings before the import.
 mu_use($b, $modulesB, 1);
@@ -139,7 +139,7 @@ check($global['theme.mode'] === 'off', 'mode of B kept without the explicit opti
 check($global['branding.logo'] === 'modernui_' . str_repeat('b', 40) . '.png', 'logo of B kept');
 check($global['theme.pilot.users'] === array(12) && $global['theme.pilot.roles'] === array('H9'), 'pilot mapped to the ids of B');
 check($global['appearance.primaryColor'] === '#123456' && !isset($global['appearance.background']), 'the global document of the file replaces the one of B');
-check($global['navigation.groups'][0]['label'] === array('ru-RU' => 'Работа', 'en-US' => 'Work', 'de-DE' => 'Größenänderungsübersicht'), 'labels kept exactly');
+check($global['navigation.groups'][0]['label'] === array('ru-RU' => 'Работа', 'en-US' => 'Work', 'de-DE' => 'Größenänderungsübersicht', 'es-MX' => 'Cotizaciones', 'es-ES' => 'Presupuestos', '*' => 'Shared'), 'labels kept exactly');
 check($global['navigation.groups'][0]['items'][1]['module'] === 'Gadgets', 'unknown module kept in the configuration');
 $role = ModernUI_Settings_Model::decodeRow(ModernUI_Settings_Model::getRow('role', 'H9'), 'role');
 check($role['values']['appearance.density'] === 'compact' && $role['meta']['inherit'] === true, 'role profile with inherit');

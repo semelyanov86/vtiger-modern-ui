@@ -94,7 +94,11 @@ test('editor: seven sections; the language of the theme switches with an unsaved
   }
   await page.locator('[data-mu-field="mu-primary"]').fill('#0a7d4f')
   await expect.poll(() => inlineVar(page, '--mu-primary')).toBe('#0a7d4f')
-  const texts: Record<string, string> = { 'de-DE': 'Darstellung', 'ru-RU': 'Оформление', 'en-US': 'Appearance' }
+  const texts: Record<string, string> = { 'de-DE': 'Darstellung', 'ru-RU': 'Оформление', 'es-MX': 'Apariencia', 'es-ES': 'Apariencia', 'en-US': 'Appearance' }
+  for (const [code, name] of [['es-MX', 'Español (México)'], ['es-ES', 'Español (España)']] as const) {
+    await expect(page.locator(`[data-mu-field="locale-default"] option[value="${code}"]`)).toHaveText(name)
+    await expect(page.locator(`[data-mu-field="language"] option[value="${code}"]`)).toHaveText(name)
+  }
   for (const [locale, text] of Object.entries(texts)) {
     const saved = page.waitForResponse((response) => (response.request().postData() ?? '').includes('action=Preferences'))
     await page.locator('[data-mu-field="language"]').selectOption(locale)
@@ -438,6 +442,11 @@ test('preferences: language without losing the draft, favorites with keys, compa
   await expect(editor).toBeVisible()
   await expect(page.locator('form.modernui-preferences-form')).toBeHidden()
   await page.locator('[data-mu-field="density"]').selectOption('compact')
+  for (const code of ['es-MX', 'es-ES']) {
+    await page.locator('[data-mu-field="locale"]').selectOption(code)
+    await expect(editor.locator('[data-mu-prefs-scope]')).toContainText('tu cuenta')
+    await expect(page.locator('[data-mu-field="density"]')).toHaveValue('compact')
+  }
   await page.locator('[data-mu-field="locale"]').selectOption('de-DE')
   await expect(editor.locator('[data-mu-prefs-scope]')).toContainText('nur für Sie')
   await expect(page.locator('[data-mu-field="density"]')).toHaveValue('compact')

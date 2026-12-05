@@ -57,6 +57,10 @@ class ModernUI_Tokens_Model {
 	 */
 	public static function appearanceOf(array $values) {
 		$keys = array(
+			'colorMode' => 'appearance.colorMode',
+			'darkPrimaryColor' => 'appearance.darkPrimaryColor',
+			'darkBackground' => 'appearance.darkBackground',
+			'darkSurface' => 'appearance.darkSurface',
 			'primaryColor' => 'appearance.primaryColor',
 			'background' => 'appearance.background',
 			'surface' => 'appearance.surface',
@@ -80,6 +84,10 @@ class ModernUI_Tokens_Model {
 	 */
 	public static function forAppearance(array $appearance) {
 		$appearance = self::appearanceOf(array(
+			'appearance.colorMode' => $appearance['colorMode'] ?? null,
+			'appearance.darkPrimaryColor' => $appearance['darkPrimaryColor'] ?? null,
+			'appearance.darkBackground' => $appearance['darkBackground'] ?? null,
+			'appearance.darkSurface' => $appearance['darkSurface'] ?? null,
 			'appearance.primaryColor' => isset($appearance['primaryColor']) ? $appearance['primaryColor'] : null,
 			'appearance.background' => isset($appearance['background']) ? $appearance['background'] : null,
 			'appearance.surface' => isset($appearance['surface']) ? $appearance['surface'] : null,
@@ -104,6 +112,29 @@ class ModernUI_Tokens_Model {
 			'font-scale' => self::scale($appearance['fontScale']),
 			'font-family' => isset($fonts[$appearance['font']]) ? $fonts[$appearance['font']] : $fonts['cloud'],
 		);
+		$tokens['color-scheme'] = $appearance['colorMode'];
+		if ($appearance['colorMode'] === 'dark') {
+			$accent = $appearance['darkPrimaryColor'];
+			$surface = $appearance['darkSurface'];
+			$bg = $appearance['darkBackground'];
+			$soft = self::mix($accent, $surface, 0.16);
+			// Match the tinted value fields, selected rows and read-only controls in the skin.
+			$brightest = $bg;
+			foreach (array(self::mixWithWhite($surface, 0.93), $soft, '#35414e') as $candidate) {
+				if (ModernUI_Settings_Model::luminance($candidate) > ModernUI_Settings_Model::luminance($brightest)) {
+					$brightest = $candidate;
+				}
+			}
+			$link = $accent;
+			for ($step = 1; $step <= 20 && self::contrast($link, $brightest) < 4.5; $step++) {
+				$link = self::mixWithWhite($accent, 1 - $step / 20);
+			}
+			$tokens = array_merge($tokens, array(
+				'primary' => $link, 'primary-strong' => $accent, 'primary-hover' => self::mixWithWhite($accent, 0.82),
+				'primary-soft' => $soft, 'primary-check' => $accent,
+				'settings-primary' => $accent, 'settings-link' => $link, 'bg' => $bg, 'surface' => $surface,
+			));
+		}
 		return array_merge($tokens, self::$density[$appearance['density']]);
 	}
 
@@ -175,6 +206,14 @@ class ModernUI_Tokens_Model {
 		return "/* ModernUI design tokens */\nhtml:root:not(.mu-off){" . implode(';', $declarations) . "}\n";
 	}
 
+	/** A localized empty-state label for the header before its interactive island mounts. */
+	public static function startupLabel($label) {
+		$escaped = preg_replace_callback('/["\\\\\x00-\x1f\x7f<>]/', function ($match) {
+			return '\\' . dechex(ord($match[0])) . ' ';
+		}, $label);
+		return 'html:root:not(.mu-off){--mu-start-empty-favorites:"' . $escaped . '"}' . "\n";
+	}
+
 	/**
 	 * "1", "0.9", "1.1", "1.25" for 100, 90, 110, 125 %.
 	 * @param int $percent
@@ -213,10 +252,14 @@ class ModernUI_Tokens_Model {
 	 * @return string
 	 */
 	public static function mixWithWhite($hex, $weight) {
-		$mix = function ($channel) use ($weight) {
-			return $channel * $weight + 255 * (1 - $weight);
+		return self::mix($hex, '#ffffff', $weight);
+	}
+
+	private static function mix($first, $second, $weight) {
+		$channel = function ($offset) use ($first, $second, $weight) {
+			return hexdec(substr($first, $offset, 2)) * $weight + hexdec(substr($second, $offset, 2)) * (1 - $weight);
 		};
-		return self::hex($mix(hexdec(substr($hex, 1, 2))), $mix(hexdec(substr($hex, 3, 2))), $mix(hexdec(substr($hex, 5, 2))));
+		return self::hex($channel(1), $channel(3), $channel(5));
 	}
 
 	/**

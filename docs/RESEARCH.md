@@ -1,116 +1,79 @@
-# Основания для архитектуры ModernUI
+# Research behind the ModernUI architecture
 
-Проверено 2026-10-29. Это исходные наблюдения для проектирования, а не доказательство
-готовности будущего модуля. При реализации перепроверь изменяемые детали на стендах.
+Verified on 2026-10-29. These observations informed the design. They predate implementation and do not establish that the resulting module works. Recheck details that may have changed on the target instances.
 
-## Облако и существующий интерфейс
+## Cloud and the existing interface
 
-Через Playwriter изучены список Leads, карточка, полная форма, окно быстрого создания
-и меню облачного экземпляра Vtiger (адрес — в `PRIVATE.md`). В runtime обнаружены Vue 2.5.16, jQuery 3.7.1,
-ресурсы layouts/v9. У облака своя компонентная система; это не готовый skin для v7.
+Playwriter was used to inspect the Leads list, record details, full form, quick-create window and menu in a Vtiger Cloud instance (address in `PRIVATE.md`). Its runtime loaded Vue 2.5.16, jQuery 3.7.1 and layouts/v9 assets. Cloud has its own component system. It cannot be installed as a ready-made v7 skin.
 
-Цвет акцента #3978fe, светлые поверхности, компактные элементы, Poppins. Подключённые
-там наборы шрифта не содержали кириллицы: выбор шрифта нового модуля должен покрывать
-русский интерфейс. Полезно повторить визуальные пропорции, но не обязательны все
-облачные панели/функции, отсутствующие в Open Source.
+The reference uses accent color #3978fe, light surfaces, compact controls and Poppins. The font subsets loaded there lacked Cyrillic. The new module’s font selection must cover the Russian interface. The visual proportions are worth reproducing. Cloud panels and features that Open Source lacks are outside the requirement.
 
-В облачном `app.css` (`layouts/v9/assets/app/app.css`) указан Vtiger Commercial License 1.1.
-Доступность файла браузеру не делает его открытой библиотекой. Новый код строится
-по визуальному образцу; открытые зависимости берутся отдельно по своим лицензиям.
+Cloud’s `app.css` (`layouts/v9/assets/app/app.css`) declares the Vtiger Commercial License 1.1. Browser access does not grant an open-source license. Implement new code from the visual reference and obtain open dependencies separately under their own licenses.
 
-На исследованном dev-стенде 8.4: jQuery 2.2.4, Bootstrap 3.4.1, Select2 3.4.8; используются Smarty
-и layouts/v7. Bootstrap 3 содержит проверку, запрещающую jQuery 4. В расширениях есть
-старые API jQuery и Select2. Менять эти глобальные библиотеки установкой темы нельзя.
+The 8.4 development instance used jQuery 2.2.4, Bootstrap 3.4.1, Select2 3.4.8, Smarty and layouts/v7. Bootstrap 3 checks and rejects jQuery 4. Extensions use legacy jQuery and Select2 APIs. Installing the theme must preserve those global libraries.
 
-## Точки расширения, проверенные и в теге 8.4.0
+## Extension points verified against tag 8.4.0
 
-Эталон исходников — официальный репозиторий Vtiger, `git show 8.4.0:<путь>` (локальный клон —
-в `PRIVATE.md`). Не используй только код dev-стенда для выводов о переносимости.
+The reference source is the official Vtiger repository, inspected with `git show 8.4.0:<path>` (see `PRIVATE.md` for the local clone). Verify portability against that tag as well as the development instance.
 
-| Место | Что подтверждено | Следствие |
+| Location | Verified behavior | Implication |
 |---|---|---|
-| modules/Vtiger/views/Header.php | getHeaderScripts/getHeaderCss читают HEADERSCRIPT/HEADERCSS | Модуль может подключить свои ресурсы без правки Header.tpl |
-| vtlib/Vtiger/Link.php | addLink, deleteLink, tabid=0 и handler_path/class/method | Возможны глобальные ссылки и серверная проверка условия подключения |
-| modules/Vtiger/models/JsScript.php | DEFAULT_TYPE = text/javascript | Для ES modules нужен корректный способ загрузки, обычный link сам его не задаёт |
-| vtlib/Vtiger/ModuleBasic.php, Module.php | События install/update/enable/disable/uninstall, вызов vtlib_handler | Lifecycle реализуется в самом расширении |
-| vtlib/Vtiger/PackageImport.php, PackageUpdate.php | extension в manifest, ограниченные пути, преобразование settings/* | ZIP надо строить под реальный импортёр, не просто архивировать рабочий каталог |
-| vtlib/Vtiger/PackageExport.php | Поддержаны layouts/v7/modules/<Module> и Settings/<Module> | Собственные шаблоны можно включить в пакет |
-| modules/Settings/ModuleManager/models/Module.php | Штатный маршрут импорта и включения/отключения | Установку требуется проверить из интерфейса |
+| modules/Vtiger/views/Header.php | getHeaderScripts/getHeaderCss read HEADERSCRIPT/HEADERCSS | A module can load assets without editing Header.tpl |
+| vtlib/Vtiger/Link.php | addLink, deleteLink, tabid=0 and handler_path/class/method | Supports global links and a server-side condition for loading them |
+| modules/Vtiger/models/JsScript.php | DEFAULT_TYPE = text/javascript | ES modules require an appropriate loader. A regular link does not set that type |
+| vtlib/Vtiger/ModuleBasic.php, Module.php | Install/update/enable/disable/uninstall events call vtlib_handler | The extension implements its own lifecycle |
+| vtlib/Vtiger/PackageImport.php, PackageUpdate.php | The manifest declares an extension, limits paths and maps settings/* | Build the ZIP for the actual importer instead of archiving a working directory |
+| vtlib/Vtiger/PackageExport.php | Supports layouts/v7/modules/<Module> and Settings/<Module> | The package can include its own templates |
+| modules/Settings/ModuleManager/models/Module.php | Native import and enable/disable routes | Verify installation from the interface |
 
-Важные различия: в изменённых установках встречается Header.php, который отсекает ресурсы
-отключённых модулей дополнительным методом isLinkOfInactiveModule; в теге 8.4.0 такой защиты нет.
-Встречается и Link.php с сортировкой по sequence; в показанных запросах тега 8.4.0 её нет. Поэтому модуль обязан
-сам убирать свои ссылки при disable/uninstall, проверять активность и не зависеть от
-порядка глобальных ссылок. link handler также должен корректно переживать lifecycle.
+Some modified installations have a Header.php that filters out disabled modules’ assets using an additional isLinkOfInactiveModule method. Tag 8.4.0 lacks that check. Some installations also sort links by sequence in Link.php. The inspected queries at tag 8.4.0 do not. The module must remove its links on disable/uninstall, check its active state and work independently of global link order. Its link handler must also tolerate lifecycle transitions.
 
-Header.php проверяет file_exists для части URL до вопросительного знака. Зарегистрировать
-произвольный выдуманный URL загрузчика недостаточно: путь должен пройти штатную проверку.
+Header.php calls file_exists on the part of some URLs before the question mark. A made-up loader URL will not suffice. The registered path has to pass the native check.
 
-Viewer.php выбирает один layout; getTemplatePath ищет шаблоны внутри него. Готового
-наследования «новая тема → любой отсутствующий шаблон v7» здесь нет. Не копируй весь
-layouts/v7 в новый каталог и не меняй DEFAULTLAYOUT в ядре для установки модуля.
+Viewer.php selects one layout and getTemplatePath searches for templates inside it. It does not implement automatic inheritance from a new theme to any missing v7 template. Do not copy all of layouts/v7 into a new directory or change core DEFAULTLAYOUT to install the module.
 
-## Конкретные зависимости сторонних модулей
+## Specific dependencies of third-party modules
 
-| Файл | Зависимость |
+| File | Dependency |
 |---|---|
 | layouts/v7/modules/ListviewColors/resources/ListviewColors.js | #table-content .listview-table tr.listViewEntries, data-id, .fieldValue .value |
-| layouts/v7/modules/ControlLayoutFields/resources/ControlLayoutFields.js | #EditView, ближайшие td, Select2 старой версии |
-| layouts/v7/modules/AdvancedCustomFields/resources/AdvancedCustomFields.js | tr/td, вставка полей, редакторы и загрузки |
-| layouts/v7/modules/RelatedBlocksLists/resources/RelatedBlocksLists.js | .fieldBlockContainer, .fieldBlockHeader, добавление связанных блоков |
-| modules/SPDynamicBlocks/resources/SPDynamicBlocks.js | #EditView, .fieldBlockContainer, .inlineAjaxSave, скрытие/блокировка полей |
-| layouts/v7/modules/CTMobileSettings/resources/CTMobileSettings.js | Вставка элемента в #navbar ul.nav.navbar-nav |
+| layouts/v7/modules/ControlLayoutFields/resources/ControlLayoutFields.js | #EditView, nearest td elements, legacy Select2 |
+| layouts/v7/modules/AdvancedCustomFields/resources/AdvancedCustomFields.js | tr/td, field insertion, editors and uploads |
+| layouts/v7/modules/RelatedBlocksLists/resources/RelatedBlocksLists.js | .fieldBlockContainer, .fieldBlockHeader, adding related blocks |
+| modules/SPDynamicBlocks/resources/SPDynamicBlocks.js | #EditView, .fieldBlockContainer, .inlineAjaxSave, hiding/locking fields |
+| layouts/v7/modules/CTMobileSettings/resources/CTMobileSettings.js | Inserts an item into #navbar ul.nav.navbar-nav |
 
-Пути таблицы — относительно корня CRM dev-стенда; зависимости собственных модулей конкретной
-CRM перечислены в `PRIVATE.md`. Эти наблюдения — начало реестра, а не полный список. Исследование
-интерфейса не проверяло совместимость ещё не созданной темы. Состав включённых модулей меняется:
-используй метаданные стенда и список модулей из `PRIVATE.md`.
+Paths are relative to the root of the development CRM. `PRIVATE.md` lists dependencies of modules specific to that installation. These observations are the starting inventory. At the time of this survey the theme had yet to be built, so interface inspection could not establish its compatibility. Use instance metadata and the list in `PRIVATE.md` to identify the modules currently enabled.
 
-## Окружение и проверка
+## Environment and verification
 
-В момент исследования локально были Node.js 24.11.0 и npm 11.6.1. Сборки ModernUI пока нет.
-Официальный composer.json тега 8.4.0 требует PHP >=8.1; dev-стенд работает на PHP 8.5.
-Один успешный lint под 8.5 не доказывает совместимость нового модуля с нижней границей.
+The local environment at the time of the survey had Node.js 24.11.0 and npm 11.6.1. A ModernUI build did not yet exist. The official composer.json at tag 8.4.0 requires PHP >=8.1. The development instance runs PHP 8.5. A successful lint run under 8.5 alone cannot establish compatibility at the minimum version.
 
-У CRM dev-стенда может быть собственный инструмент приёмки (обходы, CRUD, сравнение данных, PDF,
-расчёты) — где он и как запускается, сказано в `PRIVATE.md`. Это инструмент конкретной установки,
-а не зависимость распространяемого пакета; его код не меняем. Для чистой 8.4 нужны самостоятельные
-сценарии на синтетических данных в `tests/` этого репозитория. Код и дампы CRM в git темы не
-копируются; нужные факты фиксируются в собственной документации.
+The development CRM may have its own acceptance tool (walkthroughs, CRUD, data comparisons, PDFs and calculations). `PRIVATE.md` records its location and invocation. It belongs to that installation. The distributed module is independent of it and its code must be preserved. For a clean 8.4 instance, maintain independent synthetic-data scenarios under this repository’s `tests/`. Keep CRM code and dumps out of the theme repository. Record the relevant findings in the theme’s own documentation.
 
-## Уточнение окружения и языков
+## Environment and language follow-up
 
-2026-10-29 планировалось направлять адрес старого стенда (Vtiger 7.1) на отдельный приватный runtime
-8.4. 2026-11-01 это отменено: разработка идёт прямо на dev-стенде 8.4 через read-only подключение
-исходников (`DEVELOPMENT.md`).
+On 2026-10-29 the plan was to point the old instance’s address (Vtiger 7.1) at a separate private 8.4 runtime. That decision was reversed on 2026-11-01. Development now uses the 8.4 development instance directly, with read-only source mounts (`DEVELOPMENT.md`).
 
-Проверено 2026-11-01 на dev-стенде пробным модулем:
+Verified with a probe module on the development instance on 2026-11-01:
 
-- `checkFileAccessForInclusion()` (`vtlib/Vtiger/Utils.php`, `includes/Loader.php`,
-  `includes/runtime/LanguageHandler.php`) сравнивает `realpath()` файла с корнем CRM — симлинки
-  на внешний репозиторий отклоняются, bind mount проходит;
-- PHP-FPM под systemd работает в собственном mount namespace (`ProtectSystem=full`); bind mount с хоста
-  приходит туда writable, `nsenter -t <pid> -m mount -o remount,bind,ro` делает его read-only,
-  размонтирование на хосте распространяется в namespace;
-- OPcache стенда: `validate_timestamps=On`, `revalidate_freq=2`;
-- `vtlib/Vtiger/PackageImport.php` тега 8.4.0 распаковывает `modules/<M>`, `settings/{actions,views,
-  models,connectors,libraries,handlers}` → `modules/Settings/<M>/…`, `languages`, `layouts`, `cron` →
-  `cron/modules/<M>`, `templates` → `layouts/vlayout/modules/<M>` (устаревший путь — не использовать);
-- тег 8.4.0 содержит только `languages/en_us`; установки с языковыми пакетами имеют ru_ru, de_de и др.
+- `checkFileAccessForInclusion()` (`vtlib/Vtiger/Utils.php`, `includes/Loader.php`, `includes/runtime/LanguageHandler.php`) checks the file’s `realpath()` against the CRM root. Symlinks to an external repository are rejected. A bind mount passes.
+- PHP-FPM under systemd runs in its own mount namespace (`ProtectSystem=full`). A bind mount from the host appears writable there. `nsenter -t <pid> -m mount -o remount,bind,ro` makes it read-only. Unmounting on the host propagates into the namespace.
+- The instance’s OPcache settings were `validate_timestamps=On` and `revalidate_freq=2`.
+- At tag 8.4.0 `vtlib/Vtiger/PackageImport.php` extracts `modules/<M>`, maps `settings/{actions,views,models,connectors,libraries,handlers}` to `modules/Settings/<M>/…`, extracts `languages` and `layouts`, maps `cron` to `cron/modules/<M>` and maps `templates` to `layouts/vlayout/modules/<M>` (legacy path, avoid it).
+- Tag 8.4.0 contains only `languages/en_us`. Installations with language packs also have ru_ru, de_de and other locales.
 
-PHP/Vue-слои темы должны иметь собственные переводы; полный перевод всех чужих модулей не возникает
-автоматически от установки темы. Контракт — `I18N.md`.
+The theme’s PHP and Vue layers need their own translations. Installing the theme cannot translate unrelated modules. `I18N.md` defines the contract.
 
-## Первичные внешние источники
+## Primary external sources
 
 - [Extension Module](https://community.vtiger.com/help/vtigercrm/developers/extensions/extension-module.html).
-- [Module Link и типы HEADERSCRIPT/HEADERCSS](https://community.vtiger.com/help/vtigercrm/developers/vtlib/module-link.html).
-- [Консоль vtlib: импорт, обновление, удаление](https://community.vtiger.com/help/vtigercrm/developers/vtlib/console-tool.html).
-- [Способы постепенного использования Vue](https://vuejs.org/guide/extras/ways-of-using-vue.html).
-- [Сборка Vite для серверного приложения](https://vite.dev/guide/backend-integration.html).
-- [Завершение поддержки Vue 2](https://v2.vuejs.org/eol/).
-- [Переход на jQuery 4](https://jquery.com/upgrade-guide/4.0/).
-- [Изменения Select2 4](https://select2.org/upgrading/new-in-40/).
+- [Module Link and HEADERSCRIPT/HEADERCSS types](https://community.vtiger.com/help/vtigercrm/developers/vtlib/module-link.html).
+- [vtlib console for import, update and removal](https://community.vtiger.com/help/vtigercrm/developers/vtlib/console-tool.html).
+- [Ways of using Vue incrementally](https://vuejs.org/guide/extras/ways-of-using-vue.html).
+- [Vite build for backend integration](https://vite.dev/guide/backend-integration.html).
+- [Vue 2 end of support](https://v2.vuejs.org/eol/).
+- [Upgrading to jQuery 4](https://jquery.com/upgrade-guide/4.0/).
+- [Changes in Select2 4](https://select2.org/upgrading/new-in-40/).
 
-Документация vtlib содержит старые примеры. Реальные методы, права, порядок вызовов и
-пути пакета подтверждай на официальном теге 8.4.0 и в тесте импорта.
+The vtlib documentation includes older examples. Verify actual methods, permissions, call order and package paths against official tag 8.4.0 and an import test.
